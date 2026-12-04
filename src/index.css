@@ -2458,7 +2458,7 @@ header.glass-nav.mj2-nav { background: transparent; border-bottom: 0; box-shadow
   header[data-compact] .majal-header-row { min-height: 3.125rem; padding-block: 0.25rem; }
   header[data-compact] .majal-header-brand-mark { width: 2.25rem; height: 2.25rem; }
 }
-@media (prefers-reduced-motion: reduce) { .mj2-nav-pill { transition: none; } }
+@media screen and (prefers-reduced-motion: reduce) { .mj2-nav-pill { transition: none; } }
 
 /* ── 4 · Bottom tab bar (app shells + phone browsers) ───────────────────────── */
 @media screen and (max-width: 767px) and (min-height: 481px) {
@@ -2501,7 +2501,7 @@ header.glass-nav.mj2-nav { background: transparent; border-bottom: 0; box-shadow
    The tab set moves above the portal hero (visual order only; DOM and keyboard order unchanged)
    and stays under the header while the page scrolls, so a tab switch always changes what is on
    screen. The Duo book (921-1000 landscape) keeps its own index-card layout. */
-@media not screen and (min-width: 721px) and (max-width: 1000px) and (min-height: 520px) and (max-height: 960px) and (orientation: landscape) {
+@media screen and (max-width: 720px), screen and (min-width: 1001px), screen and (orientation: portrait), screen and (max-height: 519px), screen and (min-height: 961px) {
   .majal-spread:has(> .majal-portal-tabs) { display: flex; flex-direction: column; gap: 1.5rem; padding-top: 1rem; }
   .majal-spread:has(> .majal-portal-tabs) > * { margin-block: 0 !important; }
   .majal-spread > .majal-portal-tabs {
@@ -2653,7 +2653,7 @@ header.glass-nav.mj2-nav { background: transparent; border-bottom: 0; box-shadow
 }
 .is-pending .mj-stamp { color: var(--pp-wait-ink); background: var(--pp-wait); }
 .is-pending em { color: var(--pp-wait-ink); font-weight: 600; }
-@media (prefers-reduced-motion: no-preference) {
+@media screen and (prefers-reduced-motion: no-preference) {
   .is-earned .mj-stamp { animation: mj-stamp-in 0.42s var(--ease-out) backwards; animation-delay: calc(var(--i) * 70ms + 120ms); }
 }
 @keyframes mj-stamp-in { from { opacity: 0; transform: scale(1.5) rotate(-18deg); } }
