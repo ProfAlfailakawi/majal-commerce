@@ -37,9 +37,21 @@ export const houseDishImage = (name: string, category = '', variant = 0): string
   return DISH_BY_CATEGORY[category] || '/dishes/placeholder.svg';
 };
 
+/**
+ * Platform-approved food photography, keyed by the product's public name. Empty until the
+ * owner commissions real photos: drop them in `public/photos/` and register them here, e.g.
+ * `'قرص عقيلي – وصفة بيت كويتية': '/photos/qurs-ageili.jpg'`. Every card, the market hero and
+ * the product passport pick them up automatically; unlisted products keep the house art.
+ */
+export const HOUSE_PHOTOS: Record<string, string> = {};
+
+/** True for the platform's generated illustrations (rendered as live house art instead). */
+export const isHouseIllustration = (src?: string) => !src || src.startsWith('/dishes/');
+
 /** The image the public sees for a product. */
 export const publicProductImage = (product?: ProductLike | null): string => {
   if (!product) return '/dishes/placeholder.svg';
   const name = product.publicName || product.internalName || '';
+  if (HOUSE_PHOTOS[name]) return HOUSE_PHOTOS[name];
   return houseDishImage(name, product.category, variantOf(name));
 };

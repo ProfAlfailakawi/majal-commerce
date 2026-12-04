@@ -15,6 +15,7 @@ import { JourneyInfographic } from './JourneyInfographic';
 import { Overture, shouldPlayOverture } from './Overture';
 import { journeyStages } from '../../data/journey';
 import { PRODUCT_CATEGORIES } from '../../data/catalog';
+import { ProductArt } from '../common/ProductArt';
 
 interface PublicLandingProps {
   onSurfaceChange: (surface: SurfaceType) => void;
@@ -87,7 +88,7 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({ onSurfaceChange })
                 {PRODUCT_CATEGORIES.slice(0, 3).map((c, i) => (
                   <li key={c.id}>
                     <button type="button" onClick={() => onSurfaceChange('CONSUMER')} className="mj2-tile">
-                      <i aria-hidden="true" className={`mj2-swatch mj2-swatch-${i}`} />
+                      <ProductArt name={c.label} category={c.id} className={`mj2-swatch mj2-swatch-${i}`} />
                       <b>{c.label}</b>
                       <span>في السوق</span>
                     </button>

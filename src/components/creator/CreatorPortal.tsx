@@ -131,7 +131,7 @@ export const CreatorPortal: React.FC = () => {
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
             {myProducts.map(product => (
               <article key={product.id} className={`glass-card rounded-3xl border border-white/10 overflow-hidden ${product.id === settlingProductId ? 'majal-settle-in' : ''}`}>
-                <ProductImage src={product.mediaUrls[0]} alt={product.publicName} loading="lazy" markSize={72} className="w-full h-36 sm:h-48 object-cover" />
+                <ProductImage src={product.mediaUrls[0]} art={{ name: product.publicName, category: product.category }} alt={product.publicName} loading="lazy" markSize={72} className="w-full h-36 sm:h-48 object-cover" />
                 <div className="p-5 space-y-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>

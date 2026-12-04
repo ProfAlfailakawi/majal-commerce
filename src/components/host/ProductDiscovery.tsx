@@ -135,7 +135,7 @@ export const ProductDiscovery: React.FC = () => {
                 {/* Header Row */}
                 <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <ProductImage src={publicProductImage(p)} alt={p.publicName} loading="lazy" markSize={28} className="w-14 h-14 rounded-xl object-cover ring-1 ring-slate-700 shrink-0" />
+                    <ProductImage src={publicProductImage(p)} art={{ name: p.publicName, category: p.category }} alt={p.publicName} loading="lazy" markSize={28} className="w-14 h-14 rounded-xl object-cover ring-1 ring-slate-700 shrink-0" />
                     <div className="min-w-0">
                       <h3 className="font-black text-slate-100 text-base line-clamp-2 sm:line-clamp-none sm:truncate" title={p.publicName}>{p.publicName}</h3>
                       <span className="text-xs text-slate-400 block break-words sm:truncate" title={creator?.displayName}>بواسطة: <strong className="text-gold-400">{creator?.displayName}</strong></span>
