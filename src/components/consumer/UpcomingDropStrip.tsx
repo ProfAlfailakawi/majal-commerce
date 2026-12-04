@@ -36,7 +36,7 @@ export const UpcomingDropStrip: React.FC<Props> = ({ launch, onOpenLaunch, onOpe
       <div className="majal-glow -top-60 -start-40 w-[34rem] h-[34rem]" style={{ '--glow': 'rgba(199,165,91,0.16)' } as React.CSSProperties} />
       <div className="relative z-10 grid md:grid-cols-[minmax(0,15rem)_1fr] gap-5 p-5 sm:p-6 items-center">
         <div className="relative h-44 md:h-full min-h-44 rounded-2xl overflow-hidden border border-white/10">
-          <ProductImage src={publicProductImage(product)} alt={launch.title} className="w-full h-full object-cover" />
+          <ProductImage src={publicProductImage(product)} art={{ name: product?.publicName || launch.title, category: product?.category }} alt={launch.title} className="w-full h-full object-cover" />
           <div className="majal-art-scrim absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
         </div>
         <div className="space-y-4 text-center md:text-start">

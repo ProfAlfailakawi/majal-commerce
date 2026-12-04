@@ -21,7 +21,8 @@ import {
   FlaskConical,
   RefreshCw,
   ArrowLeft,
-  Tag
+  Tag,
+  Search
 } from 'lucide-react';
 import { SurfaceType, User, UserRole } from '../types/majal';
 import { MajalMark } from './brand/MajalMark';
@@ -88,6 +89,32 @@ export const Navbar: React.FC<NavbarProps> = ({
   const roleMenuRef = usePopoverDismiss<HTMLDivElement>(showRoleDropdown, () => setShowRoleDropdown(false));
   const [serverNotifications, setServerNotifications] = useState<NotificationItem[]>([]);
   const [serverUnreadCount, setServerUnreadCount] = useState(0);
+
+  // Short names for the phone tab bar (one word each so six tabs fit 320px at 13px).
+  const shortLabels: Record<SurfaceType, string> = {
+    PUBLIC: 'الرئيسية', SHOWCASE: 'للبيع', DIRECTORY: 'الموردون', CONSUMER: 'السوق', CREATOR: 'مساحتي',
+    HOST: 'المنشأة', SUPPLIER: 'التوريد', ADMIN: 'الأدمن', SUPER_ADMIN: 'القيادة'
+  };
+  // The bar shrinks once the page moves, so content gets the screen back.
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setCompact(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Sticky portal tabs sit right under the bar: publish its live height (it shrinks on scroll).
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const publish = () => document.documentElement.style.setProperty('--mj-head-h', `${Math.round(el.getBoundingClientRect().height)}px`);
+    publish();
+    const ro = new ResizeObserver(publish);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const surfaces = useMemo<{ id: SurfaceType; labelAr: string; icon: React.ReactNode }[]>(() => {
     const all: { id: SurfaceType; labelAr: string; icon: React.ReactNode }[] = [
@@ -201,9 +228,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="mj2-nav sticky top-0 z-40 glass-nav text-slate-100 shadow-xl">
+    <header ref={headerRef} data-compact={compact ? "true" : undefined} className="mj2-nav sticky top-0 z-40 glass-nav text-slate-100 shadow-xl">
       <div className="max-w-7xl mx-auto px-4 max-[374px]:px-3 sm:px-6 lg:px-8">
-        <div className="majal-header-row mj2-nav-pill px-3 sm:px-5 flex items-center justify-between max-sm:flex-wrap max-sm:min-h-16 max-sm:py-2 sm:h-20 gap-2 sm:gap-4">
+        <div className="majal-header-row mj2-nav-pill px-3 sm:px-5 flex items-center justify-between max-sm:flex-nowrap max-sm:min-h-14 max-sm:py-2 sm:h-20 gap-2 sm:gap-4">
           <div className="majal-header-brand flex items-center gap-2 max-[374px]:gap-1.5 sm:gap-3 min-w-0">
             <button onClick={() => onSurfaceChange('PUBLIC')} className="majal-header-brand-button flex items-center gap-2 max-[374px]:gap-1.5 sm:gap-3 text-start group focus:outline-none shrink-0 xl:shrink xl:min-w-0 focus-visible:ring-2 focus-visible:ring-gold-300" aria-label="العودة إلى صفحة مجال العامة">
               <span className="majal-header-brand-mark grid place-items-center w-11 h-11 rounded-2xl bg-white/[0.04] border border-gold-300/15 shrink-0 transition-all duration-200 group-hover:border-gold-300/35 group-hover:bg-gold-500/10">
@@ -333,6 +360,15 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="hidden xl:inline">مساعد مجال</span>
             </button>}
 
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event('majal:open-search'))}
+              className="majal-header-search grid place-items-center w-11 h-11 rounded-xl text-slate-300 hover:text-slate-100 hover:bg-white/5 transition-colors"
+              aria-label="بحث في مجال"
+            >
+              <Search className="w-4 h-4" aria-hidden="true" />
+            </button>
+
             <ThemeToggle />
 
             {(IS_DEMO_MODE || authStatus === 'AUTHENTICATED') && <div className="relative" ref={notificationsRef}>
@@ -452,7 +488,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }`}
               >
                 {s.icon}
-                <span>{s.labelAr}</span>
+                <span className="majal-chip-long">{s.labelAr}</span>
+                <span className="majal-chip-short" aria-hidden="true">{shortLabels[s.id]}</span>
               </button>
             );
           })}

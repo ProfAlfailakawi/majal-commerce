@@ -44,6 +44,12 @@
      wide, unfolded portrait) on the phone layout and the 951px unfolded landscape on the
      tablet one. Layout follows the width the window really has: sm = two columns from
      600 (620 split, 669 portrait), md from 720, lg from 896 (951 landscape). */
+  /* Legibility floor (visual audit 2026-12): the smallest UI text is 13px, not 12px, and the
+     secondary grey on the dark ground is a step lighter. Light/contrast keep their own remaps. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.55;
+  --color-slate-400: #a7b2c4;
+
   --breakpoint-sm: 37.5rem;
   --breakpoint-md: 45rem;
   --breakpoint-lg: 56rem;
@@ -2416,4 +2422,255 @@ header.glass-nav.mj2-nav { background: transparent; border-bottom: 0; box-shadow
   .majal-guide > div > div:last-child { flex-wrap: nowrap; gap: 6px; }
   .majal-guide > div > div:last-child > button { min-height: 40px; padding-inline: 10px; border-radius: 999px; }
   .majal-guide > div > div:last-child > button span.text-xs:not(:only-child) { display: none; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   Visual polish 2026-12 (audit notes 1-8 + «جواز المنتج»). Presentation only.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1 · Phone chrome: one header line, content first ─────────────────────────
+   Portrait phones and the upright Duo screens (outer 382x580, inner 669x867). The section
+   rail leaves the top and becomes the bottom tab bar (§4); the guide strip folds away (its
+   search lives in the header icon, the next move stays one tap away in the portal itself);
+   the sponsor line moves below the page instead of above it. Short landscape keeps its dock. */
+.majal-header-search { display: none; }
+.majal-chip-short { display: none; }
+:root { --mj-tabbar: 0px; }
+@media screen and (max-width: 767px) and (min-height: 481px) {
+  :root { --mj-tabbar: 4rem; }
+  .majal-header-search { display: grid; }
+  .majal-guide { display: none; }
+  .majal-shell > .majal-sponsor-band { order: 3; margin-block: 0.5rem 1rem; }
+  .majal-shell > main { order: 2; }
+  header.glass-nav .majal-header-row { flex-wrap: nowrap; min-height: 3.5rem; padding-block: 0.375rem; gap: 0.375rem; }
+  .majal-header-brand { gap: 0.375rem; flex-shrink: 1; min-width: 0; }
+  .majal-header-brand-mark { width: 2.5rem; height: 2.5rem; border-radius: 0.875rem; }
+  .majal-header-wordmark { font-size: 1.25rem; }
+  .majal-header-actions { gap: 0; flex-shrink: 0; }
+  .majal-header-actions > button, .majal-header-actions > div > button { min-width: 44px; }
+  .majal-demo-chip { padding: 0.25rem 0.5rem; font-size: 0.8125rem; line-height: 1.2; }
+  .majal-demo-chip > svg { width: 0.875rem; height: 0.875rem; }
+  /* The demo identity is just its avatar here. */
+  .majal-header-actions button[aria-label='تبديل هوية العرض المحلية'] { padding: 0.25rem; background: transparent; border-color: transparent; }
+  /* Shrink on scroll: the pill tucks up and loses its float. */
+  .mj2-nav-pill { transition: margin var(--dur-base) var(--ease-out), border-radius var(--dur-base) var(--ease-out); }
+  header[data-compact] .mj2-nav-pill { margin: 0; border-radius: 0 0 18px 18px; }
+  header[data-compact] .majal-header-row { min-height: 3.125rem; padding-block: 0.25rem; }
+  header[data-compact] .majal-header-brand-mark { width: 2.25rem; height: 2.25rem; }
+}
+@media screen and (prefers-reduced-motion: reduce) { .mj2-nav-pill { transition: none; } }
+
+/* ── 4 · Bottom tab bar (app shells + phone browsers) ───────────────────────── */
+@media screen and (max-width: 767px) and (min-height: 481px) {
+  header .majal-section-rail {
+    position: fixed; inset-inline: 0; bottom: 0; z-index: 45;
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px;
+    margin: 0; overflow: visible; border: 0;
+    padding: 0.375rem calc(max(0.5rem, env(safe-area-inset-right, 0px)) + var(--duo-widget-reserve)) calc(0.375rem + env(safe-area-inset-bottom, 0px)) max(0.5rem, env(safe-area-inset-left, 0px));
+    background: rgb(11 18 32 / 0.96);
+    border-top: 1px solid rgb(255 255 255 / 0.08);
+    box-shadow: 0 -10px 30px -18px rgb(0 0 0 / 0.55);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  }
+  :root[data-theme='light'] header .majal-section-rail { background: rgb(255 253 248 / 0.94); border-top-color: rgb(138 104 36 / 0.16); box-shadow: 0 -10px 30px -20px rgb(90 66 20 / 0.35); }
+  :root[data-theme='contrast'] header .majal-section-rail { background: #000; border-top-color: #fff; }
+  header .majal-section-rail > .majal-section-chip {
+    flex-direction: column; gap: 3px; min-width: 0; min-height: 3.25rem !important;
+    padding: 0.375rem 0.125rem; border-radius: 14px; font-size: 0.8125rem; font-weight: 700; line-height: 1.15;
+    background: transparent !important; box-shadow: none !important; color: var(--color-slate-400);
+  }
+  header .majal-section-rail > .majal-section-chip > svg { width: 1.25rem; height: 1.25rem; display: block; }
+  header .majal-section-rail > .majal-section-chip[aria-current='page'] { color: var(--color-gold-300); background: rgb(199 165 91 / 0.14) !important; }
+  :root[data-theme='light'] header .majal-section-rail > .majal-section-chip[aria-current='page'] { color: #7d5a14; background: rgb(199 165 91 / 0.2) !important; }
+  header .majal-section-rail .majal-chip-short { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  header .majal-section-rail .majal-chip-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* The page and the footer end above the bar. */
+  footer.majal-footer, body:has(.majal-ai-fab) footer.majal-footer { padding-bottom: calc(var(--mj-tabbar) + 4.5rem + env(safe-area-inset-bottom, 0px)); }
+  html { scroll-padding-bottom: calc(var(--mj-tabbar) + 1rem + env(safe-area-inset-bottom, 0px)); }
+  /* The assistant: a whole round button above the bar, not a half-hidden edge tab. */
+  body .majal-ai-fab { inset-inline-end: calc(0.875rem + env(safe-area-inset-left, 0px)); bottom: calc(var(--mj-tabbar) + 0.75rem + env(safe-area-inset-bottom, 0px)); }
+  body .majal-ai-fab > button {
+    width: 3rem; height: 3rem; min-width: 3rem; min-height: 3rem; padding: 0; opacity: 1;
+    border-radius: 999px; border-inline-end-width: 1px; box-shadow: 0 10px 24px -8px rgb(60 40 8 / 0.45);
+  }
+  body .majal-ai-fab > button::before { display: none; }
+  body .majal-duo-toast { bottom: calc(var(--mj-tabbar) + 0.75rem + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ── 2 · Portal tabs: a sticky bar at the top of the content ───────────────────
+   The tab set moves above the portal hero (visual order only; DOM and keyboard order unchanged)
+   and stays under the header while the page scrolls, so a tab switch always changes what is on
+   screen. The Duo book (921-1000 landscape) keeps its own index-card layout. */
+@media screen and (max-width: 720px), screen and (min-width: 1001px), screen and (orientation: portrait), screen and (max-height: 519px), screen and (min-height: 961px) {
+  .majal-spread:has(> .majal-portal-tabs) { display: flex; flex-direction: column; gap: 1.5rem; padding-top: 1rem; }
+  .majal-spread:has(> .majal-portal-tabs) > * { margin-block: 0 !important; }
+  .majal-spread > .majal-portal-tabs {
+    order: -1; position: sticky; z-index: 30; top: calc(var(--mj-head-h, 4.5rem) + 0.25rem);
+    padding: 0.375rem; border: 1px solid rgb(255 255 255 / 0.08); border-radius: 1.25rem;
+    background: rgb(15 23 42 / 0.9); box-shadow: 0 12px 30px -20px rgb(0 0 0 / 0.6);
+    -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3);
+  }
+  :root[data-theme='light'] .majal-spread > .majal-portal-tabs { background: rgb(255 253 248 / 0.92); border-color: rgb(138 104 36 / 0.16); box-shadow: 0 12px 30px -22px rgb(90 66 20 / 0.4); }
+  :root[data-theme='contrast'] .majal-spread > .majal-portal-tabs { background: #000; border-color: #fff; }
+  .majal-spread > .majal-portal-tabs > [role='tab'] { font-size: 0.875rem; min-height: 2.75rem; }
+}
+
+/* ── 8 · Legal centre tabs: two even rows on phones instead of a clipped strip ── */
+@media screen and (max-width: 599px) {
+  .majal-legal-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; -webkit-mask-image: none !important; mask-image: none !important; }
+  .majal-legal-tabs > [role='tab'] { justify-content: center; white-space: normal; text-align: center; min-width: 0; }
+}
+
+/* ── 8 · Landing trust stats: three in one row, no orphan «0» ───────────────── */
+@media screen and (max-width: 767px) {
+  .mj2-trust { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+  .mj2-trust dd { font-size: 1.5rem; }
+  .mj2-trust dt { font-size: 0.8125rem; line-height: 1.4; }
+}
+
+/* ── 6 · Flatter density: a card inside a card loses its second frame ───────── */
+:is(.glass-panel, .glass-card) :is(.glass-card, .glass-panel) { box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.majal-hero .majal-stat { box-shadow: none; }
+.mj2-tile span, .mj2-step small, .mj2-step em { font-size: 0.8125rem; }
+
+/* ── 5 · House art (ProductArt) ─────────────────────────────────────────────── */
+.mj-art {
+  --art-ground: #f6efdf; --art-dot: rgb(138 100 32 / 0.16); --art-glow: #fff9ec;
+  --art-ring: rgb(183 131 44 / 0.45); --art-window: #fffaf0; --art-window-edge: #dcc28a;
+  --art-line: #8a6420; --art-fill: #c7a55b; --art-soft: rgb(232 200 128 / 0.42); --art-band: rgb(183 131 44 / 0.5);
+  display: block; overflow: hidden; background: var(--art-ground);
+}
+:root:not([data-theme='light']) .mj-art {
+  --art-ground: #111b2e; --art-dot: rgb(232 200 128 / 0.12); --art-glow: rgb(199 165 91 / 0.22);
+  --art-ring: rgb(232 200 128 / 0.35); --art-window: #18243a; --art-window-edge: rgb(232 200 128 / 0.35);
+  --art-line: #e8c880; --art-fill: #c7a55b; --art-soft: rgb(199 165 91 / 0.18); --art-band: rgb(232 200 128 / 0.4);
+}
+:root[data-theme='contrast'] .mj-art {
+  --art-ground: #000; --art-dot: transparent; --art-glow: #000; --art-ring: #ffd98a; --art-window: #000;
+  --art-window-edge: #fff; --art-line: #ffd98a; --art-fill: #ffd98a; --art-soft: transparent; --art-band: #fff;
+}
+.mj-art svg { display: block; width: 100%; height: 100%; }
+.mj-art-ground { fill: var(--art-ground); }
+.mj-art-dot { fill: var(--art-dot); }
+.mj-art-glow { stop-color: var(--art-glow); }
+.mj-art-ring { fill: none; stroke: var(--art-ring); stroke-width: 1.5; }
+.mj-art-window { fill: var(--art-window); stroke: var(--art-window-edge); stroke-width: 1.5; }
+.mj-art-ground-line { stroke: var(--art-window-edge); stroke-width: 1.5; }
+.mj-art-band path { fill: none; stroke: var(--art-band); stroke-width: 1.5; stroke-linejoin: round; }
+.mj-art-line { fill: none; stroke: var(--art-line); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.mj-art-thin { stroke-width: 2; }
+.mj-art-fill { fill: var(--art-fill); }
+.mj-art-fill-soft { fill: var(--art-soft); }
+/* Titles over the art keep a warm scrim: the art is light in the light theme. */
+.mj-art + .majal-art-scrim { background-image: linear-gradient(to top, rgba(40, 28, 8, 0.86) 0%, rgba(40, 28, 8, 0.45) 38%, transparent 70%); }
+:root:not([data-theme='light']) .mj-art + .majal-art-scrim { background-image: linear-gradient(to top, rgba(7, 13, 24, 0.94) 0%, rgba(7, 13, 24, 0.5) 40%, transparent 72%); }
+/* Landing category tiles: the art replaces the striped swatch. */
+.mj2-swatch.mj-art { background-image: none; border: 1px solid rgb(183 131 44 / 0.18); height: 3.5rem; }
+@media screen and (max-width: 479px) { .mj2-swatch.mj-art { height: 3rem; } }
+
+/* ── 8 · Payment return + 404 under the brand ───────────────────────────────── */
+.mj-status-medal, .mj-404-arch {
+  display: grid; place-items: center; margin-inline: auto;
+  background: radial-gradient(circle at 50% 35%, #fffaf0, #f3e6c6);
+  box-shadow: 0 0 0 10px rgb(199 165 91 / 0.1), 0 0 0 22px rgb(199 165 91 / 0.05), 0 20px 40px -24px rgb(120 90 30 / 0.6);
+}
+.mj-status-medal { width: 5rem; height: 5rem; border-radius: 999px; }
+.mj-status-eyebrow { font-size: 0.8125rem; font-weight: 800; letter-spacing: 0.18em; color: var(--color-gold-300); }
+:root[data-theme='light'] .mj-status-eyebrow { color: #8a6420; }
+.mj-status-card, .mj-404 {
+  border: 1px solid rgb(232 200 128 / 0.22);
+  background: linear-gradient(180deg, rgb(26 36 54 / 0.92), rgb(15 23 42 / 0.92));
+  box-shadow: 0 30px 70px -40px rgb(0 0 0 / 0.7);
+}
+:root[data-theme='light'] :is(.mj-status-card, .mj-404) { background: linear-gradient(180deg, #fffdf8, #f6eedd); border-color: #eadcbc; box-shadow: 0 40px 90px -50px rgb(120 90 30 / 0.45); }
+:root[data-theme='contrast'] :is(.mj-status-card, .mj-404) { background: #000; border-color: #fff; }
+.mj-status-icon > svg { width: 3.5rem; height: 3.5rem; }
+.mj-404 { --mj2-card: rgb(255 255 255 / 0.06); --mj2-card-border: rgb(255 255 255 / 0.14); --mj2-ink: #f3efe6; }
+:root[data-theme='light'] .mj-404 { --mj2-card: rgb(255 255 255 / 0.7); --mj2-card-border: #eadcbc; --mj2-ink: #1b2233; }
+.mj-404-arch { position: relative; width: 9rem; height: 10.5rem; border-radius: 4.5rem 4.5rem 1.25rem 1.25rem; align-content: center; gap: 0.5rem; }
+.mj-404-num { font-size: 1.75rem; font-weight: 800; letter-spacing: 0.08em; color: #8a6420; font-variant-numeric: tabular-nums; }
+
+/* ── Signature · «جواز المنتج» ─────────────────────────────────────────────── */
+.mj-passport-btn {
+  display: inline-flex; align-items: center; gap: 0.375rem; min-height: 44px; padding: 0 0.875rem; border-radius: 0.875rem;
+  font-size: 0.875rem; font-weight: 800; color: var(--color-gold-300);
+  border: 1px solid rgb(199 165 91 / 0.35); background: rgb(199 165 91 / 0.08);
+}
+:root[data-theme='light'] .mj-passport-btn { color: #7d5a14; border-color: rgb(138 104 36 / 0.3); background: #fbf4e3; }
+.mj-passport {
+  --pp-bg: #101a2c; --pp-ink: #f3efe6; --pp-muted: #b8bfcc; --pp-line: rgb(232 200 128 / 0.35); --pp-card: rgb(255 255 255 / 0.05);
+  --pp-gold: #e8c880; --pp-wait: rgb(255 255 255 / 0.06); --pp-wait-ink: #8f98aa;
+  background: var(--pp-bg); color: var(--pp-ink); border: 1px solid rgb(232 200 128 / 0.22);
+  box-shadow: 0 -20px 60px -20px rgb(0 0 0 / 0.6);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+:root[data-theme='light'] .mj-passport {
+  --pp-bg: #fbf7ee; --pp-ink: #1b2233; --pp-muted: #5d6475; --pp-line: #d9c08a; --pp-card: #fffdf8;
+  --pp-gold: #8a6420; --pp-wait: #efe7d6; --pp-wait-ink: #8a7a55;
+  border-color: #eadcbc;
+}
+:root[data-theme='contrast'] .mj-passport { --pp-bg: #000; --pp-ink: #fff; --pp-muted: #fff; --pp-line: #ffd98a; --pp-card: #000; --pp-gold: #ffd98a; --pp-wait: #000; --pp-wait-ink: #fff; border-color: #fff; }
+.mj-passport-close { background: rgb(0 0 0 / 0.35); color: #fff; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.mj-passport-cover { padding: 1.5rem 1.25rem 1rem; text-align: center; background: radial-gradient(120% 70% at 50% 0%, rgb(199 165 91 / 0.18), transparent 70%); }
+.mj-passport-arch {
+  width: min(13rem, 62%); aspect-ratio: 4 / 4.4; margin: 0.5rem auto 0; overflow: hidden;
+  border-radius: 999px 999px 1.25rem 1.25rem; border: 2px solid var(--pp-line);
+  box-shadow: 0 0 0 6px rgb(199 165 91 / 0.08), 0 24px 50px -30px rgb(120 90 30 / 0.7);
+}
+.mj-passport-arch > * { width: 100%; height: 100%; }
+.mj-passport-eyebrow { margin-top: 1rem; display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.8125rem; font-weight: 800; color: var(--pp-gold); }
+.mj-passport-no { font-size: 0.8125rem; letter-spacing: 0.12em; padding: 0.125rem 0.5rem; border: 1px dashed var(--pp-line); border-radius: 999px; }
+.mj-passport-title { margin-top: 0.5rem; font-size: 1.5rem; font-weight: 900; line-height: 1.35; color: var(--pp-ink); }
+.mj-passport-sub { margin-top: 0.375rem; font-size: 0.9375rem; line-height: 1.75; color: var(--pp-muted); }
+.mj-passport-maker { display: grid; grid-template-columns: 1fr 1fr; margin: 0 1.25rem; border-block: 1px solid var(--pp-line); }
+.mj-passport-maker > div { padding: 0.875rem 0.25rem; display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+.mj-passport-maker > div + div { border-inline-start: 1px dashed var(--pp-line); padding-inline-start: 0.875rem; }
+.mj-passport-maker span { font-size: 0.8125rem; color: var(--pp-muted); }
+.mj-passport-maker b { font-size: 1rem; font-weight: 800; color: var(--pp-ink); }
+.mj-passport-maker small { font-size: 0.8125rem; color: var(--pp-gold); }
+.mj-passport-journey { padding: 1.25rem; }
+.mj-passport-h3 { font-size: 1.0625rem; font-weight: 900; color: var(--pp-ink); }
+.mj-passport-count { font-size: 0.8125rem; font-weight: 800; color: var(--pp-gold); white-space: nowrap; }
+.mj-passport-stamps { list-style: none; margin: 1rem 0 0; padding: 0; position: relative; }
+/* The road: a gold line bending like the gate's arch from the first stamp to the last. */
+.mj-passport-stamps::before {
+  content: ''; position: absolute; inset-inline-start: 1.375rem; top: 1.5rem; bottom: 1.5rem; width: 2.5rem;
+  border: 2px solid var(--pp-line); border-inline-end: 0; border-radius: 2.5rem 0 0 2.5rem;
+}
+[dir='rtl'] .mj-passport-stamps::before { border-radius: 0 2.5rem 2.5rem 0; border-inline-end: 0; }
+.mj-passport-stamps > li { position: relative; display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; padding: 0.5rem 0; }
+.mj-passport-stamps b { display: block; font-size: 0.9375rem; font-weight: 800; color: var(--pp-ink); }
+.mj-passport-stamps li span:not(.mj-stamp) { display: block; font-size: 0.8125rem; line-height: 1.5; color: var(--pp-muted); }
+.mj-passport-stamps em { font-style: normal; font-size: 0.8125rem; font-weight: 800; color: var(--pp-gold); text-align: end; white-space: nowrap; }
+.mj-stamp {
+  position: relative; z-index: 1; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 999px;
+  color: var(--pp-gold); background: var(--pp-bg); border: 2px dashed var(--pp-line);
+}
+.is-earned .mj-stamp {
+  color: #2e200a; border: 2px solid #b7832c; transform: rotate(calc((var(--i) - 2.5) * 4deg));
+  background: radial-gradient(circle at 35% 30%, #f4e1b0, #c7a55b);
+  box-shadow: 0 0 0 4px rgb(199 165 91 / 0.16);
+}
+.is-pending .mj-stamp { color: var(--pp-wait-ink); background: var(--pp-wait); }
+.is-pending em { color: var(--pp-wait-ink); font-weight: 600; }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .is-earned .mj-stamp { animation: mj-stamp-in 0.42s var(--ease-out) backwards; animation-delay: calc(var(--i) * 70ms + 120ms); }
+}
+@keyframes mj-stamp-in { from { opacity: 0; transform: scale(1.5) rotate(-18deg); } }
+.mj-passport-note { margin-top: 1rem; font-size: 0.8125rem; line-height: 1.7; color: var(--pp-muted); padding: 0.75rem 0.875rem; border-radius: 1rem; background: var(--pp-card); }
+:root[data-device='duo'] .mj-passport { margin-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
+/* Narrow phones in the demo: the chip says what the brand row needs to say; the wordmark yields. */
+@media screen and (max-width: 439px) and (min-height: 481px) {
+  .majal-header-brand:has(.majal-demo-chip) .majal-header-wordmark { display: none; }
+  .majal-demo-chip > svg { display: none; }
+}
+@media screen and (max-width: 359px) and (min-height: 481px) {
+  header.glass-nav .majal-header-actions .majal-theme-toggle, .majal-header-actions > button:has(> svg.lucide-sun, > svg.lucide-moon) { display: none; }
+}
+/* The sliding dock indicator (dock-motion.css) becomes a soft gold lozenge in the bottom bar, so the
+   active tab keeps legible gold text instead of gold-on-gold. */
+@media screen and (max-width: 767px) and (min-height: 481px) {
+  header .majal-section-rail[data-dm-ready] { --dm-ind-bg: rgb(199 165 91 / 0.18); --dm-ind-radius: 14px; }
+  :root[data-theme='light'] header .majal-section-rail[data-dm-ready] { --dm-ind-bg: rgb(199 165 91 / 0.22); }
+  :root[data-theme='contrast'] header .majal-section-rail[data-dm-ready] { --dm-ind-bg: transparent; --dm-ind-ring: #ffd98a; }
 }

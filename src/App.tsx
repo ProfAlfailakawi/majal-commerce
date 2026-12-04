@@ -34,6 +34,7 @@ const AuthModal = lazy(() => import('./components/common/AuthModal').then(module
 const AccountSecurityModal = lazy(() => import('./components/common/AccountSecurityModal').then(module => ({ default: module.AccountSecurityModal })));
 
 import { SurfaceFallback } from './components/common/SurfaceFallback';
+import { NotFoundPage } from './components/common/NotFoundPage';
 import type { LegalDocumentId } from './components/legal/LegalCenter';
 import { legalDocumentFromPath, legalPath } from './lib/legalRoutes';
 import { AdSlot } from './components/showcase/AdSlot';
@@ -84,9 +85,16 @@ export default function App() {
   });
   const closeAdReport = () => { window.history.replaceState(null, '', '/'); setAdReportToken(null); };
   const [legalDocument, setLegalDocument] = useState<LegalDocumentId | null>(() => legalDocumentFromPath(window.location.pathname));
+  // Presentation only: a path the app does not know gets a real 404 instead of the home page.
+  const isKnownPath = (path: string) => {
+    const p = path.replace(/\/+$/, '') || '/';
+    return p === '/' || p === '/index.html' || p === '/payment/return' || legalDocumentFromPath(p) !== null;
+  };
+  const [notFound, setNotFound] = useState(() => !isKnownPath(window.location.pathname));
+  const leaveNotFound = (surface: SurfaceType) => { window.history.replaceState(null, '', '/'); setNotFound(false); handleSurfaceChange(surface); };
 
   useEffect(() => {
-    const onPopState = () => setLegalDocument(legalDocumentFromPath(window.location.pathname));
+    const onPopState = () => { setLegalDocument(legalDocumentFromPath(window.location.pathname)); setNotFound(!isKnownPath(window.location.pathname)); };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -241,6 +249,7 @@ export default function App() {
   };
 
   const handleSurfaceChange = (surface: SurfaceType) => {
+    if (notFound) { window.history.replaceState(null, '', '/'); setNotFound(false); }
     if (leavePrivatePages()) window.history.replaceState(null, '', '/');
     else if (legalDocument) window.history.pushState({}, '', '/');
     setLegalDocument(null);
@@ -282,11 +291,11 @@ export default function App() {
 
         {!gateToken && !partnerToken && !adReportToken && !inviteToken && <ExperienceGuide activeSurface={activeSurface} onSurfaceChange={handleSurfaceChange} />}
 
-        {!adReportToken && !inviteToken && !partnerToken && !gateToken && !legalDocument && !['DIRECTORY', 'CREATOR', 'HOST', 'SUPPLIER'].includes(activeSurface) && <AdSlot slot="SPONSOR" className="majal-sponsor-band" />}
+        {!adReportToken && !inviteToken && !partnerToken && !gateToken && !legalDocument && !notFound && !['DIRECTORY', 'CREATOR', 'HOST', 'SUPPLIER', 'ADMIN', 'SUPER_ADMIN'].includes(activeSurface) && <AdSlot slot="SPONSOR" className="majal-sponsor-band" />}
 
         <main id="main-content" data-surface={paymentReturn ? 'PAYMENT' : (gateToken || partnerToken || inviteToken || adReportToken || legalDocument) ? 'OTHER' : activeSurface} tabIndex={-1} className="animate-in fade-in duration-300 flex-1 pb-[4.5rem] sm:pb-10 outline-none focus-visible:ring-2 focus-visible:ring-gold-300">
           <Suspense fallback={<SurfaceFallback />}>
-            {paymentReturn ? <PaymentReturnPage orderId={paymentReturn.orderId} onDone={closePaymentReturn} /> : gateToken ? <GateReportPage token={gateToken} onClose={closeGateReport} /> : partnerToken ? <PartnerKitPage token={partnerToken} onClose={closePartners} /> : inviteToken ? <InviteAcceptPage token={inviteToken} onDone={closeInvite} /> : adReportToken ? <AdReportPage token={adReportToken} onClose={closeAdReport} /> : legalDocument ? <LegalCenter initialDocument={legalDocument} onBack={closeLegal} onSelect={selectLegalTab} /> : <>
+            {notFound && !paymentReturn && !gateToken && !partnerToken && !inviteToken && !adReportToken ? <NotFoundPage onHome={() => leaveNotFound('PUBLIC')} onMarket={() => leaveNotFound('CONSUMER')} /> : paymentReturn ? <PaymentReturnPage orderId={paymentReturn.orderId} onDone={closePaymentReturn} /> : gateToken ? <GateReportPage token={gateToken} onClose={closeGateReport} /> : partnerToken ? <PartnerKitPage token={partnerToken} onClose={closePartners} /> : inviteToken ? <InviteAcceptPage token={inviteToken} onDone={closeInvite} /> : adReportToken ? <AdReportPage token={adReportToken} onClose={closeAdReport} /> : legalDocument ? <LegalCenter initialDocument={legalDocument} onBack={closeLegal} onSelect={selectLegalTab} /> : <>
               {activeSurface === 'PUBLIC' && <PublicLanding onSurfaceChange={handleSurfaceChange} />}
               {activeSurface === 'DIRECTORY' && <SupplierDirectory onSurfaceChange={handleSurfaceChange} />}
               {activeSurface === 'SHOWCASE' && <BusinessShowcase onSurfaceChange={handleSurfaceChange} />}

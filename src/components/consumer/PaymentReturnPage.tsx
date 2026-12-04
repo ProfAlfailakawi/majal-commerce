@@ -46,12 +46,16 @@ export const PaymentReturnPage: React.FC<{ orderId: string | null; onDone: () =>
   }[phase];
 
   return (
-    <div className="majal-spread max-w-md mx-auto px-4 py-12 space-y-6">
-      <div className="majal-leaf-aside majal-leaf-title flex items-center gap-3"><MajalMark size={36} tone="ink" /><h1 className="text-xl font-black">حالة الدفع</h1></div>
-      <div className="glass-panel rounded-3xl border border-white/10 p-6 text-center space-y-4">
-        {view.icon}
-        <p role="status" className="text-sm leading-7">{view.text}</p>
-        <button type="button" onClick={onDone} className="px-6 py-3 rounded-xl bg-gold-500 text-slate-950 text-sm font-black">العودة إلى مجال</button>
+    <div className="majal-spread max-w-md mx-auto px-4 py-10 sm:py-14 space-y-5">
+      <div className="majal-leaf-aside majal-leaf-title mj-status-head flex flex-col items-center gap-3 text-center">
+        <span className="mj-status-medal" aria-hidden="true"><MajalMark size={44} /></span>
+        <span className="mj-status-eyebrow">MAJAL · PAY</span>
+        <h1 className="text-2xl font-black">حالة الدفع</h1>
+      </div>
+      <div className="mj-status-card rounded-[28px] p-6 sm:p-8 text-center space-y-5">
+        <div className="mj-status-icon">{view.icon}</div>
+        <p role="status" className="text-[15px] leading-8 text-slate-200">{view.text}</p>
+        <button type="button" onClick={onDone} className="w-full sm:w-auto px-6 py-3.5 rounded-2xl mj2-btn-primary text-sm font-black">العودة إلى مجال</button>
       </div>
     </div>
   );

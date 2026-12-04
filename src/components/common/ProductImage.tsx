@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { MajalMark } from '../brand/MajalMark';
+import { ProductArt } from './ProductArt';
+import { isHouseIllustration } from '../../lib/productImage';
 
 interface ProductImageProps {
   src?: string;
@@ -8,6 +10,8 @@ interface ProductImageProps {
   loading?: 'lazy' | 'eager';
   fetchPriority?: 'high' | 'low' | 'auto';
   markSize?: number;
+  /** Product identity for the house art shown when there is no approved photograph. */
+  art?: { name: string; category?: string };
 }
 
 /**
@@ -16,11 +20,14 @@ interface ProductImageProps {
  * a soft gold gradient with the mark as a watermark, so an unphotographed product still
  * reads as a deliberate surface in light, dark and contrast themes alike.
  */
-export const ProductImage: React.FC<ProductImageProps> = ({ src, alt, className = '', loading, fetchPriority, markSize = 56 }) => {
+export const ProductImage: React.FC<ProductImageProps> = ({ src, alt, className = '', loading, fetchPriority, markSize = 56, art }) => {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
   // A new source deserves a fresh attempt; a failure belongs to the previous one.
   useEffect(() => { setFailed(false); setLoaded(false); }, [src]);
+  if (art && (failed || isHouseIllustration(src))) {
+    return <ProductArt name={art.name} category={art.category} label={alt} className={className} />;
+  }
   if (!src || failed) {
     return (
       <div role="img" aria-label={alt} className={`majal-plate grid place-items-center overflow-hidden ${className}`}>

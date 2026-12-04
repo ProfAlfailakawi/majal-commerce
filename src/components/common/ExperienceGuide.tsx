@@ -134,8 +134,11 @@ export const ExperienceGuide: React.FC<ExperienceGuideProps> = ({ activeSurface,
         setPaletteOpen(current => !current);
       }
     };
+    // The phone header carries its own search icon (the guide strip is folded away there).
+    const openSearch = () => setPaletteOpen(true);
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    window.addEventListener('majal:open-search', openSearch);
+    return () => { window.removeEventListener('keydown', handleKey); window.removeEventListener('majal:open-search', openSearch); };
   }, []);
 
   useEffect(() => {
