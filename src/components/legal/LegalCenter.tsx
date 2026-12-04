@@ -272,7 +272,7 @@ export const LegalCenter: React.FC<LegalCenterProps> = ({ initialDocument = 'TER
         هذه المستندات إطار تشغيلي معلن وقابل للمراجعة. اكتمال الاعتماد القانوني والتنظيمي في دولة الكويت شرط مسبق لأي معاملة تجارية حقيقية، ولا تُغني هذه الصفحات عن اعتماد مستشار مختص.
       </div>
 
-      <div className="majal-leaf-aside majal-surface-tabs flex gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="المستندات القانونية">
+      <div className="majal-leaf-aside majal-surface-tabs majal-legal-tabs flex gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="المستندات القانونية">
         {documents.map(item => (
           <button
             key={item.id}
