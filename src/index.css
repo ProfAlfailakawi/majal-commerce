@@ -2395,3 +2395,20 @@ header.glass-nav.mj2-nav { background: transparent; border-bottom: 0; box-shadow
 /* Audit fix: every nav/header control reaches a 44px tap target. */
 .mj2-nav :is(button, a, [role='button']) { min-height: 44px; }
 .mj2-nav nav[aria-label] button { min-height: 44px; }
+
+/* ===== Mobile header 2026: one calm band instead of three stacked bars ===== */
+@media (max-width: 767px) {
+  .majal-section-rail { gap: 6px; padding-block: 6px 8px; border-top-color: transparent; }
+  .majal-section-chip { min-height: 40px !important; padding-inline: 14px; border-radius: 999px; font-size: 13px; }
+  .majal-section-chip svg { width: 15px; height: 15px; }
+  .majal-section-chip:not([aria-current="page"]) { background: transparent !important; box-shadow: inset 0 0 0 1px rgb(184 140 60 / .22); }
+  .majal-guide { padding-top: 8px; }
+  .majal-guide > div { flex-direction: row !important; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border-radius: 999px; }
+  .majal-guide > div > div:first-child > span:first-child { display: none; }
+  .majal-guide > div > div:first-child { flex: 1; min-width: 0; }
+  .majal-guide .majal-guide-eyebrow, .majal-guide .majal-guide-reason { display: none; }
+  .majal-guide > div > div:first-child span.block { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .majal-guide > div > div:last-child { flex-wrap: nowrap; gap: 6px; }
+  .majal-guide > div > div:last-child > button { min-height: 40px; padding-inline: 10px; border-radius: 999px; }
+  .majal-guide > div > div:last-child > button span.text-xs:not(:only-child) { display: none; }
+}
