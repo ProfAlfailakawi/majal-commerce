@@ -959,7 +959,7 @@ textarea:disabled {
    A five-column audit or payout table squeezed to 343px breaks words letter by
    letter. Below md each row is a card and each cell carries its own column name
    (data-label), so nothing is dropped and nothing scrolls sideways. */
-@media (max-width: 767px) {
+@media screen and (max-width: 767px) {
   table.mobile-cards, table.mobile-cards tbody { display: block; width: 100%; min-width: 0; }
   table.mobile-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   table.mobile-cards tr {
@@ -986,7 +986,7 @@ textarea:disabled {
 
 /* Compact variant for six-column ledgers (creator earnings): a labelled 2-column card instead of
    six stacked lines, so eight rows are not four screens long. Source order and content unchanged. */
-@media (max-width: 767px) {
+@media screen and (max-width: 767px) {
   table.mobile-cards.mc-compact tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.75rem; }
   table.mobile-cards.mc-compact td { grid-template-columns: 1fr; gap: 0.1rem; border-top: 0 !important; }
   table.mobile-cards.mc-compact td:nth-child(1) { grid-area: 1 / 1; }
@@ -1090,7 +1090,7 @@ body:has(.majal-ai-fab) footer { padding-bottom: calc(4.5rem + env(safe-area-ins
 .majal-guide { padding-top: 0.75rem; }
 .majal-guide > div { padding-block: 0.5rem; }
 .majal-guide-reason { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46rem; }
-@media (max-width: 767px) {
+@media screen and (max-width: 767px) {
   .majal-guide { padding-top: 0.5rem; }
   .majal-guide > div { gap: 0.5rem; }
   .majal-guide > div > div:last-child { justify-content: space-between; gap: 0.5rem; }
@@ -1361,7 +1361,7 @@ body:has(.majal-ai-fab) footer { padding-bottom: calc(4.5rem + env(safe-area-ins
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .majal-bento-card:hover { transform: translateY(-2px); border-color: rgba(199, 165, 91, 0.45); }
 }
-@media (max-width: 767px) {
+@media screen and (max-width: 767px) {
   .majal-bento-arch { display: none; }
   .majal-ledger-title { font-size: 1rem; }
 }
@@ -2395,3 +2395,20 @@ header.glass-nav.mj2-nav { background: transparent; border-bottom: 0; box-shadow
 /* Audit fix: every nav/header control reaches a 44px tap target. */
 .mj2-nav :is(button, a, [role='button']) { min-height: 44px; }
 .mj2-nav nav[aria-label] button { min-height: 44px; }
+
+/* ===== Mobile header 2026: one calm band instead of three stacked bars ===== */
+@media screen and (max-width: 767px) {
+  .majal-section-rail { gap: 6px; padding-block: 6px 8px; border-top-color: transparent; }
+  .majal-section-chip { min-height: 40px !important; padding-inline: 14px; border-radius: 999px; font-size: 13px; }
+  .majal-section-chip svg { width: 15px; height: 15px; }
+  .majal-section-chip:not([aria-current="page"]) { background: transparent !important; box-shadow: inset 0 0 0 1px rgb(184 140 60 / .22); }
+  .majal-guide { padding-top: 8px; }
+  .majal-guide > div { flex-direction: row !important; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border-radius: 999px; }
+  .majal-guide > div > div:first-child > span:first-child { display: none; }
+  .majal-guide > div > div:first-child { flex: 1; min-width: 0; }
+  .majal-guide .majal-guide-eyebrow, .majal-guide .majal-guide-reason { display: none; }
+  .majal-guide > div > div:first-child span.block { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .majal-guide > div > div:last-child { flex-wrap: nowrap; gap: 6px; }
+  .majal-guide > div > div:last-child > button { min-height: 40px; padding-inline: 10px; border-radius: 999px; }
+  .majal-guide > div > div:last-child > button span.text-xs:not(:only-child) { display: none; }
+}
