@@ -9,6 +9,7 @@ import {
   Infinity as InfinityIcon,
   ShoppingBag,
   Sparkles,
+  Stamp,
   Star,
   Store,
   TrendingUp,
@@ -31,6 +32,7 @@ import { IS_DEMO_MODE } from '../../lib/runtime';
 import { DnaDraw, DnaRing } from '../dna/DnaKit';
 import { publicProductImage } from '../../lib/productImage';
 import { AdSlot } from '../showcase/AdSlot';
+import { ProductPassport } from './ProductPassport';
 
 interface ConsumerDashboardProps {
   onSurfaceChange: (surface: SurfaceType) => void;
@@ -66,6 +68,7 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
   const upcomingLaunches = live.filter(isUpcoming).sort((a, b) => Date.parse(a.startDate) - Date.parse(b.startDate));
   const launches = [...openLaunches, ...upcomingLaunches];
   const [selectedLaunch, setSelectedLaunch] = useState<Launch | null>(null);
+  const [passport, setPassport] = useState<{ productId: string; launchId?: string } | null>(null);
   const [followedCreators, setFollowedCreators] = useState<string[]>([]);
   const [followMessage, setFollowMessage] = useState('');
   const [voteMessage, setVoteMessage] = useState('');
@@ -170,7 +173,7 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
     return (
       <article key={launch.id} className="glass-card rounded-3xl border border-white/10 overflow-hidden flex flex-col hover:-translate-y-1 transition-transform">
         <div className="relative h-40 sm:h-52">
-          <ProductImage src={publicProductImage(product)} alt={launch.title} loading="lazy" className="w-full h-full object-cover" />
+          <ProductImage src={publicProductImage(product)} art={{ name: product?.publicName || launch.title, category: product?.category }} alt={launch.title} loading="lazy" className="w-full h-full object-cover" />
           <div className="majal-art-scrim absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent" />
           <div className="absolute top-3 start-3 px-2.5 py-1 rounded-full bg-slate-950/75 border border-white/10 text-xs text-gold-300 font-black">{isUpcoming(launch) ? 'ينفتح قريبًا' : ({ LIMITED_DROP: 'إطلاق محدود', TRIAL_PERIOD: 'فترة تجريبية', PERMANENT_MENU: 'قائمة دائمة', SEASONAL: 'موسمي' } as Record<string, string>)[launch.launchType] ?? launch.launchType}</div>
           <div className="majal-art-title absolute bottom-4 start-4 end-4"><div className="text-xs text-emerald-300 font-black line-clamp-1">{creator?.displayName} × {host?.commercialName}</div><h3 className="font-black text-white mt-1 leading-snug line-clamp-2">{product?.publicName || launch.title}</h3></div>
@@ -184,7 +187,7 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
             </div>
           )}
           <div className="mt-auto"><div className="flex justify-between text-xs text-slate-400 mb-1"><span>{capped ? `تم بيع ${launch.unitsSold} من ${launch.quantityCapUnits}` : `${launch.unitsSold} مبيعة`}</span><span>{capped ? `${progress}% من الكمية` : 'متاح باستمرار'}</span></div><DnaDraw draw={`consumer-sold:${launch.id}`} className="h-2 bg-white/5 rounded-full overflow-hidden" style={{ ['--draw-dur' as string]: '400ms' } as React.CSSProperties}>{capped ? <div className="h-full bg-gradient-to-l from-gold-500 to-emerald-400 rounded-full dna-draw-bar" style={{ width: `${progress}%` }} /> : <div className="h-full w-full bg-gradient-to-l from-emerald-500/30 to-emerald-400/30 rounded-full" />}</DnaDraw></div>
-          <div className="flex items-center justify-between"><div><div className="text-xs text-slate-400">{isUpcoming(launch) ? 'يفتح بعد' : 'السعر'}</div><div className="font-black text-gold-300">{isUpcoming(launch) ? <LaunchCountdown opensAt={launch.startDate} compact onOpen={() => setTick(t => t + 1)} /> : formatKwd(launch.sellingPriceKwd)}</div></div><button type="button" onClick={() => setSelectedLaunch(launch)} className="px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-slate-950 text-xs font-black transition-colors">{isUpcoming(launch) ? 'ذكّرني' : 'شاهد واطلب'}</button></div>
+          <div className="flex items-center justify-between"><div><div className="text-xs text-slate-400">{isUpcoming(launch) ? 'يفتح بعد' : 'السعر'}</div><div className="font-black text-gold-300">{isUpcoming(launch) ? <LaunchCountdown opensAt={launch.startDate} compact onOpen={() => setTick(t => t + 1)} /> : formatKwd(launch.sellingPriceKwd)}</div></div><div className="flex items-center gap-2">{product && <button type="button" onClick={() => setPassport({ productId: product.id, launchId: launch.id })} className="mj-passport-btn" aria-label={`جواز المنتج: ${product.publicName}`}><Stamp className="w-4 h-4" aria-hidden="true" /><span>الجواز</span></button>}<button type="button" onClick={() => setSelectedLaunch(launch)} className="px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-slate-950 text-sm font-black transition-colors">{isUpcoming(launch) ? 'ذكّرني' : 'شاهد واطلب'}</button></div></div>
         </div>
       </article>
     );
@@ -220,7 +223,7 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
           {featured && featuredProduct && (
             <div className="rounded-[28px] overflow-hidden bg-slate-950/50 border border-white/10 shadow-2xl">
               <div className="relative h-72">
-                <ProductImage src={publicProductImage(featuredProduct)} alt={featuredProduct.publicName} fetchPriority="high" markSize={96} className="w-full h-full object-cover" />
+                <ProductImage src={publicProductImage(featuredProduct)} art={{ name: featuredProduct.publicName, category: featuredProduct.category }} alt={featuredProduct.publicName} fetchPriority="high" markSize={96} className="w-full h-full object-cover" />
                 <div className="majal-art-scrim absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent" />
                 <div className="absolute top-4 start-4 px-3 py-1.5 rounded-full bg-slate-950/75 backdrop-blur text-gold-300 border border-gold-300/20 text-xs font-black">{formatKwd(featured.sellingPriceKwd)}</div>
                 <div className="majal-art-title absolute bottom-5 start-5 end-5">
@@ -237,6 +240,7 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
                 </div>
                 <div className="flex gap-2">
                   <button type="button" onClick={() => setSelectedLaunch(featured)} className="flex-1 py-3 rounded-xl bg-gold-500 text-slate-950 text-xs font-black flex items-center justify-center gap-2"><ShoppingBag className="w-4 h-4" /> اطلب التجربة</button>
+                  <button type="button" onClick={() => setPassport({ productId: featuredProduct.id, launchId: featured.id })} className="mj-passport-btn" aria-label={`جواز المنتج: ${featuredProduct.publicName}`}><Stamp className="w-4 h-4" aria-hidden="true" /><span>الجواز</span></button>
                   <button type="button" onClick={handleKeepVote} className="px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-black text-emerald-300 flex items-center gap-2"><Heart className="w-4 h-4" /> خلوه</button>
                 </div>
                 {voteMessage && <div role="status" className={`rounded-xl p-3 text-xs font-bold border ${voteOk ? 'bg-emerald-500/10 border-emerald-400/20 text-emerald-300' : 'bg-rose-500/10 border-rose-400/20 text-rose-200'}`}>{voteMessage}</div>}
@@ -284,6 +288,8 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
       <AdSlot slot="MARKET" topic={featuredProduct?.category} className="majal-leaf-aside" />
 
       <KuwaitiJobs />
+
+      {passport && <ProductPassport productId={passport.productId} launchId={passport.launchId} onClose={() => setPassport(null)} />}
 
       {selectedLaunch && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
