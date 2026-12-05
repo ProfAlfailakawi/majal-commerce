@@ -129,7 +129,7 @@ export const Footer: React.FC<FooterProps> = ({ onSurfaceChange, onOpenLegal, on
                 {link.label}
               </a>
             ))}
-            <a href={`mailto:${SUPPORT_EMAIL}`} className="py-1.5 -my-1.5 inline-flex items-center gap-1.5 hover:text-gold-300 transition-colors">
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="min-h-[44px] inline-flex items-center gap-1.5 hover:text-gold-300 transition-colors">
               <Mail className="w-3.5 h-3.5" />
               <span dir="ltr">{SUPPORT_EMAIL}</span>
             </a>

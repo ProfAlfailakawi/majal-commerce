@@ -1,6 +1,8 @@
 import SwiftUI
 import UIKit
 import WebKit
+import CoreSpotlight
+import UniformTypeIdentifiers
 
 // MARK: - Native shell (SwiftUI) around مجال's web screens (generated from shellkit)
 //
@@ -117,7 +119,7 @@ final class ShellModel: ObservableObject {
         if list.map(\.id) != destinations.map(\.id) || search != canSearch {
             DispatchQueue.main.async { UIMenuSystem.main.setNeedsRebuild() }
         }
-        if list != destinations { destinations = list }
+        if list != destinations { destinations = list; publishSystemEntries(list) }
         let a = dict["active"] as? String
         if a != active { active = a }
         if !wasSignedIn && signedIn {
@@ -126,6 +128,46 @@ final class ShellModel: ObservableObject {
             pending = []
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { queue.forEach { $0() } }
         }
+    }
+
+    // MARK: System entry points — Home Screen quick actions and Spotlight
+    //
+    // Only the destinations the page already published for the signed-in account. Signing out
+    // publishes none, which clears both, so nothing of one account is left for the next.
+    private static let spotlightDomain = "shell.destinations"
+    private func publishSystemEntries(_ list: [ShellNavItem]) {
+        let ordered = list.filter(\.tab) + list.filter { !$0.tab }
+        UIApplication.shared.shortcutItems = ordered.prefix(4).map {
+            UIApplicationShortcutItem(type: "shell.open", localizedTitle: $0.label, localizedSubtitle: nil,
+                                      icon: UIApplicationShortcutIcon(systemImageName: $0.symbol),
+                                      userInfo: ["id": $0.id as NSString])
+        }
+        let items = ordered.map { d -> CSSearchableItem in
+            let a = CSSearchableItemAttributeSet(contentType: .content)
+            a.title = d.label
+            a.contentDescription = ShellBrand.name
+            a.keywords = [d.label, ShellBrand.name]
+            return CSSearchableItem(uniqueIdentifier: "shell:" + d.id, domainIdentifier: Self.spotlightDomain, attributeSet: a)
+        }
+        let index = CSSearchableIndex.default()
+        index.deleteSearchableItems(withDomainIdentifiers: [Self.spotlightDomain]) { _ in
+            if !items.isEmpty { index.indexSearchableItems(items, completionHandler: nil) }
+        }
+    }
+
+    /// A Home Screen quick action: opens its destination once the page is signed in.
+    static func handle(shortcut: UIApplicationShortcutItem) -> Bool {
+        guard shortcut.type == "shell.open", let id = shortcut.userInfo?["id"] as? String else { return false }
+        shared.open(id)
+        return true
+    }
+
+    /// A Spotlight result for one of the destinations above.
+    static func handle(activity: NSUserActivity) -> Bool {
+        guard activity.activityType == CSSearchableItemActionType,
+              let uid = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String, uid.hasPrefix("shell:") else { return false }
+        shared.open(String(uid.dropFirst(6)))
+        return true
     }
 
     /// The page's theme choice (account menu): «فاتح» is the default, «تلقائي» follows the

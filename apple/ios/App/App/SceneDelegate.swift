@@ -19,6 +19,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
+        // Launched from a Home Screen quick action or a Spotlight result (see ShellModel).
+        if let item = connectionOptions.shortcutItem { _ = ShellModel.handle(shortcut: item) }
+        for activity in connectionOptions.userActivities { _ = ShellModel.handle(activity: activity) }
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
@@ -26,6 +29,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        if ShellModel.handle(activity: userActivity) { return }
         SceneDelegateProxy.shared.scene(scene, continue: userActivity)
+    }
+
+    func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
+        completionHandler(ShellModel.handle(shortcut: shortcutItem))
     }
 }
