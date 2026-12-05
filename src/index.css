@@ -2307,12 +2307,12 @@ html[data-device="duo"][data-shell="app"] { --duo-clock-end: max(244px, calc(var
 }
 :root[data-theme='light'] .mj2-hero {
   --mj2-bg: #f5f1e9;
-  --mj2-ink: #1b2233; --mj2-muted: #5d6475; --mj2-soft: #8a7a55;
+  --mj2-ink: #1b2233; --mj2-muted: #5d6475; --mj2-soft: #6f6243;
   --mj2-gold: #b7832c; --mj2-gold-deep: #8a6420;
-  --mj2-chip: #f0e3c4; --mj2-chip-ink: #8a6420;
+  --mj2-chip: #f0e3c4; --mj2-chip-ink: #6f4f17;
   --mj2-arch: linear-gradient(180deg, #fffdf8, #f6eedd); --mj2-arch-border: #eadcbc;
   --mj2-card: rgba(255, 255, 255, 0.62); --mj2-card-border: rgba(255, 255, 255, 0.75);
-  --mj2-wait: #efe7d6; --mj2-wait-ink: #a99a78; --mj2-line: #e3d6b8;
+  --mj2-wait: #efe7d6; --mj2-wait-ink: #6a5e43; --mj2-line: #e3d6b8;
   --mj2-done-chip: #e5f2ea; --mj2-done-ink: #2f7a55;
   border-color: #eadcbc;
   box-shadow: 0 40px 90px -50px rgba(120, 90, 30, 0.35);
@@ -2371,7 +2371,7 @@ html[data-device="duo"][data-shell="app"] { --duo-clock-end: max(244px, calc(var
 .mj2-step { display: flex; align-items: center; gap: 0.875rem; padding: 0.4rem 0; position: relative; }
 .mj2-step i { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 0.9375rem; flex: none; z-index: 1; }
 .mj2-step-d i { background: var(--mj2-done); color: #fff; }
-.mj2-step-n i { background: var(--mj2-medal); border: 2px solid #b7832c; color: #b7832c; box-shadow: 0 0 0 6px rgba(183, 131, 44, 0.15); }
+.mj2-step-n i { background: var(--mj2-medal); border: 2px solid #b7832c; color: #8a6420; box-shadow: 0 0 0 6px rgba(183, 131, 44, 0.15); }
 .mj2-step-w i { background: var(--mj2-wait); color: var(--mj2-wait-ink); }
 .mj2-step:not(:last-child)::after { content: ""; position: absolute; inset-inline-start: 17px; top: 42px; height: calc(100% - 36px); width: 2px; background: var(--mj2-line); }
 .mj2-step b { display: block; font-size: 1rem; color: var(--mj2-ink); }

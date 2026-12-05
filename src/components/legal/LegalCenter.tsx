@@ -332,7 +332,7 @@ export const LegalCenter: React.FC<LegalCenterProps> = ({ initialDocument = 'TER
         <footer className="pt-5 border-t border-white/10 flex flex-wrap items-center gap-3 text-xs text-slate-400">
           <Mail className="w-4 h-4 text-gold-300" />
           <span>للاستفسارات القانونية أو طلبات البيانات:</span>
-          <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr" className="text-gold-300 font-bold hover:underline">{SUPPORT_EMAIL}</a>
+          <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr" className="inline-block py-0.5 text-gold-300 font-bold hover:underline">{SUPPORT_EMAIL}</a>
         </footer>
       </article>
       </div>
