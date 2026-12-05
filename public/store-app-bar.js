@@ -43,7 +43,7 @@
     bar.setAttribute('aria-label', 'حمّل التطبيق');
     bar.style.cssText = [
       'position:fixed', 'left:12px', 'right:12px',
-      'bottom:calc(12px + env(safe-area-inset-bottom, 0px))',
+      'bottom:calc(76px + env(safe-area-inset-bottom, 0px))' /* above the section tab bar, never on it */,
       'z-index:2147483000', 'display:flex', 'align-items:center', 'gap:10px',
       'padding:10px 12px', 'border-radius:16px', 'background:#ffffff', 'color:#111827',
       'box-shadow:0 10px 30px rgba(0,0,0,.18)', 'border:1px solid rgba(0,0,0,.08)',

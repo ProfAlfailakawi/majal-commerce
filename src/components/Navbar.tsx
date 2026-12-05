@@ -35,6 +35,7 @@ import { NativePushSwitch } from './common/NativePushSwitch';
 import { initNativePush } from '../lib/nativePush';
 import { Avatar } from './common/Avatar';
 import { ThemeToggle } from './common/ThemeToggle';
+import { publishNativeNav } from '../native/nativeNav';
 
 interface NavbarProps {
   activeSurface: SurfaceType;
@@ -136,6 +137,19 @@ export const Navbar: React.FC<NavbarProps> = ({
     if (activeUser.accountType === 'SUPPLIER') return all.filter(s => ['PUBLIC', 'SHOWCASE', 'DIRECTORY', 'CONSUMER', 'SUPPLIER'].includes(s.id));
     return all.filter(s => ['PUBLIC', 'SHOWCASE', 'DIRECTORY', 'CONSUMER'].includes(s.id));
   }, [activeUser.role, activeUser.accountType]);
+
+  // تطبيق Apple (NativeShell.swift): أقسام المنصة نفسها شريطَ تبويبات أصليًّا؛ الاختيار ينادي onSurfaceChange نفسها.
+  const onSurfaceChangeRef = useRef(onSurfaceChange); onSurfaceChangeRef.current = onSurfaceChange;
+  useEffect(() => {
+    const sym: Record<SurfaceType, string> = { PUBLIC: 'house', SHOWCASE: 'tag', DIRECTORY: 'truck.box', CONSUMER: 'storefront', CREATOR: 'sparkles', HOST: 'building.2', SUPPLIER: 'shippingbox', ADMIN: 'checkmark.shield', SUPER_ADMIN: 'crown' };
+    const own = surfaces.filter(s => !['PUBLIC', 'SHOWCASE', 'DIRECTORY', 'CONSUMER'].includes(s.id));
+    const tabIds = new Set<SurfaceType>(['PUBLIC', 'CONSUMER', 'SHOWCASE', ...(own[0] ? [own[0].id] : ['DIRECTORY' as SurfaceType])]);
+    publishNativeNav(
+      { items: surfaces.map(s => ({ id: s.id, label: shortLabels[s.id], symbol: sym[s.id] ?? 'circle', tab: tabIds.has(s.id), group: tabIds.has(s.id) ? undefined : 'مجال' })), active: activeSurface, themePref: null, search: false },
+      { open: (id) => onSurfaceChangeRef.current(id as SurfaceType) },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [surfaces, activeSurface]);
 
   const demoNotifications = useMemo(() => {
     const items: string[] = [];

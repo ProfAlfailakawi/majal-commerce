@@ -20,6 +20,7 @@ final class MainViewController: CAPBridgeViewController {
         guard let webView = webView else { return }
         NativePrint.install(on: webView, host: self)
         NativeBridge.install(on: webView, host: self)
+        ShellScript.install(on: webView)
 
         view.backgroundColor = UIColor(named: "ShellBackground") ?? .systemBackground
         webView.isOpaque = false

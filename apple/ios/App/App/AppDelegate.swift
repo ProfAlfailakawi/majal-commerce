@@ -53,4 +53,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         config.delegateClass = SceneDelegate.self
         return config
     }
+
+    // Menu bar on the Mac and the ⌘ shortcut list on iPad: see ShellMenu.
+    override func buildMenu(with builder: UIMenuBuilder) {
+        super.buildMenu(with: builder)
+        ShellMenu.build(builder)
+    }
+
+    @objc func shellOpen(_ sender: UICommand) {
+        guard let id = sender.propertyList as? String else { return }
+        ShellModel.shared.open(id)
+    }
 }

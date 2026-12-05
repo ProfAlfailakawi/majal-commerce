@@ -1,0 +1,15 @@
+/* «توقيع مجال» — last layer (presentation only). */
+
+/* Phones: the hero is the page itself, not a card floating on the page — the headline
+   starts higher and nothing frames it twice. */
+@media (max-width:639px){
+  html:not([data-device="duo"]) body:not(#x) .mj2-hero{
+    border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;
+    margin-inline:-1rem!important;padding-inline:1.25rem!important;
+  }
+  html:not([data-device="duo"]) body:not(#x) .majal-spread{padding-top:1rem!important}
+}
+
+/* Inside the Apple app the sections are a native tab bar / sidebar (NativeShell.swift). */
+html[data-native-shell] .majal-section-rail{display:none!important}
+html[data-native-shell] body:not(#x) main#main-content{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 1.5rem)!important}
