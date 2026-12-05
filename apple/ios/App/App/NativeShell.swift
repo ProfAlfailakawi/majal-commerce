@@ -1,0 +1,870 @@
+import SwiftUI
+import UIKit
+import WebKit
+
+// MARK: - Native shell (SwiftUI) around مجال's web screens (generated from shellkit)
+//
+// The app keeps ONE Capacitor web view (MainViewController): passkeys, print,
+// downloads, links and the Duo geometry bridge all live on it and keep working
+// unchanged. The SwiftUI shell only adds native chrome for a signed-in teacher:
+//   · compact width (iPhone, Duo closed): TabView with the system tab bar;
+//   · regular width (iPad, Mac, Duo open):  NavigationSplitView with a sidebar.
+// The single web view moves into whichever container is on screen.
+//
+// The shell never decides what a person may open. It reads the destinations the
+// web app itself renders for the signed-in teacher (its dock) and, when one is
+// chosen, presses that same web control. Roles, routes and rules stay in the web
+// app and the server. A student (and anyone signed out) sees the page bare, as
+// before: no native chrome around an exam.
+
+struct ShellNavItem: Identifiable, Hashable {
+    let id: String
+    let label: String
+    let badge: Int
+    /// SF Symbol chosen by the web app for this destination.
+    var symbol: String = "square.grid.2x2"
+    /// The web app asks for this destination in the iPhone tab bar (at most four).
+    var tab: Bool = false
+    /// Section title in «المزيد» and the sidebar.
+    var group: String = ""
+}
+
+struct ShellRequest: Equatable {
+    let id: String
+    let at = Date()
+}
+
+/// Where the web view currently sits; the page's stylesheet hides the web
+/// controls the native chrome replaces in that position.
+enum ShellPlacement: String {
+    case bare = ""        // signed out, student, loading: the page as it is today
+    case tabs             // root of an iPhone tab
+    case stack            // pushed from «المزيد», under a native navigation bar
+    case split            // detail column of the split view
+}
+
+enum ShellBrand {
+    static let name = "مجال"
+    static let mark = "م"
+    static let primary = Color(red: 0.541, green: 0.392, blue: 0.125)
+    static let deep = Color(red: 0.043, green: 0.071, blue: 0.125)
+    static let menuID = "com.dralfailakawi.majal.go"
+}
+
+@MainActor
+final class ShellModel: ObservableObject {
+    static let shared = ShellModel()
+
+    let bridge = MainViewController()
+
+    /// Every destination of the teacher's dock, in the web's order, «الرئيسية» first.
+    @Published private(set) var destinations: [ShellNavItem] = []
+    @Published private(set) var active: String?
+    /// The web dock offers quick search (admin teachers).
+    @Published private(set) var canSearch = false
+    @Published var pageReady = false
+    @Published var request: ShellRequest?
+
+    /// Signed in as a teacher = the web app renders its dock. Before that the page is shown bare.
+    var signedIn: Bool { !destinations.isEmpty }
+
+    /// The iPhone tab bar: the destinations the web app marks as tabs (at most four); the rest live under «المزيد».
+    var tabs: [ShellNavItem] { Array(destinations.filter(\.tab).prefix(4)) }
+    var moreItems: [ShellNavItem] { let t = Set(tabs.map(\.id)); return destinations.filter { !t.contains($0.id) } }
+    /// Destinations grouped as the web app groups them, in order.
+    func grouped(_ list: [ShellNavItem]) -> [(title: String, items: [ShellNavItem])] {
+        var out: [(title: String, items: [ShellNavItem])] = []
+        for item in list {
+            if let i = out.firstIndex(where: { $0.title == item.group }) { out[i].items.append(item) }
+            else { out.append((item.group, [item])) }
+        }
+        return out
+    }
+
+    func label(for id: String) -> String {
+        if id == ShellScript.accountID { return "الحساب والإعدادات" }
+        if id == ShellScript.searchID { return "بحث سريع" }
+        return destinations.first { $0.id == id }?.label ?? ShellBrand.name
+    }
+
+    var placement: ShellPlacement = .bare {
+        didSet { if placement != oldValue { pushPlacement() } }
+    }
+
+    private var pending: [() -> Void] = []
+
+    // MARK: Web → native
+
+    func receive(_ body: Any) {
+        guard let dict = body as? [String: Any] else { return }
+        if (dict["kind"] as? String) == "ready" {
+            if !pageReady { pageReady = true }
+            #if DEBUG
+            ShellDebug.readyHook(signedIn: signedIn)
+            #endif
+            return
+        }
+        let wasSignedIn = signedIn
+        let list: [ShellNavItem] = (dict["dock"] as? [[String: Any]] ?? []).compactMap { d in
+            guard let id = d["id"] as? String, !id.isEmpty else { return nil }
+            return ShellNavItem(id: id, label: (d["label"] as? String) ?? id, badge: (d["badge"] as? Int) ?? 0,
+                                symbol: (d["symbol"] as? String) ?? "square.grid.2x2",
+                                tab: (d["tab"] as? Bool) ?? false, group: (d["group"] as? String) ?? "")
+        }
+        applyTheme(dict["themePref"] as? String)
+        let search = (dict["search"] as? Bool) ?? false
+        if search != canSearch { canSearch = search }
+        if list.map(\.id) != destinations.map(\.id) || search != canSearch {
+            DispatchQueue.main.async { UIMenuSystem.main.setNeedsRebuild() }
+        }
+        if list != destinations { destinations = list }
+        let a = dict["active"] as? String
+        if a != active { active = a }
+        if !wasSignedIn && signedIn {
+            pageReady = true
+            let queue = pending
+            pending = []
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { queue.forEach { $0() } }
+        }
+    }
+
+    /// The page's theme choice (account menu): «فاتح» is the default, «تلقائي» follows the
+    /// device. The native bars follow it so they never disagree with the page. Under
+    /// «تلقائي» the window stays unspecified, so the page's prefers-color-scheme keeps tracking.
+    private var appliedThemePref = ""
+    private func applyTheme(_ pref: String?) {
+        let p = pref ?? "auto"
+        let style: UIUserInterfaceStyle = p == "dark" ? .dark : p == "auto" ? .unspecified : .light
+        let windows = bridge.viewIfLoaded?.window?.windowScene?.windows ?? []
+        guard p != appliedThemePref || windows.contains(where: { $0.overrideUserInterfaceStyle != style }) else { return }
+        appliedThemePref = p
+        for w in windows { w.overrideUserInterfaceStyle = style }
+    }
+
+    // MARK: Native → web
+
+    func openDestination(_ id: String) {
+        if id == ShellScript.accountID { run("window.__nativeShell && window.__nativeShell.account()") }
+        else if id == ShellScript.searchID { openSearch() }
+        else { run("window.__nativeShell && window.__nativeShell.dock(\(Self.quote(id)))") }
+    }
+    func openSearch() { run("window.__nativeShell && window.__nativeShell.search()") }
+
+    /// A destination asked for from outside the page (menu bar, ⌘ shortcut). Selected as a tap would be.
+    func open(_ id: String) { whenSignedIn { self.request = ShellRequest(id: id) } }
+
+    func whenSignedIn(_ action: @escaping () -> Void) {
+        if signedIn { action() } else { pending.append(action) }
+    }
+
+    func pushPlacement() {
+        ShellScript.placement = placement
+        run("window.__nativeShell && window.__nativeShell.place(\(Self.quote(placement.rawValue)))")
+    }
+
+    private func run(_ js: String) {
+        bridge.webView?.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    private static func quote(_ s: String) -> String {
+        let data = (try? JSONSerialization.data(withJSONObject: [s])) ?? Data("[\"\"]".utf8)
+        let arr = String(decoding: data, as: UTF8.self)
+        return String(arr.dropFirst().dropLast())
+    }
+}
+
+// MARK: - The page script (read the web's own dock; press its own controls)
+
+enum ShellScript {
+    static let handlerName = "nativeShell"
+    static let moreID = "__more"
+    static let accountID = "__account"
+    static let searchID = "__search"
+    /// Read at document start so a reload keeps the right chrome hidden.
+    static var placement: ShellPlacement = .bare
+    private static var handler: Handler?
+
+    static func install(on webView: WKWebView) {
+        let controller = webView.configuration.userContentController
+        controller.removeScriptMessageHandler(forName: handlerName)
+        let h = Handler()
+        handler = h
+        controller.add(h, name: handlerName)
+        let js = source.replacingOccurrences(of: "__PLACEMENT__", with: placement.rawValue)
+        controller.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        // The first document may already be loading: run once now as well (idempotent).
+        webView.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    private final class Handler: NSObject, WKScriptMessageHandler {
+        func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard message.frameInfo.isMainFrame else { return }
+            let body = message.body
+            Task { @MainActor in ShellModel.shared.receive(body) }
+        }
+    }
+
+    // CSS: only hides the web dock the native chrome now provides, and only while
+    // the page is inside the native shell (html[data-native-shell]).
+    private static let source = #"""
+    (function () {
+      if (window.__nativeShell) return;
+      var MH = window.webkit && window.webkit.messageHandlers;
+      if (!MH || !MH.nativeShell) return;
+      var root = document.documentElement;
+      // The web app publishes its own destinations (src/native/nativeNav.ts):
+      //   window.__nativeNav = { items:[{id,label,badge,symbol,tab,group}], active, themePref, search }
+      //   window.__nativeNavActions = { open(id), account(), search() }
+      // and fires 'native-nav' whenever they change. Signed out (or a role that gets no
+      // native chrome) = no items: the page is shown bare.
+      var STYLE = [".majal-section-rail"];
+      function ensureStyle() {
+        if (document.getElementById('native-shell-style')) return;
+        var s = document.createElement('style');
+        s.id = 'native-shell-style';
+        s.textContent = STYLE.map(function (sel) { return 'html[data-native-shell] ' + sel + '{display:none!important}'; }).join('\n');
+        (document.head || root).appendChild(s);
+      }
+      function place(p) {
+        if (p) root.setAttribute('data-native-shell', p); else root.removeAttribute('data-native-shell');
+        try { window.dispatchEvent(new CustomEvent('native-shell-place', { detail: p || '' })); } catch (e) {}
+        schedule();
+      }
+      function read() {
+        var n = window.__nativeNav || {};
+        var items = Array.isArray(n.items) ? n.items : [];
+        return { dock: items.map(function (i) { return { id: String(i.id), label: String(i.label || i.id), badge: Number(i.badge) || 0,
+                   symbol: String(i.symbol || 'square.grid.2x2'), tab: !!i.tab, group: String(i.group || '') }; }),
+                 active: items.length ? (n.active || null) : null,
+                 themePref: n.themePref || null, search: !!n.search };
+      }
+      var last = '', timer = 0;
+      function send() {
+        timer = 0;
+        var json = JSON.stringify(read());
+        if (json === last) return;
+        last = json;
+        post(JSON.parse(json));
+      }
+      function schedule() { if (!timer) timer = setTimeout(send, 80); }
+      function post(msg) { try { MH.nativeShell.postMessage(msg); } catch (e) {} }
+      function watchReady() {
+        var tries = 0;
+        (function look() {
+          var r = document.getElementById('root') || document.body;
+          if (r && r.firstElementChild && r.textContent.trim().length > 0) {
+            requestAnimationFrame(function () { requestAnimationFrame(function () { post({ kind: 'ready' }); }); });
+            return;
+          }
+          if (++tries < 300) setTimeout(look, 100); else post({ kind: 'ready' });
+        })();
+      }
+      function act(name, arg) { var a = window.__nativeNavActions; if (a && typeof a[name] === 'function') { a[name](arg); schedule(); } }
+      window.__nativeShell = {
+        place: place,
+        dock: function (id) { act('open', id); },
+        search: function () { act('search'); },
+        account: function () { act('account'); },
+        refresh: function () { last = ''; schedule(); }
+      };
+      function start() {
+        ensureStyle();
+        place('__PLACEMENT__');
+        window.addEventListener('native-nav', schedule);
+        window.addEventListener('storage', schedule);
+        schedule();
+        watchReady();
+      }
+      if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+    })();
+    """#
+}
+
+// MARK: - The slot that hosts the single web view
+
+/// A container that takes the shared web view when it appears on screen.
+final class WebSlotController: UIViewController {
+    var placement: ShellPlacement = .bare
+    /// iPhone tabs: the page ends above the glass tab bar, so no web control sits under it.
+    var stopsAtBottomBar = false
+    private var bottom: NSLayoutConstraint?
+    private var bottomIsOverBar = false
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = UIColor(named: "ShellBackground") ?? .systemBackground
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        adopt()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        adopt()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // Safety net: a slot that is on screen while the web view is nowhere takes it.
+        let web = ShellModel.shared.bridge
+        if view.window != nil, web.viewIfLoaded?.window == nil { adopt() }
+        pinBottom()
+        // A fold or a sidebar can change the page's width without a window transition reaching
+        // this slot (half-open iPhone Duo kept a squeezed home page). Any real size change of
+        // the web view tells the page to lay out again.
+        if web.parent === self {
+            let size = web.view.bounds.size
+            if size.width > 0, size != lastWebSize {
+                lastWebSize = size
+                relayoutPage()
+            }
+        }
+    }
+    private var lastWebSize: CGSize = .zero
+
+    /// The page stops above the tab bar only while that bar runs along the bottom. When the
+    /// system sets the tabs down the side (iPhone Duo closed), the page reaches the bottom edge.
+    private var bottomOverBar: Bool {
+        guard stopsAtBottomBar, let bar = tabBarController?.tabBar, !bar.isHidden, bar.window != nil else { return false }
+        let frame = bar.convert(bar.bounds, to: view)
+        return frame.width > frame.height && frame.minY > view.bounds.midY
+    }
+
+    private func pinBottom() {
+        let web = ShellModel.shared.bridge
+        guard web.parent === self, let current = bottom else { return }
+        let overBar = bottomOverBar
+        if overBar == bottomIsOverBar { return }
+        current.isActive = false
+        let b = web.view.bottomAnchor.constraint(equalTo: overBar ? view.safeAreaLayoutGuide.bottomAnchor : view.bottomAnchor)
+        b.isActive = true
+        bottom = b
+        bottomIsOverBar = overBar
+    }
+
+    func adopt() {
+        let model = ShellModel.shared
+        let web = model.bridge
+        model.placement = placement
+        #if DEBUG
+        NSLog("[NativeShell] adopt placement=%@ already=%d", placement.rawValue, web.parent === self ? 1 : 0)
+        #endif
+        guard web.parent !== self else { return }
+        if web.parent != nil {
+            web.willMove(toParent: nil)
+            web.view.removeFromSuperview()
+            web.removeFromParent()
+        }
+        addChild(web)
+        web.view.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(web.view)
+        let bottomAnchor = stopsAtBottomBar ? view.safeAreaLayoutGuide.bottomAnchor : view.bottomAnchor
+        let b = web.view.bottomAnchor.constraint(equalTo: bottomAnchor)
+        bottom = b
+        bottomIsOverBar = stopsAtBottomBar
+        NSLayoutConstraint.activate([
+            // Inside the shell the page starts under the status bar, never behind it: the web
+            // header has no safe-area padding of its own. Signed out, the page is shown as before.
+            web.view.topAnchor.constraint(equalTo: placement == .bare ? view.topAnchor : view.safeAreaLayoutGuide.topAnchor),
+            web.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            web.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            b
+        ])
+        web.didMove(toParent: self)
+        relayoutPage()
+    }
+
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        coordinator.animate(alongsideTransition: nil) { [weak self] _ in self?.relayoutPage() }
+    }
+
+    /// A page that measured itself while the web view was elsewhere (another slot, another
+    /// screen of a foldable) can keep that layout: tell it, the way a window resize would.
+    private func relayoutPage() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            guard let self, ShellModel.shared.bridge.parent === self else { return }
+            guard let webView = ShellModel.shared.bridge.webView else { return }
+            webView.setNeedsLayout()
+            webView.layoutIfNeeded()
+            webView.evaluateJavaScript("window.dispatchEvent(new Event('resize'))", completionHandler: nil)
+        }
+    }
+}
+
+struct WebSlot: UIViewControllerRepresentable {
+    var placement: ShellPlacement
+    var stopsAtBottomBar = false
+
+    func makeUIViewController(context: Context) -> WebSlotController {
+        let c = WebSlotController()
+        c.placement = placement
+        c.stopsAtBottomBar = stopsAtBottomBar
+        return c
+    }
+
+    func updateUIViewController(_ c: WebSlotController, context: Context) {
+        if c.placement != placement || c.stopsAtBottomBar != stopsAtBottomBar {
+            c.placement = placement
+            c.stopsAtBottomBar = stopsAtBottomBar
+            if c.view.window != nil {
+                // Re-pin with the new placement.
+                let web = ShellModel.shared.bridge
+                if web.parent === c {
+                    web.willMove(toParent: nil); web.view.removeFromSuperview(); web.removeFromParent()
+                }
+                c.adopt()
+            }
+        }
+    }
+}
+
+
+// MARK: - Icons for the web's destinations (visual only; unknown ones get a neutral glyph)
+
+@MainActor
+enum ShellSymbols {
+    static func symbol(for id: String) -> String {
+        switch id {
+        case ShellScript.searchID: return "magnifyingglass"
+        case ShellScript.moreID: return "ellipsis.circle"
+        case ShellScript.accountID: return "person.crop.circle"
+        default: return ShellModel.shared.destinations.first { $0.id == id }?.symbol ?? "square.grid.2x2"
+        }
+    }
+}
+
+// MARK: - SwiftUI root
+
+struct ShellRoot: View {
+    @ObservedObject var model: ShellModel
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    @State private var curtain = true
+
+    var body: some View {
+        ZStack {
+            Group {
+                if !model.signedIn {
+                    WebSlot(placement: .bare).ignoresSafeArea()
+                } else if sizeClass == .regular {
+                    SplitShell(model: model)
+                } else {
+                    TabsShell(model: model)
+                }
+            }
+            if curtain {
+                LaunchCurtain()
+                    .transition(.asymmetric(insertion: .identity,
+                                            removal: .opacity.combined(with: .scale(scale: 1.08))))
+                    .zIndex(1)
+            }
+        }
+        .onReceive(model.$pageReady) { ready in if ready { lift(after: 0.35) } }
+        .onAppear { lift(after: 15) }   // never hold the page hostage
+        .tint(Color("ShellAccent"))
+        .environment(\.layoutDirection, .rightToLeft)
+        .environment(\.locale, Locale(identifier: "ar"))
+    }
+
+    private func lift(after delay: Double) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            guard curtain else { return }
+            withAnimation(.spring(response: 0.6, dampingFraction: 0.9)) { curtain = false }
+        }
+    }
+}
+
+/// The launch screen until the page has drawn: the app's mark on its brand colour, then it lifts away.
+struct LaunchCurtain: View {
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [ShellBrand.primary, ShellBrand.deep], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+            VStack(spacing: 18) {
+                Text(ShellBrand.mark)
+                    .font(.system(size: 58, weight: .black, design: .rounded))
+                    .foregroundStyle(ShellBrand.primary)
+                    .frame(width: 104, height: 104)
+                    .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(.white))
+                    .shadow(color: .black.opacity(0.25), radius: 24, y: 12)
+                    .scaleEffect(shown ? 1 : 0.86)
+                Text(ShellBrand.name)
+                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .opacity(shown ? 1 : 0)
+                    .offset(y: shown ? 0 : 8)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(ShellBrand.name)، جارٍ التحميل")
+        .onAppear {
+            if reduceMotion { shown = true; return }
+            withAnimation(.spring(response: 0.7, dampingFraction: 0.75)) { shown = true }
+        }
+    }
+}
+
+private func selectionHaptic() {
+    UISelectionFeedbackGenerator().selectionChanged()
+}
+
+/// iPhone (and Duo closed): the system tab bar.
+struct TabsShell: View {
+    @ObservedObject var model: ShellModel
+    @State private var selection = ""
+    @State private var morePath: [String] = []
+
+    var body: some View {
+        TabView(selection: Binding(get: { selection }, set: choose)) {
+            ForEach(model.tabs) { item in
+                WebSlot(placement: .tabs, stopsAtBottomBar: true)
+                    .ignoresSafeArea(edges: [.top, .bottom])
+                    .tabItem { Label(item.label, systemImage: ShellSymbols.symbol(for: item.id)) }
+                    .tag(item.id)
+                    .badge(item.badge)
+            }
+            MoreView(model: model, path: $morePath)
+                .tabItem { Label("المزيد", systemImage: ShellSymbols.symbol(for: ShellScript.moreID)) }
+                .tag(ShellScript.moreID)
+                .badge(model.moreItems.reduce(0) { $0 + $1.badge })
+        }
+        .onAppear { if selection.isEmpty { selection = model.tabs.first?.id ?? "" }; follow(model.active) }
+        .onReceive(model.$active) { follow($0) }
+        .onReceive(model.$request) { r in
+            guard let r else { return }
+            if model.tabs.contains(where: { $0.id == r.id }) {
+                if selection == r.id { model.openDestination(r.id) } else { choose(r.id) }
+            } else {
+                selection = ShellScript.moreID
+                morePath = [r.id]
+            }
+        }
+    }
+
+    private func choose(_ new: String) {
+        if new == selection {
+            if new == ShellScript.moreID { morePath = [] }   // re-tap: back to the list
+            return
+        }
+        selection = new
+        selectionHaptic()
+        if new == ShellScript.moreID { morePath = [] } else { model.openDestination(new) }
+    }
+
+    /// The page moved on its own (a card, a link): the tab follows, without navigating again.
+    private func follow(_ active: String?) {
+        guard let active, selection != ShellScript.moreID, active != selection,
+              model.tabs.contains(where: { $0.id == active }) else { return }
+        selection = active
+    }
+}
+
+/// «المزيد»: the rest of the teacher's destinations, search, and the account.
+struct MoreView: View {
+    @ObservedObject var model: ShellModel
+    @Binding var path: [String]
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            List {
+                ForEach(model.grouped(model.moreItems), id: \.title) { g in
+                    Section(g.title) {
+                        ForEach(g.items) { item in
+                            NavigationLink(value: item.id) { ShellRow(item: item) }
+                        }
+                    }
+                }
+                if model.canSearch {
+                    Section {
+                        NavigationLink(value: ShellScript.searchID) {
+                            ShellRow(item: ShellNavItem(id: ShellScript.searchID, label: "بحث سريع", badge: 0))
+                        }
+                    }
+                }
+                Section {
+                    NavigationLink(value: ShellScript.accountID) {
+                        ShellRow(item: ShellNavItem(id: ShellScript.accountID, label: "الحساب والإعدادات", badge: 0), neutral: true)
+                    }
+                } footer: {
+                    Text("الحساب والإعدادات — كما في الموقع.")
+                }
+            }
+            .navigationTitle("المزيد")
+            .navigationDestination(for: String.self) { id in
+                WebSlot(placement: .stack, stopsAtBottomBar: true)
+                    .ignoresSafeArea(edges: [.top, .bottom])
+                    .navigationTitle(model.label(for: id))
+                    .navigationBarTitleDisplayMode(.inline)
+                    .onAppear {
+                        selectionHaptic()
+                        // The account sheet and search open over the page the teacher was on.
+                        model.openDestination(id)
+                    }
+                    // A new screen asked for while another is pushed is a new view, so it opens too.
+                    .id(id)
+            }
+        }
+    }
+}
+
+struct ShellRow: View {
+    let item: ShellNavItem
+    var neutral = false
+    var body: some View {
+        HStack(spacing: 12) {
+            IconTile(symbol: ShellSymbols.symbol(for: item.id), neutral: neutral)
+            Text(item.label)
+            Spacer(minLength: 8)
+            if item.badge > 0 {
+                Text(item.badge > 99 ? "99+" : "\(item.badge)")
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .padding(.horizontal, 7).padding(.vertical, 2)
+                    .background(Capsule().fill(Color.accentColor))
+                    .foregroundStyle(.white)
+                    .accessibilityLabel("\(item.badge) جديدة")
+            }
+        }
+    }
+}
+
+/// Brings the sidebar back when it has slid away. Glass, like the system chrome.
+struct SidebarButton: View {
+    let action: () -> Void
+    var body: some View {
+        Button(action: { selectionHaptic(); action() }) {
+            Image(systemName: "sidebar.right")
+                .font(.system(size: 18, weight: .semibold))
+                .frame(width: 48, height: 48)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Color("ShellAccent"))
+        .modifier(GlassCircle())
+        .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
+        .accessibilityLabel("القائمة")
+        .accessibilityHint("يُظهر الشريط الجانبي بكل الصفحات")
+    }
+}
+
+private struct GlassCircle: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular.interactive(), in: .circle)
+        } else {
+            content.background(.regularMaterial, in: Circle())
+        }
+    }
+}
+
+/// iPad, Mac and Duo open: a sidebar with every destination.
+struct SplitShell: View {
+    @ObservedObject var model: ShellModel
+    @State private var visibility: NavigationSplitViewVisibility = .all
+    @State private var hingeSidebarWidth: CGFloat?
+    @State private var width: CGFloat = 0
+
+    /// Too narrow for the sidebar and the page side by side (an iPad in portrait, a narrow
+    /// Stage Manager window): the sidebar slides over the page, so it gives the page back once
+    /// a destination is chosen. A hinge always keeps both columns. 900: an 11" iPad in portrait
+    /// (834) slides the sidebar over; an iPhone Duo opened flat (951) keeps both columns.
+    private var overlaysPage: Bool { Self.overlays(width: width, hinge: hingeSidebarWidth) }
+    private static func overlays(width: CGFloat, hinge: CGFloat?) -> Bool { width > 0 && width < 900 && hinge == nil }
+
+    var body: some View {
+        NavigationSplitView(columnVisibility: $visibility) {
+            List(selection: Binding(get: { model.active }, set: choose)) {
+                ForEach(model.grouped(model.destinations), id: \.title) { g in
+                    Section(g.title) {
+                        ForEach(g.items) { item in ShellRow(item: item).tag(Optional(item.id)) }
+                    }
+                }
+                Section {
+                    ShellRow(item: ShellNavItem(id: ShellScript.accountID, label: "الحساب والإعدادات", badge: 0), neutral: true)
+                        .tag(Optional(ShellScript.accountID))
+                }
+            }
+            .navigationTitle(ShellBrand.name)
+            .toolbar {
+                if model.canSearch {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button { model.openSearch() } label: { Image(systemName: "magnifyingglass") }
+                            .accessibilityLabel("بحث سريع")
+                    }
+                }
+            }
+            .navigationSplitViewColumnWidth(min: 240, ideal: hingeSidebarWidth ?? 280, max: max(340, hingeSidebarWidth ?? 0))
+        } detail: {
+            // Top and bottom only: the sidebar reports itself as a side safe area, so the page
+            // stops at it rather than run underneath.
+            WebSlot(placement: .split)
+                .ignoresSafeArea(edges: .vertical)
+                .toolbar(.hidden, for: .navigationBar)
+                .overlay(alignment: .bottom) {
+                    if visibility == .detailOnly {
+                        SidebarButton { withAnimation(.easeInOut(duration: 0.25)) { visibility = .all } }
+                            .padding(16)
+                            .transition(.scale.combined(with: .opacity))
+                    }
+                }
+        }
+        .navigationSplitViewStyle(.balanced)
+        .background(HingeReader(sidebarWidth: $hingeSidebarWidth))
+        .background(GeometryReader { g in
+            Color.clear
+                .onAppear {
+                    width = g.size.width
+                    if overlaysPage { visibility = .detailOnly }
+                    // A split view ignores a visibility set before its first layout: say it again once laid out.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        if overlaysPage { visibility = .detailOnly }
+                    }
+                }
+                .onChange(of: g.size.width) { w in
+                    width = w
+                    visibility = Self.overlays(width: w, hinge: hingeSidebarWidth) ? .detailOnly : .all
+                }
+                .onChange(of: hingeSidebarWidth) { h in
+                    visibility = Self.overlays(width: g.size.width, hinge: h) ? .detailOnly : .all
+                }
+        })
+        .onReceive(model.$request) { r in
+            guard let r else { return }
+            choose(r.id)
+        }
+    }
+
+    private func choose(_ id: String?) {
+        guard let id else { return }
+        if id != ShellScript.accountID && id == model.active { return }
+        selectionHaptic()
+        model.openDestination(id)
+        if overlaysPage { withAnimation(.easeInOut(duration: 0.25)) { visibility = .detailOnly } }
+    }
+}
+
+/// iPhone Duo open: when the screen reports a vertical division (the hinge), the
+/// sidebar ends exactly at it, so the hinge falls between the two columns and
+/// never across a control. Verified against the iOS 27.2 SDK: UIView.reservedRegions(kind: .division).
+struct HingeReader: UIViewRepresentable {
+    @Binding var sidebarWidth: CGFloat?
+
+    func makeUIView(context: Context) -> Probe { Probe { sidebarWidth = $0 } }
+    func updateUIView(_ uiView: Probe, context: Context) {}
+
+    final class Probe: UIView {
+        let report: (CGFloat?) -> Void
+        private var lastValue: CGFloat?? = .none
+        init(report: @escaping (CGFloat?) -> Void) {
+            self.report = report
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
+        }
+        required init?(coder: NSCoder) { fatalError() }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            var width: CGFloat?
+            if #available(iOS 27.1, *) {
+                let bounds: CGRect = self.bounds
+                var best: CGRect?
+                for region in reservedRegions(kind: .division) where region.isActive {
+                    let r: CGRect = region.frame.intersection(bounds)
+                    guard r.height > r.width, r.width > 0 else { continue }
+                    if best == nil || r.height > best!.height { best = r }
+                }
+                if let d = best {
+                    // RTL: the sidebar sits on the right of the hinge.
+                    let rtl: Bool = effectiveUserInterfaceLayoutDirection == .rightToLeft
+                    let w: CGFloat = rtl ? bounds.maxX - d.maxX : d.minX
+                    if w >= 200 { width = w }
+                }
+            }
+            if case .some(let previous) = lastValue, previous == width { return }
+            lastValue = .some(width)
+            DispatchQueue.main.async { [report] in report(width) }
+        }
+    }
+}
+
+
+/// One quiet tile per destination: the brand colour for every screen, neutral grey for the account row.
+struct IconTile: View {
+    let symbol: String
+    var neutral = false
+    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 29
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: side * 0.5, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: side, height: side)
+            .background(
+                RoundedRectangle(cornerRadius: side * 0.26, style: .continuous)
+                    .fill((neutral ? Color.gray : ShellBrand.primary).gradient)
+            )
+            .accessibilityHidden(true)
+    }
+}
+
+/// Root view controller for the scene.
+final class ShellHostingController: UIHostingController<ShellRoot> {
+    init() {
+        super.init(rootView: ShellRoot(model: ShellModel.shared))
+        // The page handles the keyboard itself, as it did before the shell.
+        if #available(iOS 16.4, *) { safeAreaRegions = .container }
+    }
+    @MainActor required dynamic init?(coder: NSCoder) { fatalError() }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.semanticContentAttribute = .forceRightToLeft
+        view.backgroundColor = UIColor(named: "ShellBackground") ?? .systemBackground
+    }
+}
+
+// MARK: - Menu bar (Mac) and keyboard shortcuts (iPad, Mac)
+
+/// «انتقال» in the Mac menu bar, also listed when ⌘ is held on an iPad keyboard: ⌘1…⌘7 for the
+/// teacher's destinations, ⌘K for quick search. Rebuilt whenever the destinations change.
+@MainActor
+enum ShellMenu {
+    static let identifier = UIMenu.Identifier(ShellBrand.menuID)
+
+    static func build(_ builder: UIMenuBuilder) {
+        let model = ShellModel.shared
+        guard builder.system == .main, model.signedIn else { return }
+        let items: [UIMenuElement] = model.destinations.prefix(9).enumerated().map { i, item in
+            UIKeyCommand(title: item.label, image: UIImage(systemName: ShellSymbols.symbol(for: item.id)),
+                         action: #selector(AppDelegate.shellOpen(_:)), input: "\(i + 1)",
+                         modifierFlags: .command, propertyList: item.id)
+        }
+        var tools: [UIMenuElement] = []
+        if model.canSearch {
+            tools.append(UIKeyCommand(title: "بحث سريع", image: UIImage(systemName: "magnifyingglass"),
+                                      action: #selector(AppDelegate.shellOpen(_:)), input: "k",
+                                      modifierFlags: .command, propertyList: ShellScript.searchID))
+        }
+        tools.append(UICommand(title: "الحساب والإعدادات", image: UIImage(systemName: "person.crop.circle"),
+                               action: #selector(AppDelegate.shellOpen(_:)), propertyList: ShellScript.accountID))
+        let menu = UIMenu(title: "انتقال", identifier: identifier, children: [
+            UIMenu(options: .displayInline, children: items),
+            UIMenu(options: .displayInline, children: tools)
+        ])
+        builder.remove(menu: identifier)
+        builder.insertSibling(menu, afterMenu: .view)
+    }
+}
+
+#if DEBUG
+/// Debug-only hooks for simulator review; not compiled into release builds.
+@MainActor
+enum ShellDebug {
+    static func readyHook(signedIn: Bool) {
+        _ = signedIn
+    }
+}
+#endif

@@ -8,7 +8,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
-        window?.rootViewController = MainViewController()
+        // SwiftUI shell (tab bar / sidebar) around the single Capacitor web view.
+        #if DEBUG
+        // Debug-only comparison switch: launch with `-NativeShellOff YES` to see the previous root.
+        window?.rootViewController = UserDefaults.standard.bool(forKey: "NativeShellOff")
+            ? MainViewController() : ShellHostingController()
+        #else
+        window?.rootViewController = ShellHostingController()
+        #endif
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)

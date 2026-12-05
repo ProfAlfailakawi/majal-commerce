@@ -9,6 +9,7 @@ import {installAppUpdate} from './lib/app-update';
 import {installDuoMarkers} from './lib/duo-markers';
 import {installDockMotion} from './lib/dockMotion';
 import './dock-motion.css';
+import './design/signature.css'; // «توقيع مجال»: keep last
 
 /**
  * Lifts the boot screen painted by index.html.
