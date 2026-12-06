@@ -35,7 +35,8 @@ final class MajalWarRoomModel: ObservableObject {
     }
 
     func loadOrders(force: Bool = false) async {
-        guard native.isSignedIn, MRole.canFulfil(native.role) || MRole.isHost(native.role) else { return }
+        // The server answers this list only to the roles that hand orders over (names and phone numbers): finance and marketing never ask.
+        guard native.isSignedIn, MRole.canFulfil(native.role) else { return }
         let status = view.rawValue
         await orders.load(key: "orders-" + status, store: native.store, force: force) { [native] in
             try await native.api.get("/api/v1/commerce/host/orders", query: ["status": status])
@@ -182,7 +183,23 @@ struct MajalWarRoomScreen: View {
 
     // MARK: Orders
 
+    @ViewBuilder
     private var ordersPane: some View {
+        if MRole.canFulfil(native.role) { ordersList }
+        else {
+            ScrollView {
+                VStack(spacing: KitTheme.Space.m) {
+                    KitEmptyView(symbol: "lock.shield", title: "قائمة الطلبات لفريق التنفيذ", message: "تحوي أسماء العملاء وأرقامهم، وتظهر لفريق التشغيل والمطبخ والدعم. أرقام الغرفة في الأعلى وطاقة التحضير متاحة لك.")
+                        .frame(minHeight: 240)
+                    webCard
+                }
+                .padding(KitTheme.Space.l)
+                .majalReadable(900)
+            }
+        }
+    }
+
+    private var ordersList: some View {
         VStack(spacing: 0) {
             HStack {
                 Picker("", selection: $model.view) {
@@ -481,7 +498,7 @@ private struct MajalWarHeader: View {
     let view: MajalOrdersView
     var body: some View {
         let r = room.value
-        MajalRow(spacing: KitTheme.Space.m) {
+        MajalStatsRow(spacing: KitTheme.Space.s) {
             MajalStat(value: MMoney.count(r?.paidAwaiting ?? 0), label: "مدفوع بانتظار التجهيز", symbol: "bag.badge.plus", tint: KitTheme.success)
             MajalStat(value: MMoney.count(r?.pendingPayment ?? 0), label: "بانتظار الدفع", symbol: "hourglass", tint: KitTheme.info)
             MajalStat(value: MMoney.count(r?.alerts.count ?? 0), label: "تنبيهات الطاقة", symbol: "exclamationmark.triangle.fill",

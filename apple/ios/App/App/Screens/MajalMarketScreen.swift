@@ -347,7 +347,7 @@ private struct LaunchCard: View {
                 MajalDishArt(name: item.title, category: item.category, cornerRadius: 0).frame(height: 140)
                 VStack(alignment: .leading, spacing: 2) {
                     if !item.creatorName.isEmpty || !item.hostName.isEmpty {
-                        Text([item.creatorName, item.hostName].filter { !$0.isEmpty }.joined(separator: " × ")).font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.92)).lineLimit(1)
+                        Text(MajalText.byline(item.creatorName, item.hostName)).font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.92)).lineLimit(1)
                     }
                     Text(item.title).font(.system(.headline, design: .rounded).weight(.heavy)).foregroundStyle(.white).lineLimit(2)
                 }
@@ -456,7 +456,7 @@ struct MajalLaunchSheet: View {
                     if !item.creatorName.isEmpty {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("\(item.creatorName)\(item.hostName.isEmpty ? "" : " × \(item.hostName)")").font(.subheadline.weight(.bold)).foregroundStyle(KitTheme.textPrimary)
+                                Text(MajalText.byline(item.creatorName, item.hostName)).font(.subheadline.weight(.bold)).foregroundStyle(KitTheme.textPrimary)
                                 if !item.creatorSpecialty.isEmpty { Text(item.creatorSpecialty).font(.caption).foregroundStyle(KitTheme.textSecondary) }
                             }
                             Spacer()

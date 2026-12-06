@@ -227,10 +227,12 @@ struct MajalApprovalsScreen: View {
                     ForEach(q.suppliers) { s in
                         VStack(alignment: .leading, spacing: 8) {
                             Text(s.commercialName).font(.subheadline.weight(.bold)).foregroundStyle(KitTheme.textPrimary)
-                            Text("\(s.category) · سجل \(s.commercialRegistrationNo)").font(.footnote).foregroundStyle(KitTheme.textSecondary)
+                            // As the page: the registration number shows (or «غير مدخل»), and a supplier without one cannot be verified (the server refuses it too).
+                            let hasRegistration = !s.commercialRegistrationNo.trimmingCharacters(in: .whitespaces).isEmpty
+                            Text("\(s.category) · سجل \(hasRegistration ? s.commercialRegistrationNo : "غير مدخل")").font(.footnote).foregroundStyle(KitTheme.textSecondary)
                             if !s.description.isEmpty { Text(s.description).font(.footnote).foregroundStyle(KitTheme.textSecondary).lineSpacing(3) }
                             MajalRow(spacing: 8) {
-                                MajalPrimaryButton(title: "توثيق", symbol: "checkmark.seal", busy: model.busy == s.id, disabled: model.busy != nil, tone: KitTheme.success) { Task { await model.reviewSupplier(s, verified: true) } }
+                                MajalPrimaryButton(title: "توثيق", symbol: "checkmark.seal", busy: model.busy == s.id, disabled: model.busy != nil || !hasRegistration, tone: KitTheme.success) { Task { await model.reviewSupplier(s, verified: true) } }
                                 MajalSecondaryButton(title: "يحتاج استكمال", disabled: model.busy != nil, tone: KitTheme.warning) { Task { await model.reviewSupplier(s, verified: false) } }
                             }
                         }.kitCard()
@@ -266,7 +268,9 @@ struct MajalApprovalsScreen: View {
                     ForEach(s.reviewReports) { r in
                         VStack(alignment: .leading, spacing: 8) {
                             HStack { KitChip(text: r.reasonLabel, tint: KitTheme.danger); Spacer(); if let d = MDates.display(r.createdAt) { Text(d).font(.caption).foregroundStyle(KitTheme.textSecondary) } }
-                            if !r.note.isEmpty { Text(r.note).font(.footnote).foregroundStyle(KitTheme.textPrimary).lineSpacing(3) }
+                            // The reported review itself first (the decision is about its text), then the reporter's note: SafetyQueues.tsx.
+                            Text(r.reviewComment.isEmpty ? "(تقييم بلا تعليق)" : r.reviewComment).font(.subheadline).foregroundStyle(KitTheme.textPrimary).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+                            if !r.note.isEmpty { Text("ملاحظة المُبلِّغ: " + r.note).font(.footnote).foregroundStyle(KitTheme.textSecondary).lineSpacing(3).fixedSize(horizontal: false, vertical: true) }
                             MajalRow(spacing: 8) {
                                 MajalPrimaryButton(title: "إخفاء التقييم", symbol: "eye.slash", busy: model.busy == r.id, disabled: model.busy != nil, tone: KitTheme.danger) { Task { await model.resolve(r, hide: true) } }
                                 MajalSecondaryButton(title: "إغلاق", disabled: model.busy != nil) { Task { await model.resolve(r, hide: false) } }
@@ -281,7 +285,7 @@ struct MajalApprovalsScreen: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(d.name.isEmpty ? d.email : d.name).font(.subheadline.weight(.bold)).foregroundStyle(KitTheme.textPrimary)
                             Text("\(d.email) · \(d.role)").font(.footnote).foregroundStyle(KitTheme.textSecondary)
-                            if let t = MDates.display(d.requestedAt) { Text("طُلب \(t)").font(.caption).foregroundStyle(KitTheme.textSecondary) }
+                            if let t = MDates.display(d.requestedAt, time: false) { Text("طُلب \(t) — يُنفَّذ خلال 30 يومًا من الطلب.").font(.caption).foregroundStyle(KitTheme.textSecondary) }
                         }.frame(maxWidth: .infinity, alignment: .leading).kitCard()
                     }
                     webCard
@@ -336,7 +340,7 @@ private struct MajalApprovalsHeader: View {
     @ObservedObject var queue: KitResource<MReviewQueue>
     @ObservedObject var safety: KitResource<MSafetyQueues>
     var body: some View {
-        MajalRow(spacing: KitTheme.Space.m) {
+        MajalStatsRow(spacing: KitTheme.Space.s) {
             MajalStat(value: MMoney.count(products.value?.pending.count ?? 0), label: "منتجات بانتظار القرار", symbol: "shippingbox.fill", tint: KitTheme.warning)
             MajalStat(value: MMoney.count((queue.value?.suppliers.count ?? 0) + (queue.value?.jobs.count ?? 0)), label: "طلبات المنظومة", symbol: "building.2.fill", tint: KitTheme.info)
             MajalStat(value: MMoney.count(safety.value?.reviewReports.count ?? 0), label: "بلاغات السلامة", symbol: "shield.lefthalf.filled", tint: KitTheme.danger)

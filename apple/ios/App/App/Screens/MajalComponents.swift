@@ -317,6 +317,7 @@ struct MajalSectionTitle: View {
 }
 
 /// One number with its words: a tile. The number rolls to its new value (still, under Reduce Motion).
+/// Built to sit three across on a phone: the icon and the number on one line, the words under them (up to three lines).
 struct MajalStat: View {
     let value: String
     let label: String
@@ -324,21 +325,36 @@ struct MajalStat: View {
     var tint: Color = KitTheme.accent
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Image(systemName: symbol).font(.footnote.weight(.bold)).foregroundStyle(tint)
                     .frame(width: 26, height: 26)
                     .background(Circle().fill(tint.opacity(0.16)))
                     .accessibilityHidden(true)
-                Text(label).font(.caption.weight(.semibold)).foregroundStyle(KitTheme.textSecondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Text(value).font(KitTheme.number(.title2)).foregroundStyle(KitTheme.textPrimary).minimumScaleFactor(0.6).lineLimit(1)
+                    .contentTransition(.numericText())
+                    .animation(KitMotion.animation(KitMotion.spring, reduce: reduceMotion), value: value)
             }
-            Text(value).font(KitTheme.number(.title)).foregroundStyle(KitTheme.textPrimary).minimumScaleFactor(0.6).lineLimit(1)
-                .contentTransition(.numericText())
-                .animation(KitMotion.animation(KitMotion.spring, reduce: reduceMotion), value: value)
+            Text(label).font(.caption.weight(.semibold)).foregroundStyle(KitTheme.textSecondary).lineLimit(3).fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .kitCard(padding: KitTheme.Space.m)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The tiles of a header: side by side at the usual text sizes, one under the other only at the accessibility sizes.
+/// (A `ViewThatFits` row measures each tile's label on one line, so it would always stack on a phone.)
+struct MajalStatsRow<Content: View>: View {
+    var spacing: CGFloat = KitTheme.Space.m
+    @ViewBuilder var content: () -> Content
+    @Environment(\.dynamicTypeSize) private var typeSize
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: spacing) { content() }
+        } else {
+            HStack(alignment: .top, spacing: spacing) { content() }.fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
@@ -601,5 +617,14 @@ struct MajalRow<Content: View>: View {
             VStack(alignment: .leading, spacing: spacing) { content() }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+
+/// يجمع اسم المبدع واسم المنشأة بترتيب مستقر داخل نص عربي: العزل الثنائي (RLI/PDI) يمنع اختلاط أرقام الاسم بالفاصل.
+enum MajalText {
+    static func byline(_ creator: String, _ host: String) -> String {
+        let parts = [creator, host].filter { !$0.isEmpty }.map { "\u{2067}\($0)\u{2069}" }
+        return "\u{200F}" + parts.joined(separator: " × ")
     }
 }
