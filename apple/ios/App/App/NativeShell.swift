@@ -541,9 +541,13 @@ struct LaunchCurtain: View {
     // The same flat frame the OS already shows from LaunchScreen.storyboard, so the only
     // splash the person sees is the web one. No re-drawn letter, no second logo.
     var body: some View {
-        Image("Splash")
-            .resizable()
-            .scaledToFill()
+        // The picture is drawn INSIDE a layout-neutral frame. A bare `scaledToFill` image reports
+        // its filled size (the splash is square, so a screen-high width), which made the ZStack of
+        // ShellRoot wider than the window while the curtain was up: the page was laid out and
+        // clipped at that wider width, then jumped into place when the curtain lifted.
+        Color.clear
+            .overlay { Image("Splash").resizable().scaledToFill() }
+            .clipped()
             .ignoresSafeArea()
             .accessibilityHidden(true)
     }
