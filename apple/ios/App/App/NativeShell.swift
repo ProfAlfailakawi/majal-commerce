@@ -113,6 +113,7 @@ final class ShellModel: ObservableObject {
                                 symbol: (d["symbol"] as? String) ?? "square.grid.2x2",
                                 tab: (d["tab"] as? Bool) ?? false, group: (d["group"] as? String) ?? "")
         }
+        MajalNative.shared.receive(data: MPageData.decode(dict["data"]))
         applyTheme(dict["themePref"] as? String)
         let search = (dict["search"] as? Bool) ?? false
         if search != canSearch { canSearch = search }
@@ -204,11 +205,13 @@ final class ShellModel: ObservableObject {
         run("window.__nativeShell && window.__nativeShell.place(\(Self.quote(placement.rawValue)))")
     }
 
+    func runPage(_ js: String) { run(js) }
+
     private func run(_ js: String) {
         bridge.webView?.evaluateJavaScript(js, completionHandler: nil)
     }
 
-    private static func quote(_ s: String) -> String {
+    static func quote(_ s: String) -> String {
         let data = (try? JSONSerialization.data(withJSONObject: [s])) ?? Data("[\"\"]".utf8)
         let arr = String(decoding: data, as: UTF8.self)
         return String(arr.dropFirst().dropLast())
@@ -278,7 +281,8 @@ enum ShellScript {
         return { dock: items.map(function (i) { return { id: String(i.id), label: String(i.label || i.id), badge: Number(i.badge) || 0,
                    symbol: String(i.symbol || 'square.grid.2x2'), tab: !!i.tab, group: String(i.group || '') }; }),
                  active: items.length ? (n.active || null) : null,
-                 themePref: n.themePref || null, search: !!n.search };
+                 themePref: n.themePref || null, search: !!n.search,
+                 data: window.__nativeData || null };
       }
       var last = '', timer = 0;
       function send() {
@@ -302,7 +306,19 @@ enum ShellScript {
         })();
       }
       function act(name, arg) { var a = window.__nativeNavActions; if (a && typeof a[name] === 'function') { a[name](arg); schedule(); } }
+      // The closed list of things a native screen may ask of the page; arguments are plain ids.
+      var DATA_ACTIONS = { refresh: 0, openDrop: 1, openPassport: 2 };
+      function data(name, a, b) {
+        if (!Object.prototype.hasOwnProperty.call(DATA_ACTIONS, name)) return;
+        var ok = /^[A-Za-z0-9_-]{1,80}$/;
+        var args = [a, b].filter(function (x) { return x !== undefined; });
+        for (var i = 0; i < args.length; i++) if (typeof args[i] !== 'string' || !ok.test(args[i])) return;
+        var acts = window.__nativeDataActions;
+        if (acts && typeof acts[name] === 'function') { try { acts[name].apply(null, args); } catch (e) {} }
+        last = ''; schedule();
+      }
       window.__nativeShell = {
+        data: data,
         place: place,
         dock: function (id) { act('open', id); },
         search: function () { act('search'); },
@@ -313,6 +329,7 @@ enum ShellScript {
         ensureStyle();
         place('__PLACEMENT__');
         window.addEventListener('native-nav', schedule);
+        window.addEventListener('native-data', schedule);
         window.addEventListener('storage', schedule);
         schedule();
         watchReady();
@@ -545,8 +562,7 @@ struct TabsShell: View {
     var body: some View {
         TabView(selection: Binding(get: { selection }, set: choose)) {
             ForEach(model.tabs) { item in
-                WebSlot(placement: .tabs, stopsAtBottomBar: true)
-                    .ignoresSafeArea(edges: [.top, .bottom])
+                MajalContent(model: model, id: item.id, placement: .tabs, stopsAtBottomBar: true)
                     .tabItem { Label(item.label, systemImage: ShellSymbols.symbol(for: item.id)) }
                     .tag(item.id)
                     .badge(item.badge)
@@ -619,8 +635,8 @@ struct MoreView: View {
             }
             .navigationTitle("المزيد")
             .navigationDestination(for: String.self) { id in
-                WebSlot(placement: .stack, stopsAtBottomBar: true)
-                    .ignoresSafeArea(edges: [.top, .bottom])
+                MajalContent(model: model, id: id, placement: .stack, stopsAtBottomBar: true)
+                    .environment(\.majalEmbedded, true)
                     .navigationTitle(model.label(for: id))
                     .navigationBarTitleDisplayMode(.inline)
                     .onAppear {
@@ -723,11 +739,9 @@ struct SplitShell: View {
         } detail: {
             // Top and bottom only: the sidebar reports itself as a side safe area, so the page
             // stops at it rather than run underneath.
-            WebSlot(placement: .split)
-                .ignoresSafeArea(edges: .vertical)
-                .toolbar(.hidden, for: .navigationBar)
+            MajalContent(model: model, id: model.active ?? "", placement: .split, ignoredEdges: .vertical)
                 .overlay(alignment: .bottom) {
-                    if visibility == .detailOnly {
+                    if visibility == .detailOnly && !MajalNative.shared.hasNativeBar(for: model.active) {
                         SidebarButton { withAnimation(.easeInOut(duration: 0.25)) { visibility = .all } }
                             .padding(16)
                             .transition(.scale.combined(with: .opacity))

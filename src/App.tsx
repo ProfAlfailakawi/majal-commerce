@@ -9,7 +9,8 @@ import { canAccessSurface } from './lib/permissions';
 import { Bot, Sparkles } from 'lucide-react';
 import { AppErrorBoundary } from './components/common/AppErrorBoundary';
 import { AI_ASSISTANT_ENABLED, INTEGRATION_SIMULATORS_ENABLED, IS_DEMO_MODE } from './lib/runtime';
-import { AuthSession, logout, restoreAuthSession } from './lib/authClient';
+import { AuthSession, authCsrfToken, logout, restoreAuthSession } from './lib/authClient';
+import { NATIVE_DROP_EVENT, NATIVE_PASSPORT_EVENT, buildNativeData, isNativeId, nativeRequestHeaders, publishNativeData, registerNativeActions, registerNativeAuth } from './native/nativeData';
 import { SESSION_EXPIRED_EVENT } from './lib/apiFetch';
 import { ExperienceGuide } from './components/common/ExperienceGuide';
 import { ConnectionSentinel } from './components/common/ConnectionSentinel';
@@ -190,6 +191,24 @@ export default function App() {
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
   }, []);
 
+  /*
+   * الشاشات الأصلية في تطبيق Apple (apple/ios/App/App/Screens): الصفحة تنشر لقطة قراءة صغيرة (الحساب والدور) وتضيف رمز CSRF
+   * إلى كل طلب أصلي — يُنفَّذ كـ fetch هنا فلا يخرج شيء منه إلى Swift. والدفع يبقى هنا: الشاشة تطلب فتح نافذة الطلب فقط.
+   * لا أثر لشيءٍ من هذا في المتصفح ولا في أندرويد (لا أحد يقرأ هذه المتغيّرات).
+   */
+  const nativeUser = store.activeUser;
+  useEffect(() => {
+    publishNativeData(buildNativeData({ accountId: nativeUser.id === 'anonymous' ? null : nativeUser.id, role: nativeUser.role, accountType: nativeUser.accountType, authenticated: authStatus === 'AUTHENTICATED', demo: IS_DEMO_MODE }));
+  }, [authStatus, nativeUser.id, nativeUser.role, nativeUser.accountType]);
+  useEffect(() => { registerNativeAuth(() => nativeRequestHeaders(authCsrfToken())); }, []);
+  useEffect(() => {
+    registerNativeActions({
+      refresh: () => { void store.hydrateFromServer(); },
+      openDrop: (launchId) => { if (!isNativeId(launchId)) return; handleSurfaceChangeRef.current('CONSUMER'); window.setTimeout(() => window.dispatchEvent(new CustomEvent(NATIVE_DROP_EVENT, { detail: launchId })), 60); },
+      openPassport: (productId, launchId) => { if (!isNativeId(productId)) return; handleSurfaceChangeRef.current('CONSUMER'); window.setTimeout(() => window.dispatchEvent(new CustomEvent(NATIVE_PASSPORT_EVENT, { detail: { productId, launchId: isNativeId(launchId) ? launchId : undefined } })), 60); },
+    });
+  }, []);
+
   const surfaceForUser = (user: { role: string; accountType?: string }): SurfaceType => {
     if (user.role === 'SUPER_ADMIN') return 'SUPER_ADMIN';
     if (user.role === 'ADMIN') return 'ADMIN';
@@ -261,6 +280,8 @@ export default function App() {
     setActiveSurface(surface);
     store.setSurface(surface);
   };
+
+  const handleSurfaceChangeRef = React.useRef(handleSurfaceChange); handleSurfaceChangeRef.current = handleSurfaceChange;
 
   return (
     <AppErrorBoundary>

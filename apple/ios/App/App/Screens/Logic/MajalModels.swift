@@ -1,0 +1,845 @@
+import Foundation
+
+// MARK: - What the server answers (the screens' copy of the shapes the web clients read)
+//
+// Only the fields a native screen reads are declared; everything else the server sends is ignored.
+// Every field the server could leave out is optional, so a newer server never breaks an older app.
+// Pure Foundation: the unit tests (apple/NativeTests) run this very file.
+
+// MARK: Tolerant numbers (the server sends 3 or 3.0 for the same thing; SQLite sometimes hands a count back as text)
+
+private extension KeyedDecodingContainer {
+    func flexInt(_ key: Key) -> Int? {
+        if let i = try? decodeIfPresent(Int.self, forKey: key) { return i }
+        if let d = try? decodeIfPresent(Double.self, forKey: key), d.isFinite { return Int(d.rounded()) }
+        if let s = try? decodeIfPresent(String.self, forKey: key), let d = Double(s), d.isFinite { return Int(d.rounded()) }
+        return nil
+    }
+    func flexDouble(_ key: Key) -> Double? {
+        if let d = try? decodeIfPresent(Double.self, forKey: key) { return d }
+        if let s = try? decodeIfPresent(String.self, forKey: key) { return Double(s) }
+        return nil
+    }
+    func text(_ key: Key) -> String? {
+        if let s = try? decodeIfPresent(String.self, forKey: key) { return s }
+        if let i = try? decodeIfPresent(Int.self, forKey: key) { return String(i) }
+        return nil
+    }
+    func list(_ key: Key) -> [String] {
+        (try? decodeIfPresent([String].self, forKey: key)) ?? []
+    }
+}
+
+// MARK: The page's snapshot (window.__nativeData)
+
+struct MPageData: Equatable {
+    var account: String?
+    var authenticated: Bool
+    var role: String?
+    var accountType: String?
+    var demo: Bool
+
+    static func decode(_ any: Any?) -> MPageData? {
+        guard let d = any as? [String: Any], (d["v"] as? Int) == 1 else { return nil }
+        let account = (d["account"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        return MPageData(account: account, authenticated: (d["authenticated"] as? Bool) ?? false,
+                         role: d["role"] as? String, accountType: d["accountType"] as? String,
+                         demo: (d["demo"] as? Bool) ?? false)
+    }
+}
+
+// MARK: Roles (the server is the judge; these only decide which controls to show)
+
+enum MRole {
+    static func isHost(_ role: String?) -> Bool { role?.hasPrefix("HOST_") == true }
+    static func isAdmin(_ role: String?) -> Bool { role == "ADMIN" || role == "SUPER_ADMIN" }
+    /// Same lists as WarRoomOps.tsx / OrdersToFulfil.tsx.
+    static let stockEditors: Set<String> = ["HOST_OWNER", "HOST_OPERATIONS", "HOST_CHEF"]
+    static let fulfillers: Set<String> = ["HOST_OWNER", "HOST_OPERATIONS", "HOST_CHEF", "HOST_SUPPORT"]
+    static func canEditStock(_ role: String?) -> Bool { role.map(stockEditors.contains) ?? false }
+    static func canFulfil(_ role: String?) -> Bool { role.map(fulfillers.contains) ?? false }
+}
+
+// MARK: Money and numbers a person reads (one format everywhere: Latin digits, three decimals, «د.ك»)
+
+enum MMoney {
+    /// 1 د.ك = 1000 فلس. «1,234.500 د.ك» — the web's `formatKwd`.
+    static func kwd(fils: Int) -> String {
+        let negative = fils < 0
+        let a = abs(fils)
+        let whole = String(a / 1000)
+        var grouped = ""
+        for (i, ch) in whole.reversed().enumerated() {
+            if i > 0 && i % 3 == 0 { grouped.append(",") }
+            grouped.append(ch)
+        }
+        let frac = String(format: "%03d", a % 1000)
+        return (negative ? "-" : "") + String(grouped.reversed()) + "." + frac + " د.ك"
+    }
+
+    /// The same, but the server's own «fils» may be missing (a launch with no price yet).
+    static func kwd(fils: Int?) -> String? { fils.map { kwd(fils: $0) } }
+
+    /// A whole number in Latin digits (counts do not change with the device's numerals).
+    static func count(_ n: Int) -> String { String(n) }
+}
+
+/// Arabic number agreement (src/lib/arPlural.ts): 1 → one, 2 → dual, 3–10 → plural, 0 → plural, 11+ → singular.
+enum MPlural {
+    struct Forms { let one, two, few, many: String }
+    static func count(_ n: Int, _ f: Forms) -> String {
+        if n == 1 { return f.one }
+        if n == 2 { return f.two }
+        return "\(n) " + ((n == 0 || (3...10).contains(n)) ? f.few : f.many)
+    }
+    static let launch = Forms(one: "إطلاق واحد", two: "إطلاقان", few: "إطلاقات", many: "إطلاقًا")
+    static let review = Forms(one: "تقييم واحد", two: "تقييمان", few: "تقييمات", many: "تقييمًا")
+    static let order = Forms(one: "طلب واحد", two: "طلبان", few: "طلبات", many: "طلبًا")
+    static let notification = Forms(one: "إشعار واحد", two: "إشعاران", few: "إشعارات", many: "إشعارًا")
+}
+
+enum MDates {
+    static func parse(_ iso: String?) -> Date? {
+        guard let iso, !iso.isEmpty else { return nil }
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = f.date(from: iso) { return d }
+        f.formatOptions = [.withInternetDateTime]
+        if let d = f.date(from: iso) { return d }
+        // SQLite's «2026-09-20 10:00:00» (UTC) and a bare date.
+        let g = DateFormatter()
+        g.locale = Locale(identifier: "en_US_POSIX"); g.timeZone = TimeZone(identifier: "UTC")
+        for fmt in ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd"] {
+            g.dateFormat = fmt
+            if let d = g.date(from: iso) { return d }
+        }
+        return nil
+    }
+
+    /// Kuwait time, Latin digits, like the web's `toLocaleString('ar-KW-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' })`.
+    static func display(_ iso: String?, time: Bool = true) -> String? {
+        guard let iso else { return nil }
+        guard let date = parse(iso) else { return iso }
+        return display(date, time: time)
+    }
+
+    static func display(_ date: Date, time: Bool = true) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ar_KW@numbers=latn")
+        f.timeZone = TimeZone(identifier: "Asia/Kuwait")
+        f.dateStyle = .medium
+        f.timeStyle = time ? .short : .none
+        return f.string(from: date)
+    }
+
+    static func relative(_ iso: String?) -> String? {
+        guard let iso else { return nil }
+        guard let date = parse(iso) else { return iso }
+        let f = RelativeDateTimeFormatter()
+        f.locale = Locale(identifier: "ar_KW@numbers=latn")
+        f.unitsStyle = .short
+        return f.localizedString(for: date, relativeTo: Date())
+    }
+}
+
+// MARK: Snapshot (GET /api/v1/domain/snapshot) — products, creators, hosts and the live market
+
+struct MProductRaw: Codable, Hashable {
+    var id: String
+    var creatorId: String?
+    var publicName: String?
+    var category: String?
+    var shortDescription: String?
+    var story: String?
+    var generalIngredients: [String]
+    var allergens: [String]
+    var dietaryTags: [String]
+    var servingSize: String?
+    var shelfLife: String?
+    var targetPriceFils: Int?
+    var approvalStatus: String?
+    var status: String?
+
+    enum CodingKeys: String, CodingKey { case id, creatorId, publicName, category, shortDescription, story, generalIngredients, allergens, dietaryTags, servingSize, shelfLife, targetPriceFils, approvalStatus, status }
+
+    init(id: String, creatorId: String? = nil, publicName: String? = nil, category: String? = nil, shortDescription: String? = nil, story: String? = nil,
+         generalIngredients: [String] = [], allergens: [String] = [], dietaryTags: [String] = [], servingSize: String? = nil, shelfLife: String? = nil,
+         targetPriceFils: Int? = nil, approvalStatus: String? = nil, status: String? = nil) {
+        self.id = id; self.creatorId = creatorId; self.publicName = publicName; self.category = category; self.shortDescription = shortDescription
+        self.story = story; self.generalIngredients = generalIngredients; self.allergens = allergens; self.dietaryTags = dietaryTags
+        self.servingSize = servingSize; self.shelfLife = shelfLife; self.targetPriceFils = targetPriceFils; self.approvalStatus = approvalStatus; self.status = status
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.text(.id) ?? ""
+        creatorId = c.text(.creatorId); publicName = c.text(.publicName); category = c.text(.category)
+        shortDescription = c.text(.shortDescription); story = c.text(.story)
+        generalIngredients = c.list(.generalIngredients); allergens = c.list(.allergens); dietaryTags = c.list(.dietaryTags)
+        servingSize = c.text(.servingSize); shelfLife = c.text(.shelfLife)
+        targetPriceFils = c.flexInt(.targetPriceFils); approvalStatus = c.text(.approvalStatus); status = c.text(.status)
+    }
+}
+
+struct MCreatorRaw: Codable, Hashable {
+    var id: String
+    var displayName: String?
+    var specialty: String?
+    var region: String?
+
+    enum CodingKeys: String, CodingKey { case id, displayName, specialty, region }
+    init(id: String, displayName: String? = nil, specialty: String? = nil, region: String? = nil) {
+        self.id = id; self.displayName = displayName; self.specialty = specialty; self.region = region
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.text(.id) ?? ""; displayName = c.text(.displayName); specialty = c.text(.specialty); region = c.text(.region)
+    }
+}
+
+struct MOrgRaw: Codable, Hashable {
+    var id: String
+    var commercialName: String?
+
+    enum CodingKeys: String, CodingKey { case id, commercialName }
+    init(id: String, commercialName: String? = nil) { self.id = id; self.commercialName = commercialName }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.text(.id) ?? ""; commercialName = c.text(.commercialName)
+    }
+}
+
+struct MLaunchRaw: Codable, Hashable {
+    var id: String
+    var productId: String?
+    var creatorId: String?
+    var organizationId: String?
+    var launchType: String?
+    var title: String?
+    var sellingPriceFils: Int?
+    var quantityCap: Int?
+    var unitsSold: Int
+    var startsAt: String?
+    var createdAt: String?
+    var status: String?
+
+    enum CodingKeys: String, CodingKey { case id, productId, creatorId, organizationId, launchType, title, sellingPriceFils, quantityCap, unitsSold, startsAt, createdAt, status }
+
+    init(id: String, productId: String? = nil, creatorId: String? = nil, organizationId: String? = nil, launchType: String? = nil, title: String? = nil,
+         sellingPriceFils: Int? = nil, quantityCap: Int? = nil, unitsSold: Int = 0, startsAt: String? = nil, createdAt: String? = nil, status: String? = nil) {
+        self.id = id; self.productId = productId; self.creatorId = creatorId; self.organizationId = organizationId; self.launchType = launchType
+        self.title = title; self.sellingPriceFils = sellingPriceFils; self.quantityCap = quantityCap; self.unitsSold = unitsSold
+        self.startsAt = startsAt; self.createdAt = createdAt; self.status = status
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.text(.id) ?? ""
+        productId = c.text(.productId); creatorId = c.text(.creatorId); organizationId = c.text(.organizationId)
+        launchType = c.text(.launchType); title = c.text(.title)
+        sellingPriceFils = c.flexInt(.sellingPriceFils); quantityCap = c.flexInt(.quantityCap); unitsSold = c.flexInt(.unitsSold) ?? 0
+        startsAt = c.text(.startsAt); createdAt = c.text(.createdAt); status = c.text(.status)
+    }
+}
+
+struct MSnapshotRaw: Codable {
+    var products: [MProductRaw]
+    var creators: [MCreatorRaw]
+    var organizations: [MOrgRaw]
+    var marketLaunches: [MLaunchRaw]
+
+    enum CodingKeys: String, CodingKey { case products, creators, organizations, marketLaunches }
+    init(products: [MProductRaw] = [], creators: [MCreatorRaw] = [], organizations: [MOrgRaw] = [], marketLaunches: [MLaunchRaw] = []) {
+        self.products = products; self.creators = creators; self.organizations = organizations; self.marketLaunches = marketLaunches
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        products = (try? c.decodeIfPresent([MProductRaw].self, forKey: .products)) ?? []
+        creators = (try? c.decodeIfPresent([MCreatorRaw].self, forKey: .creators)) ?? []
+        organizations = (try? c.decodeIfPresent([MOrgRaw].self, forKey: .organizations)) ?? []
+        marketLaunches = (try? c.decodeIfPresent([MLaunchRaw].self, forKey: .marketLaunches)) ?? []
+    }
+}
+
+// MARK: The market, as the page's ConsumerDashboard shows it
+
+struct MMarketItem: Codable, Identifiable, Hashable {
+    var id: String
+    var title: String
+    var productId: String
+    var creatorId: String
+    var hostId: String
+    var priceFils: Int?
+    var quantityCap: Int?
+    var unitsSold: Int
+    /// startsAt, else createdAt (the store's `startDate`).
+    var startsAt: String?
+    var status: String
+    var launchType: String
+    var category: String
+    var blurb: String
+    var story: String
+    var ingredients: [String]
+    var allergens: [String]
+    var dietary: [String]
+    var serving: String
+    var shelfLife: String
+    var creatorName: String
+    var creatorSpecialty: String
+    var hostName: String
+
+    var startDate: Date? { MDates.parse(startsAt) }
+    func isUpcoming(now: Date = Date()) -> Bool { (startDate ?? .distantPast) > now }
+    var isCapped: Bool { (quantityCap ?? 0) > 0 }
+    /// 0...100, only for a launch with a cap.
+    var progressPercent: Int {
+        guard let cap = quantityCap, cap > 0 else { return 0 }
+        return min(100, Int((Double(unitsSold) / Double(cap) * 100).rounded()))
+    }
+    /// nil for an uncapped (permanent) launch: never painted as sold out.
+    var remaining: Int? { quantityCap.flatMap { $0 > 0 ? max(0, $0 - unitsSold) : nil } }
+    var typeLabel: String { MMarket.typeLabel(launchType) }
+}
+
+struct MMarketBundle: Codable {
+    var items: [MMarketItem]
+}
+
+enum MMarket {
+    static func typeLabel(_ type: String) -> String {
+        ["LIMITED_DROP": "إطلاق محدود", "TRIAL_PERIOD": "فترة تجريبية", "PERMANENT_MENU": "قائمة دائمة", "SEASONAL": "موسمي"][type] ?? type
+    }
+
+    /// Live and permanent launches; the open ones lead, the upcoming ones follow by opening time (ConsumerDashboard.tsx).
+    static func build(from snap: MSnapshotRaw, now: Date = Date()) -> MMarketBundle {
+        let products = Dictionary(snap.products.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let creators = Dictionary(snap.creators.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let orgs = Dictionary(snap.organizations.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let live = snap.marketLaunches.filter { $0.status == "LIVE" || $0.status == "PERMANENT" }
+        let items: [MMarketItem] = live.map { l in
+            let p = l.productId.flatMap { products[$0] }
+            let c = l.creatorId.flatMap { creators[$0] }
+            let h = l.organizationId.flatMap { orgs[$0] }
+            return MMarketItem(
+                id: l.id, title: (p?.publicName).flatMap { $0.isEmpty ? nil : $0 } ?? l.title ?? "إطلاق مجال",
+                productId: l.productId ?? "", creatorId: l.creatorId ?? "", hostId: l.organizationId ?? "",
+                priceFils: l.sellingPriceFils, quantityCap: l.quantityCap, unitsSold: l.unitsSold,
+                startsAt: l.startsAt ?? l.createdAt, status: l.status ?? "LIVE",
+                launchType: l.launchType ?? (l.status == "PERMANENT" ? "PERMANENT_MENU" : "LIMITED_DROP"),
+                category: p?.category ?? "", blurb: p?.shortDescription ?? "", story: p?.story ?? "",
+                ingredients: p?.generalIngredients ?? [], allergens: p?.allergens ?? [], dietary: p?.dietaryTags ?? [],
+                serving: p?.servingSize ?? "", shelfLife: p?.shelfLife ?? "",
+                creatorName: c?.displayName ?? "", creatorSpecialty: c?.specialty ?? "", hostName: h?.commercialName ?? "")
+        }
+        let open = items.filter { !$0.isUpcoming(now: now) }
+        let upcoming = items.filter { $0.isUpcoming(now: now) }.sorted { ($0.startDate ?? .distantFuture) < ($1.startDate ?? .distantFuture) }
+        return MMarketBundle(items: open + upcoming)
+    }
+}
+
+// MARK: Launch reviews (GET /api/v1/public/launches/:id/reviews)
+
+struct MReviewSummary: Codable, Hashable {
+    var count: Int
+    var taste: Double
+    var value: Double
+    var portion: Double
+    var keepItPercent: Int
+
+    enum CodingKeys: String, CodingKey { case count, taste, value, portion, keepItPercent }
+    init(count: Int = 0, taste: Double = 0, value: Double = 0, portion: Double = 0, keepItPercent: Int = 0) {
+        self.count = count; self.taste = taste; self.value = value; self.portion = portion; self.keepItPercent = keepItPercent
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        count = c.flexInt(.count) ?? 0; taste = c.flexDouble(.taste) ?? 0; value = c.flexDouble(.value) ?? 0
+        portion = c.flexDouble(.portion) ?? 0; keepItPercent = c.flexInt(.keepItPercent) ?? 0
+    }
+}
+
+struct MReview: Codable, Hashable, Identifiable {
+    var id: String
+    var tasteRating: Int
+    var valueRating: Int
+    var portionRating: Int
+    var keepItVote: Bool
+    var comment: String
+    var createdAt: String?
+
+    enum CodingKeys: String, CodingKey { case id, tasteRating, valueRating, portionRating, keepItVote, comment, createdAt }
+    init(id: String, tasteRating: Int = 0, valueRating: Int = 0, portionRating: Int = 0, keepItVote: Bool = false, comment: String = "", createdAt: String? = nil) {
+        self.id = id; self.tasteRating = tasteRating; self.valueRating = valueRating; self.portionRating = portionRating
+        self.keepItVote = keepItVote; self.comment = comment; self.createdAt = createdAt
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.text(.id) ?? UUID().uuidString
+        tasteRating = c.flexInt(.tasteRating) ?? 0; valueRating = c.flexInt(.valueRating) ?? 0; portionRating = c.flexInt(.portionRating) ?? 0
+        keepItVote = (try? c.decodeIfPresent(Bool.self, forKey: .keepItVote)) ?? false
+        comment = c.text(.comment) ?? ""; createdAt = c.text(.createdAt)
+    }
+}
+
+struct MReviews: Codable {
+    var summary: MReviewSummary
+    var reviews: [MReview]
+    init(summary: MReviewSummary = MReviewSummary(), reviews: [MReview] = []) { self.summary = summary; self.reviews = reviews }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        summary = (try? c.decodeIfPresent(MReviewSummary.self, forKey: .summary)) ?? MReviewSummary()
+        reviews = (try? c.decodeIfPresent([MReview].self, forKey: .reviews)) ?? []
+    }
+    enum CodingKeys: String, CodingKey { case summary, reviews }
+}
+
+// MARK: Trust checklist (GET /api/v1/public/launches/:id/trust)
+
+struct MTrustItem: Codable, Hashable, Identifiable {
+    var key: String
+    var labelAr: String
+    var status: String
+    var expiresAt: String?
+    var detail: String?
+    var id: String { key }
+
+    enum CodingKeys: String, CodingKey { case key, labelAr, status, expiresAt, detail }
+    init(key: String, labelAr: String, status: String, expiresAt: String? = nil, detail: String? = nil) {
+        self.key = key; self.labelAr = labelAr; self.status = status; self.expiresAt = expiresAt; self.detail = detail
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        key = c.text(.key) ?? UUID().uuidString; labelAr = c.text(.labelAr) ?? ""; status = c.text(.status) ?? "MISSING"
+        expiresAt = c.text(.expiresAt); detail = c.text(.detail)
+    }
+
+    /// Words from DropTrustChecklist.tsx.
+    var statusLabel: String {
+        ["PASS": "مُتحقق", "EXPIRING": "ينتهي قريبًا", "DECLARED": "مُصرّح به", "PENDING_REVIEW": "قيد المراجعة", "EXPIRED": "منتهٍ", "MISSING": "غير متوفر"][status] ?? status
+    }
+}
+
+struct MTrust: Codable {
+    var items: [MTrustItem]
+    var passed: Int { items.filter { $0.status == "PASS" }.count }
+    init(items: [MTrustItem] = []) { self.items = items }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        items = (try? c.decodeIfPresent([MTrustItem].self, forKey: .items)) ?? []
+    }
+    enum CodingKeys: String, CodingKey { case items }
+}
+
+struct MFollows: Codable {
+    struct Follow: Codable, Hashable { var creatorId: String }
+    var follows: [Follow]
+    var ids: Set<String> { Set(follows.map(\.creatorId)) }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        follows = (try? c.decodeIfPresent([Follow].self, forKey: .follows)) ?? []
+    }
+    enum CodingKeys: String, CodingKey { case follows }
+}
+
+// MARK: War room (GET /api/v1/commerce/host/war-room)
+
+struct MWarBranch: Codable, Hashable, Identifiable {
+    var branchId: String
+    var name: String
+    var configured: Bool
+    var capacityUnits: Int?
+    var reservedUnits: Int?
+    var remainingUnits: Int?
+    var utilizationPct: Int?
+    var level: String?
+    var manualCutoff: Bool?
+    var id: String { branchId }
+
+    enum CodingKeys: String, CodingKey { case branchId, name, configured, capacityUnits, reservedUnits, remainingUnits, utilizationPct, level, manualCutoff }
+    init(branchId: String, name: String, configured: Bool, capacityUnits: Int? = nil, reservedUnits: Int? = nil, remainingUnits: Int? = nil,
+         utilizationPct: Int? = nil, level: String? = nil, manualCutoff: Bool? = nil) {
+        self.branchId = branchId; self.name = name; self.configured = configured; self.capacityUnits = capacityUnits; self.reservedUnits = reservedUnits
+        self.remainingUnits = remainingUnits; self.utilizationPct = utilizationPct; self.level = level; self.manualCutoff = manualCutoff
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        branchId = c.text(.branchId) ?? ""; name = c.text(.name) ?? ""
+        configured = (try? c.decodeIfPresent(Bool.self, forKey: .configured)) ?? false
+        capacityUnits = c.flexInt(.capacityUnits); reservedUnits = c.flexInt(.reservedUnits); remainingUnits = c.flexInt(.remainingUnits)
+        utilizationPct = c.flexInt(.utilizationPct); level = c.text(.level)
+        manualCutoff = try? c.decodeIfPresent(Bool.self, forKey: .manualCutoff)
+    }
+
+    /// 0...1 for the gauge.
+    var fill: Double { min(1, max(0, Double(utilizationPct ?? 0) / 100)) }
+    var levelOrOK: String { level ?? "OK" }
+}
+
+struct MWarLaunch: Codable, Hashable, Identifiable {
+    var launchId: String
+    var title: String
+    var status: String
+    var pendingPaymentOrders: Int
+    var paidAwaitingFulfilment: Int
+    var branches: [MWarBranch]
+    var id: String { launchId }
+
+    enum CodingKeys: String, CodingKey { case launchId, title, status, pendingPaymentOrders, paidAwaitingFulfilment, branches }
+    init(launchId: String, title: String, status: String = "LIVE", pendingPaymentOrders: Int = 0, paidAwaitingFulfilment: Int = 0, branches: [MWarBranch] = []) {
+        self.launchId = launchId; self.title = title; self.status = status; self.pendingPaymentOrders = pendingPaymentOrders
+        self.paidAwaitingFulfilment = paidAwaitingFulfilment; self.branches = branches
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        launchId = c.text(.launchId) ?? ""; title = c.text(.title) ?? ""; status = c.text(.status) ?? ""
+        pendingPaymentOrders = c.flexInt(.pendingPaymentOrders) ?? 0; paidAwaitingFulfilment = c.flexInt(.paidAwaitingFulfilment) ?? 0
+        branches = (try? c.decodeIfPresent([MWarBranch].self, forKey: .branches)) ?? []
+    }
+}
+
+struct MWarAlert: Codable, Hashable, Identifiable {
+    var launchId: String
+    var branchId: String
+    var level: String
+    var messageAr: String
+    var id: String { launchId + ":" + branchId }
+    enum CodingKeys: String, CodingKey { case launchId, branchId, level, messageAr }
+    init(launchId: String, branchId: String, level: String, messageAr: String) {
+        self.launchId = launchId; self.branchId = branchId; self.level = level; self.messageAr = messageAr
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        launchId = c.text(.launchId) ?? ""; branchId = c.text(.branchId) ?? ""; level = c.text(.level) ?? "WARNING"; messageAr = c.text(.messageAr) ?? ""
+    }
+}
+
+struct MCannedReply: Codable, Hashable, Identifiable {
+    var id: String
+    var titleAr: String
+    var bodyAr: String
+    enum CodingKeys: String, CodingKey { case id, titleAr, bodyAr }
+    init(id: String, titleAr: String, bodyAr: String) { self.id = id; self.titleAr = titleAr; self.bodyAr = bodyAr }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.text(.id) ?? UUID().uuidString; titleAr = c.text(.titleAr) ?? ""; bodyAr = c.text(.bodyAr) ?? ""
+    }
+}
+
+struct MWarRoom: Codable {
+    var launches: [MWarLaunch]
+    var alerts: [MWarAlert]
+    var cannedReplies: [MCannedReply]
+    init(launches: [MWarLaunch] = [], alerts: [MWarAlert] = [], cannedReplies: [MCannedReply] = []) {
+        self.launches = launches; self.alerts = alerts; self.cannedReplies = cannedReplies
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        launches = (try? c.decodeIfPresent([MWarLaunch].self, forKey: .launches)) ?? []
+        alerts = (try? c.decodeIfPresent([MWarAlert].self, forKey: .alerts)) ?? []
+        cannedReplies = (try? c.decodeIfPresent([MCannedReply].self, forKey: .cannedReplies)) ?? []
+    }
+    enum CodingKeys: String, CodingKey { case launches, alerts, cannedReplies }
+
+    var paidAwaiting: Int { launches.reduce(0) { $0 + $1.paidAwaitingFulfilment } }
+    var pendingPayment: Int { launches.reduce(0) { $0 + $1.pendingPaymentOrders } }
+}
+
+// MARK: Orders to fulfil (GET /api/v1/commerce/host/orders)
+
+struct MHostOrder: Codable, Hashable, Identifiable {
+    var id: String
+    var product: String
+    var customer: String
+    var phone: String?
+    var units: Int
+    var totalFils: Int
+    var fulfillment: String
+    var branch: String?
+    var createdAt: String?
+    var fulfilledAt: String?
+
+    enum CodingKeys: String, CodingKey { case id, product, customer, phone, units, totalFils, fulfillment, branch, createdAt, fulfilledAt }
+    init(id: String, product: String, customer: String, phone: String? = nil, units: Int = 1, totalFils: Int = 0, fulfillment: String = "PICKUP",
+         branch: String? = nil, createdAt: String? = nil, fulfilledAt: String? = nil) {
+        self.id = id; self.product = product; self.customer = customer; self.phone = phone; self.units = units; self.totalFils = totalFils
+        self.fulfillment = fulfillment; self.branch = branch; self.createdAt = createdAt; self.fulfilledAt = fulfilledAt
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.text(.id) ?? UUID().uuidString; product = c.text(.product) ?? ""; customer = c.text(.customer) ?? ""; phone = c.text(.phone)
+        units = c.flexInt(.units) ?? 1; totalFils = c.flexInt(.totalFils) ?? 0; fulfillment = c.text(.fulfillment) ?? "PICKUP"
+        branch = c.text(.branch); createdAt = c.text(.createdAt); fulfilledAt = c.text(.fulfilledAt)
+    }
+    var isDelivery: Bool { fulfillment == "DELIVERY" }
+}
+
+struct MHostOrders: Codable {
+    var awaiting: Int
+    var hasMore: Bool
+    var orders: [MHostOrder]
+    init(awaiting: Int = 0, hasMore: Bool = false, orders: [MHostOrder] = []) { self.awaiting = awaiting; self.hasMore = hasMore; self.orders = orders }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        awaiting = c.flexInt(.awaiting) ?? 0
+        hasMore = (try? c.decodeIfPresent(Bool.self, forKey: .hasMore)) ?? false
+        orders = (try? c.decodeIfPresent([MHostOrder].self, forKey: .orders)) ?? []
+    }
+    enum CodingKeys: String, CodingKey { case awaiting, hasMore, orders }
+}
+
+enum MWarRoomLogic {
+    /// The capacity a person may type: never below what is already reserved (the input's `min`), never negative.
+    static func clampedCapacity(_ typed: Int, reserved: Int?) -> Int { max(typed, max(0, reserved ?? 0)) }
+
+    /// Orders after one was fulfilled: it leaves the «waiting» list at once; the server's count follows.
+    static func removing(_ id: String, from list: MHostOrders) -> MHostOrders {
+        var copy = list
+        let before = copy.orders.count
+        copy.orders.removeAll { $0.id == id }
+        if copy.orders.count < before { copy.awaiting = max(0, copy.awaiting - 1) }
+        return copy
+    }
+}
+
+// MARK: Notifications (GET /api/v1/notifications)
+
+struct MNotification: Codable, Hashable, Identifiable {
+    var id: String
+    var category: String
+    var priority: String
+    var title: String
+    var body: String
+    var actionLabel: String?
+    var actionSurface: String?
+    var occurrenceCount: Int
+    var unread: Bool
+    var lastOccurredAt: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, category, priority, title, body, status
+        case actionLabel = "action_label", actionSurface = "action_surface", occurrenceCount = "occurrence_count", lastOccurredAt = "last_occurred_at"
+    }
+    init(id: String, category: String = "", priority: String = "WATCH", title: String, body: String = "", actionLabel: String? = nil,
+         actionSurface: String? = nil, occurrenceCount: Int = 1, unread: Bool = true, lastOccurredAt: String? = nil) {
+        self.id = id; self.category = category; self.priority = priority; self.title = title; self.body = body; self.actionLabel = actionLabel
+        self.actionSurface = actionSurface; self.occurrenceCount = occurrenceCount; self.unread = unread; self.lastOccurredAt = lastOccurredAt
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.text(.id) ?? UUID().uuidString; category = c.text(.category) ?? ""; priority = c.text(.priority) ?? "WATCH"
+        title = c.text(.title) ?? ""; body = c.text(.body) ?? ""
+        actionLabel = c.text(.actionLabel); actionSurface = c.text(.actionSurface)
+        occurrenceCount = c.flexInt(.occurrenceCount) ?? 1
+        unread = (c.text(.status) ?? "UNREAD") == "UNREAD"
+        lastOccurredAt = c.text(.lastOccurredAt)
+    }
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id); try c.encode(category, forKey: .category); try c.encode(priority, forKey: .priority)
+        try c.encode(title, forKey: .title); try c.encode(body, forKey: .body)
+        try c.encodeIfPresent(actionLabel, forKey: .actionLabel); try c.encodeIfPresent(actionSurface, forKey: .actionSurface)
+        try c.encode(occurrenceCount, forKey: .occurrenceCount); try c.encode(unread ? "UNREAD" : "READ", forKey: .status)
+        try c.encodeIfPresent(lastOccurredAt, forKey: .lastOccurredAt)
+    }
+    var priorityLabel: String { ["URGENT": "عاجل", "NOW": "الآن", "SOON": "قريباً", "WATCH": "للمتابعة"][priority] ?? priority }
+}
+
+struct MNotificationPage: Codable {
+    var items: [MNotification]
+    var unreadCount: Int
+    init(items: [MNotification] = [], unreadCount: Int = 0) { self.items = items; self.unreadCount = unreadCount }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        items = (try? c.decodeIfPresent([MNotification].self, forKey: .items)) ?? []
+        unreadCount = c.flexInt(.unreadCount) ?? items.filter(\.unread).count
+    }
+    enum CodingKeys: String, CodingKey { case items, unreadCount }
+}
+
+// MARK: Admin approvals
+
+struct MSupplier: Codable, Hashable, Identifiable {
+    var id: String
+    var commercialName: String
+    var category: String
+    var verificationStatus: String
+    var commercialRegistrationNo: String
+    var description: String
+    enum CodingKeys: String, CodingKey { case id, commercialName, category, verificationStatus, commercialRegistrationNo, description }
+    init(id: String, commercialName: String = "", category: String = "", verificationStatus: String = "PENDING", commercialRegistrationNo: String = "", description: String = "") {
+        self.id = id; self.commercialName = commercialName; self.category = category; self.verificationStatus = verificationStatus
+        self.commercialRegistrationNo = commercialRegistrationNo; self.description = description
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.text(.id) ?? UUID().uuidString; commercialName = c.text(.commercialName) ?? ""; category = c.text(.category) ?? ""
+        verificationStatus = c.text(.verificationStatus) ?? "PENDING"; commercialRegistrationNo = c.text(.commercialRegistrationNo) ?? ""; description = c.text(.description) ?? ""
+    }
+    /// EcosystemApprovals.tsx: no register number, no approval.
+    var canApprove: Bool { !commercialRegistrationNo.isEmpty }
+}
+
+struct MJob: Codable, Hashable, Identifiable {
+    var id: String
+    var title: String
+    var employerName: String
+    var description: String
+    var location: String
+    var department: String
+    enum CodingKeys: String, CodingKey { case id, title, employerName, description, location, department }
+    init(id: String, title: String = "", employerName: String = "", description: String = "", location: String = "", department: String = "") {
+        self.id = id; self.title = title; self.employerName = employerName; self.description = description; self.location = location; self.department = department
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.text(.id) ?? UUID().uuidString; title = c.text(.title) ?? ""; employerName = c.text(.employerName) ?? ""
+        description = c.text(.description) ?? ""; location = c.text(.location) ?? ""; department = c.text(.department) ?? ""
+    }
+}
+
+struct MReviewQueue: Codable {
+    var suppliers: [MSupplier]
+    var jobs: [MJob]
+    init(suppliers: [MSupplier] = [], jobs: [MJob] = []) { self.suppliers = suppliers; self.jobs = jobs }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        suppliers = (try? c.decodeIfPresent([MSupplier].self, forKey: .suppliers)) ?? []
+        jobs = (try? c.decodeIfPresent([MJob].self, forKey: .jobs)) ?? []
+    }
+    enum CodingKeys: String, CodingKey { case suppliers, jobs }
+}
+
+struct MReviewReport: Codable, Hashable, Identifiable {
+    var id: String
+    var reason: String
+    var note: String
+    var createdAt: String?
+    var reviewComment: String
+    enum CodingKeys: String, CodingKey { case id, reason, note, createdAt, reviewComment }
+    init(id: String, reason: String = "OTHER", note: String = "", createdAt: String? = nil, reviewComment: String = "") {
+        self.id = id; self.reason = reason; self.note = note; self.createdAt = createdAt; self.reviewComment = reviewComment
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.text(.id) ?? UUID().uuidString; reason = c.text(.reason) ?? "OTHER"; note = c.text(.note) ?? ""
+        createdAt = c.text(.createdAt); reviewComment = c.text(.reviewComment) ?? ""
+    }
+    /// SafetyQueues.tsx REASONS.
+    var reasonLabel: String { ["SPAM": "محتوى مزعج", "ABUSE": "إساءة أو تحرش", "INAPPROPRIATE": "محتوى غير لائق", "OTHER": "سبب آخر"][reason] ?? reason }
+}
+
+struct MDeletionRequest: Codable, Hashable, Identifiable {
+    var id: String
+    var userId: String
+    var requestedAt: String?
+    var name: String
+    var email: String
+    var role: String
+    enum CodingKeys: String, CodingKey { case id, userId, requestedAt, name, email, role }
+    init(id: String, userId: String = "", requestedAt: String? = nil, name: String = "", email: String = "", role: String = "") {
+        self.id = id; self.userId = userId; self.requestedAt = requestedAt; self.name = name; self.email = email; self.role = role
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.text(.id) ?? UUID().uuidString; userId = c.text(.userId) ?? ""; requestedAt = c.text(.requestedAt)
+        name = c.text(.name) ?? ""; email = c.text(.email) ?? ""; role = c.text(.role) ?? ""
+    }
+}
+
+struct MSafetyQueues: Codable {
+    var reviewReports: [MReviewReport]
+    var deletionRequests: [MDeletionRequest]
+    init(reviewReports: [MReviewReport] = [], deletionRequests: [MDeletionRequest] = []) { self.reviewReports = reviewReports; self.deletionRequests = deletionRequests }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        reviewReports = (try? c.decodeIfPresent([MReviewReport].self, forKey: .reviewReports)) ?? []
+        deletionRequests = (try? c.decodeIfPresent([MDeletionRequest].self, forKey: .deletionRequests)) ?? []
+    }
+    enum CodingKeys: String, CodingKey { case reviewReports, deletionRequests }
+}
+
+/// Products waiting for an admin decision (ProductApprovals.tsx): `approvalStatus == PENDING`.
+struct MApprovalProduct: Codable, Hashable, Identifiable {
+    var id: String
+    var name: String
+    var creatorName: String
+    var category: String
+    var targetPriceFils: Int?
+    var blurb: String
+    var ingredients: [String]
+    var allergens: [String]
+}
+
+struct MApprovalBundle: Codable {
+    var pending: [MApprovalProduct]
+}
+
+enum MApprovals {
+    static func pendingProducts(from snap: MSnapshotRaw) -> MApprovalBundle {
+        let creators = Dictionary(snap.creators.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let pending = snap.products.filter { $0.approvalStatus == "PENDING" }.map { p in
+            MApprovalProduct(id: p.id, name: p.publicName ?? "", creatorName: (p.creatorId.flatMap { creators[$0]?.displayName }).flatMap { $0.isEmpty ? nil : $0 } ?? "مبدع",
+                             category: p.category ?? "", targetPriceFils: p.targetPriceFils, blurb: p.shortDescription ?? "",
+                             ingredients: p.generalIngredients, allergens: p.allergens)
+        }
+        return MApprovalBundle(pending: pending)
+    }
+
+    /// ProductApprovals.tsx: an optional reason, but if one is written it must be at least 3 characters.
+    static func rejectionReasonProblem(_ reason: String) -> String? {
+        let cleaned = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !cleaned.isEmpty && cleaned.count < 3 { return "السبب قصير جدًا. اكتب 3 أحرف على الأقل أو اتركه فارغًا." }
+        return nil
+    }
+
+    static let supplierNeedsActionNote = "يرجى استكمال بيانات السجل أو مستندات المورد."
+    static let jobRejectedNote = "الإعلان يحتاج تعديلًا قبل النشر."
+}
+
+enum MajalIDs {
+    /// The same rule the page applies (src/native/nativeData.ts `isNativeId`): ASCII letters, digits, «_» and «-», at most 80.
+    static func isSafe(_ id: String) -> Bool {
+        !id.isEmpty && id.count <= 80 && id.unicodeScalars.allSatisfy { $0.value < 128 && (CharacterSet.alphanumerics.contains($0) || $0 == "_" || $0 == "-") }
+    }
+}
+
+/// The art a launch card draws for a product, chosen the way the page chooses its house illustration (src/lib/productImage.ts):
+/// by what the dish is, and a stable variant per name so two dishes of one kind never look alike.
+enum MDishArt {
+    /// `variantOf` in productImage.ts: h = h*31 + UTF-16 unit (unsigned 32-bit), modulo 4.
+    static func variant(of name: String) -> Int {
+        var h: UInt32 = 0
+        for unit in name.utf16 { h = h &* 31 &+ UInt32(unit) }
+        return Int(h % 4)
+    }
+
+    /// An SF Symbol for the kind of dish.
+    static func symbol(name: String, category: String) -> String {
+        let keys: [(String, String)] = [
+            ("قهوة", "cup.and.saucer.fill"), ("شاي", "cup.and.saucer.fill"), ("سوبيا", "mug.fill"), ("عصير", "mug.fill"), ("ليمون", "mug.fill"),
+            ("كنافة", "birthday.cake.fill"), ("كيك", "birthday.cake.fill"), ("حلا", "birthday.cake.fill"), ("بسبوسة", "birthday.cake.fill"),
+            ("خبز", "basket.fill"), ("رقاق", "basket.fill"), ("تنور", "basket.fill"), ("معجنات", "basket.fill"),
+            ("صلصة", "drop.fill"), ("صوص", "drop.fill"), ("مخلل", "drop.fill"), ("شطة", "flame.fill"),
+            ("مجبوس", "fork.knife"), ("أرز", "fork.knife"), ("برجر", "fork.knife")
+        ]
+        if let hit = keys.first(where: { name.contains($0.0) }) { return hit.1 }
+        switch category {
+        case "حلويات": return "birthday.cake.fill"
+        case "مخبوزات": return "basket.fill"
+        case "مشروبات": return "cup.and.saucer.fill"
+        case "صلصات": return "drop.fill"
+        case "سناكات": return "carrot.fill"
+        default: return "fork.knife"
+        }
+    }
+}
+
+/// «2 يوم 03:15:20» — the launch countdown, Latin digits (LaunchCountdown.tsx).
+enum MCountdown {
+    static func text(until target: Date, now: Date) -> String {
+        let total = Int(target.timeIntervalSince(now).rounded(.down))
+        if total <= 0 { return "الآن" }
+        let d = total / 86_400, h = (total % 86_400) / 3600, m = (total % 3600) / 60, s = total % 60
+        let clock = String(format: "%02d:%02d:%02d", h, m, s)
+        return d > 0 ? "\(d) يوم \(clock)" : clock
+    }
+}

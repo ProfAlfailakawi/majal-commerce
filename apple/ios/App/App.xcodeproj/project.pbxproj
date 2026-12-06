@@ -22,6 +22,19 @@
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
+		AD72849706D5D5112929EA03 /* KitAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCFD4DC1A81108CC5A7C5E46 /* KitAPI.swift */; };
+		81BA1EACDE89AD60F6BFE19C /* KitConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCB5B093A73ECA4CD724168A /* KitConfig.swift */; };
+		199948381591B6D62012F3DE /* KitMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94ACC52F4CAB44228AE55D7B /* KitMotion.swift */; };
+		65262ABECE1B11DF38863FE4 /* KitSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = F64D7F2E861EA1615F34101E /* KitSession.swift */; };
+		4994B0DD59A7E602BF3AE48E /* KitStates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 337251884543A19A095C2EE5 /* KitStates.swift */; };
+		7803254EA2F36CD8DD60488F /* KitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFCDDA58F07BD28491C89DDC /* KitStore.swift */; };
+		84DA826C63D423C25A7F3167 /* KitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E4CD13E3F6DFE12DE6CFCBA /* KitTheme.swift */; };
+		A3417A33FB2B9F9C992CEFE8 /* MajalModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0589C0D01913D201B82DA791 /* MajalModels.swift */; };
+		5DFB48AB2CC8B7E2604B5EA6 /* MajalNative.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C92C1916DFDD07D84E9E980 /* MajalNative.swift */; };
+		24BF91F19A60E2A07CBBC72D /* MajalComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B900919119707A6E4812D774 /* MajalComponents.swift */; };
+		6CB39CDCB19D30844C36201B /* MajalMarketScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4E74659ACD65198BAB15D0 /* MajalMarketScreen.swift */; };
+		5C35DF547F6C1BD8934AA988 /* MajalWarRoomScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A59681131AC83D7029CBFDF /* MajalWarRoomScreen.swift */; };
+		483A4A099ED2A7F1C289AF8D /* MajalApprovalsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E32F4787C5023FADB585418 /* MajalApprovalsScreen.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -43,6 +56,19 @@
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
+		DCFD4DC1A81108CC5A7C5E46 /* KitAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitAPI.swift; sourceTree = "<group>"; };
+		CCB5B093A73ECA4CD724168A /* KitConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitConfig.swift; sourceTree = "<group>"; };
+		94ACC52F4CAB44228AE55D7B /* KitMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitMotion.swift; sourceTree = "<group>"; };
+		F64D7F2E861EA1615F34101E /* KitSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitSession.swift; sourceTree = "<group>"; };
+		337251884543A19A095C2EE5 /* KitStates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitStates.swift; sourceTree = "<group>"; };
+		CFCDDA58F07BD28491C89DDC /* KitStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitStore.swift; sourceTree = "<group>"; };
+		0E4CD13E3F6DFE12DE6CFCBA /* KitTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitTheme.swift; sourceTree = "<group>"; };
+		0589C0D01913D201B82DA791 /* MajalModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalModels.swift; sourceTree = "<group>"; };
+		8C92C1916DFDD07D84E9E980 /* MajalNative.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalNative.swift; sourceTree = "<group>"; };
+		B900919119707A6E4812D774 /* MajalComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalComponents.swift; sourceTree = "<group>"; };
+		8E4E74659ACD65198BAB15D0 /* MajalMarketScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalMarketScreen.swift; sourceTree = "<group>"; };
+		9A59681131AC83D7029CBFDF /* MajalWarRoomScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalWarRoomScreen.swift; sourceTree = "<group>"; };
+		8E32F4787C5023FADB585418 /* MajalApprovalsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalApprovalsScreen.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -93,8 +119,45 @@
 				504EC3131FED79650016851F /* Info.plist */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
+				EC7FF95C733CEED4F1497EF1 /* NativeKit */,
+				9D333768C58B2AFE8F3FACBB /* Screens */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		EC7FF95C733CEED4F1497EF1 /* NativeKit */ = {
+			isa = PBXGroup;
+			children = (
+				DCFD4DC1A81108CC5A7C5E46 /* KitAPI.swift */,
+				CCB5B093A73ECA4CD724168A /* KitConfig.swift */,
+				94ACC52F4CAB44228AE55D7B /* KitMotion.swift */,
+				F64D7F2E861EA1615F34101E /* KitSession.swift */,
+				337251884543A19A095C2EE5 /* KitStates.swift */,
+				CFCDDA58F07BD28491C89DDC /* KitStore.swift */,
+				0E4CD13E3F6DFE12DE6CFCBA /* KitTheme.swift */,
+			);
+			path = NativeKit;
+			sourceTree = "<group>";
+		};
+		9D333768C58B2AFE8F3FACBB /* Screens */ = {
+			isa = PBXGroup;
+			children = (
+				1E22AEDB55AB812C457E8E27 /* Logic */,
+				8C92C1916DFDD07D84E9E980 /* MajalNative.swift */,
+				B900919119707A6E4812D774 /* MajalComponents.swift */,
+				8E4E74659ACD65198BAB15D0 /* MajalMarketScreen.swift */,
+				9A59681131AC83D7029CBFDF /* MajalWarRoomScreen.swift */,
+				8E32F4787C5023FADB585418 /* MajalApprovalsScreen.swift */,
+			);
+			path = Screens;
+			sourceTree = "<group>";
+		};
+		1E22AEDB55AB812C457E8E27 /* Logic */ = {
+			isa = PBXGroup;
+			children = (
+				0589C0D01913D201B82DA791 /* MajalModels.swift */,
+			);
+			path = Logic;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -186,6 +249,19 @@
 				6CA183D59E46AD669B8E7186 /* MainViewController.swift in Sources */,
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
+				AD72849706D5D5112929EA03 /* KitAPI.swift in Sources */,
+				81BA1EACDE89AD60F6BFE19C /* KitConfig.swift in Sources */,
+				199948381591B6D62012F3DE /* KitMotion.swift in Sources */,
+				65262ABECE1B11DF38863FE4 /* KitSession.swift in Sources */,
+				4994B0DD59A7E602BF3AE48E /* KitStates.swift in Sources */,
+				7803254EA2F36CD8DD60488F /* KitStore.swift in Sources */,
+				84DA826C63D423C25A7F3167 /* KitTheme.swift in Sources */,
+				A3417A33FB2B9F9C992CEFE8 /* MajalModels.swift in Sources */,
+				5DFB48AB2CC8B7E2604B5EA6 /* MajalNative.swift in Sources */,
+				24BF91F19A60E2A07CBBC72D /* MajalComponents.swift in Sources */,
+				6CB39CDCB19D30844C36201B /* MajalMarketScreen.swift in Sources */,
+				5C35DF547F6C1BD8934AA988 /* MajalWarRoomScreen.swift in Sources */,
+				483A4A099ED2A7F1C289AF8D /* MajalApprovalsScreen.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
