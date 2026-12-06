@@ -7,9 +7,10 @@
     <meta name="apple-itunes-app" content="app-id=6834582570" />
     <title>مجال | من الفكرة إلى منتج تجاري</title>
     <meta name="description" content="مجال — منصة كويتية لتحويل ابتكارات المبدعين إلى منتجات تجارية عبر منشآت مرخّصة: اكتشاف، حماية، مختبر، تعاقد، إطلاق ومستحقات في مسار واحد." />
-    <meta name="theme-color" content="#f7f4ec" />
-    <meta name="color-scheme" content="light" />
-    <!-- Applies the stored theme (light by default) before first paint; also runs the 8s boot failsafe. -->
+    <meta name="theme-color" content="#f7f4ec" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Applies the appearance (automatic = the device setting, unless the visitor chose) before first paint; also runs the 8s boot failsafe. -->
     <script src="/boot.js"></script>
 
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

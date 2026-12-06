@@ -8,6 +8,7 @@ import {installMotionReveal} from './lib/motionReveal';
 import {installAppUpdate} from './lib/app-update';
 import {installDuoMarkers} from './lib/duo-markers';
 import {installDockMotion} from './lib/dockMotion';
+import {installThemeSync} from './lib/theme';
 import './dock-motion.css';
 import './design/signature.css'; // «توقيع مجال»: keep last
 
@@ -45,6 +46,7 @@ function dismissBootSplash() {
   }, remaining);
 }
 
+installThemeSync();
 installDuoMarkers();
 
 createRoot(document.getElementById('root')!).render(
