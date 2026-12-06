@@ -790,10 +790,11 @@ textarea:disabled {
 }
 
 /* ── Themes ────────────────────────────────────────────────────────────────────
-   Light («فاتح») is the first-visit default (public/boot.js); dark is the base token set. «فاتح» and «تباين عالٍ» remap the same tokens
+   The first visit follows the device («تلقائي», public/boot.js); dark («ليلي») is the base token set. «نهاري» and «تباين عالٍ» remap the same tokens
    the utilities already read (Tailwind 4 emits `var(--color-*)`), so every surface
    follows without per-component forks. The choice lives on <html data-theme> and is
    persisted by src/lib/theme.ts. */
+:root { color-scheme: dark; }
 :root[data-theme='light'] {
   color-scheme: light;
   --color-white: #0b1220;

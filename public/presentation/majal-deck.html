@@ -23,11 +23,14 @@
 <meta name="twitter:description" content="من الفكرة إلى منتج تجاري حقيقي عبر منظومة احترافية واضحة الصلاحيات.">
 <meta name="twitter:image" content="https://majal.web.app/og-cover.jpg">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6fa">
+<script src="/presentation/majal-deck-theme.js"></script>
 <link rel="stylesheet" href="/fonts/fonts.css">
 <style>
 :root{
   --paper:#f4f6fa; --paper-2:#eef1f7; --card:#ffffff;
-  --ink:#101a2c; --body:#3b4a63; --muted:#56647c; --faint:#66738b;
+  --ink:#101a2c; --body:#3b4a63; --muted:#56647c; --faint:#5d6a81;
   --line:#e0e6ef; --line-2:#eef1f7;
   --gold:#c7a55b; --gold-ink:#76591d; --gold-wash:#fbf3e2; --gold-edge:#e8d3a4;
   --steel:#2f5aa8; --emerald:#14795a; --violet:#5b47a8; --magenta:#9c3a82; --cyan:#10708a;
@@ -120,8 +123,8 @@ svg .ttl{font-family:'Tajawal','Readex Pro',system-ui,sans-serif; font-weight:70
 /* cta */
 .cta{display:flex; flex-wrap:wrap; gap:1rem 2rem; align-items:center; padding-top:1.6rem; border-top:1px solid var(--line)}
 .cta a{text-decoration:none; font-family:var(--display); font-weight:500; padding:.72rem 1.7rem; border-radius:999px;
-  background:var(--ink); color:#fff; transition:background .2s ease, transform .2s ease}
-.cta a:hover{background:#1d2b44; transform:translateY(-1px)}
+  background:var(--cta-bg,var(--ink)); color:var(--cta-ink,#fff); transition:background .2s ease, transform .2s ease}
+.cta a:hover{background:var(--cta-hover,#1d2b44); transform:translateY(-1px)}
 .cta a.ghost{background:transparent; color:var(--gold-ink); border:1px solid var(--gold-edge)}
 .cta a.ghost:hover{background:var(--gold-wash); transform:none}
 a:focus-visible,button:focus-visible{outline:2px solid var(--gold-ink); outline-offset:3px; border-radius:6px}
@@ -130,7 +133,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold-ink); outline-
 .rail{position:fixed; inset-inline-end:clamp(.8rem,1.9vw,1.7rem); inset-block:0; z-index:5;
   display:flex; flex-direction:column; justify-content:center; gap:.65rem}
 .rail button{appearance:none; background:none; border:0; padding:.26rem 0; cursor:pointer}
-.rail i{display:block; width:1.5rem; height:2px; background:#c3ccdb; border-radius:2px; transition:background .3s, width .3s}
+.rail i{display:block; width:1.5rem; height:2px; background:var(--rail,#c3ccdb); border-radius:2px; transition:background .3s, width .3s}
 .rail button[aria-current="true"] i{background:var(--gold-ink); width:2.5rem}
 .rail button:hover i{background:var(--gold)}
 @media (max-width:760px){.rail{display:none}}
@@ -140,6 +143,89 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold-ink); outline-
 .brandmark{position:fixed; inset-block-start:clamp(.9rem,2.2vh,1.6rem); inset-inline-start:clamp(1rem,2.6vw,2.1rem); z-index:5;
   display:flex; align-items:center; gap:.5rem; font-family:var(--display); font-size:.92rem; color:var(--ink)}
 
+
+/* ليلي: night ink + gold. Follows the device (media query) unless the visitor chose on majal.web.app
+   (majal-deck-theme.js sets data-theme). Only the figures are remapped; the brand mark is untouched. Print stays light. */
+@media screen{
+:root[data-theme="dark"]{
+  --paper:#0b1220; --paper-2:#0f172a; --card:#131c2d;
+  --ink:#f3ede0; --body:#c9d1de; --muted:#a7b2c4; --faint:#98a4b9;
+  --line:#26324a; --line-2:#1a2438;
+  --gold:#d4b46a; --gold-ink:#e8c880; --gold-wash:#1f1b12; --gold-edge:#5c4a24;
+  --steel:#8aa6da; --emerald:#5cc9a0; --violet:#b0a2ea; --magenta:#e09bcc; --cyan:#6cc8dd;
+  --shadow:0 1px 2px rgba(0,0,0,.35), 0 10px 28px -14px rgba(0,0,0,.7);
+  --cta-bg:#c7a55b; --cta-ink:#0b1220; --cta-hover:#e8c880; --rail:#33415c;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme]){
+  --paper:#0b1220; --paper-2:#0f172a; --card:#131c2d;
+  --ink:#f3ede0; --body:#c9d1de; --muted:#a7b2c4; --faint:#98a4b9;
+  --line:#26324a; --line-2:#1a2438;
+  --gold:#d4b46a; --gold-ink:#e8c880; --gold-wash:#1f1b12; --gold-edge:#5c4a24;
+  --steel:#8aa6da; --emerald:#5cc9a0; --violet:#b0a2ea; --magenta:#e09bcc; --cyan:#6cc8dd;
+  --shadow:0 1px 2px rgba(0,0,0,.35), 0 10px 28px -14px rgba(0,0,0,.7);
+  --cta-bg:#c7a55b; --cta-ink:#0b1220; --cta-hover:#e8c880; --rail:#33415c;
+  }
+}
+:root[data-theme="dark"]{color-scheme:dark}
+@media (prefers-color-scheme: dark){ :root:not([data-theme]){color-scheme:dark} }
+:root[data-theme="dark"] figure svg [fill="#101a2c"]{fill:#f3ede0}
+:root[data-theme="dark"] figure svg [stroke="#101a2c"]{stroke:#f3ede0}
+:root[data-theme="dark"] figure svg [fill="#6b7a94"]{fill:#a7b2c4}
+:root[data-theme="dark"] figure svg [fill="#3b4a63"]{fill:#c9d1de}
+:root[data-theme="dark"] figure svg [stroke="#e0e6ef"]{stroke:#2c3953}
+:root[data-theme="dark"] figure svg [stroke="#cdd6e3"]{stroke:#3a4760}
+:root[data-theme="dark"] figure svg [fill="#b6c1d2"]{fill:#4f5d78}
+:root[data-theme="dark"] figure svg [stroke="#b6c1d2"]{stroke:#4f5d78}
+:root[data-theme="dark"] figure svg [fill="#14795a"]{fill:#5cc9a0}
+:root[data-theme="dark"] figure svg [stroke="#14795a"]{stroke:#5cc9a0}
+:root[data-theme="dark"] figure svg [fill="#8a6a26"]{fill:#e8c880}
+:root[data-theme="dark"] figure svg [fill="#ffffff"]{fill:#131c2d}
+:root[data-theme="dark"] figure svg [fill="#fbf3e2"]{fill:#262013}
+:root[data-theme="dark"] figure svg [stroke="#e8d3a4"]{stroke:#6b5527}
+:root[data-theme="dark"] figure svg [fill="#f3e6c8"]{fill:#3a3018}
+:root[data-theme="dark"] figure svg [fill="#f4f6fa"]{fill:#0f172a}
+:root[data-theme="dark"] figure svg [fill="#eaf5f0"]{fill:#0f2a22}
+:root[data-theme="dark"] figure svg [fill="#c0392b"]{fill:#f08a7e}
+:root[data-theme="dark"] figure svg [stroke="#c0392b"]{stroke:#f08a7e}
+:root[data-theme="dark"] figure svg [fill="#9c3a82"]{fill:#e09bcc}
+:root[data-theme="dark"] figure svg [stroke="#9c3a82"]{stroke:#e09bcc}
+:root[data-theme="dark"] figure svg [fill="#2f5aa8"]{fill:#8aa6da}
+:root[data-theme="dark"] figure svg [stroke="#2f5aa8"]{stroke:#8aa6da}
+:root[data-theme="dark"] figure svg [fill="#10708a"]{fill:#6cc8dd}
+:root[data-theme="dark"] figure svg [stroke="#10708a"]{stroke:#6cc8dd}
+:root[data-theme="dark"] figure svg [fill="#5b47a8"]{fill:#b0a2ea}
+:root[data-theme="dark"] figure svg [stroke="#5b47a8"]{stroke:#b0a2ea}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme]) figure svg [fill="#101a2c"]{fill:#f3ede0}
+  :root:not([data-theme]) figure svg [stroke="#101a2c"]{stroke:#f3ede0}
+  :root:not([data-theme]) figure svg [fill="#6b7a94"]{fill:#a7b2c4}
+  :root:not([data-theme]) figure svg [fill="#3b4a63"]{fill:#c9d1de}
+  :root:not([data-theme]) figure svg [stroke="#e0e6ef"]{stroke:#2c3953}
+  :root:not([data-theme]) figure svg [stroke="#cdd6e3"]{stroke:#3a4760}
+  :root:not([data-theme]) figure svg [fill="#b6c1d2"]{fill:#4f5d78}
+  :root:not([data-theme]) figure svg [stroke="#b6c1d2"]{stroke:#4f5d78}
+  :root:not([data-theme]) figure svg [fill="#14795a"]{fill:#5cc9a0}
+  :root:not([data-theme]) figure svg [stroke="#14795a"]{stroke:#5cc9a0}
+  :root:not([data-theme]) figure svg [fill="#8a6a26"]{fill:#e8c880}
+  :root:not([data-theme]) figure svg [fill="#ffffff"]{fill:#131c2d}
+  :root:not([data-theme]) figure svg [fill="#fbf3e2"]{fill:#262013}
+  :root:not([data-theme]) figure svg [stroke="#e8d3a4"]{stroke:#6b5527}
+  :root:not([data-theme]) figure svg [fill="#f3e6c8"]{fill:#3a3018}
+  :root:not([data-theme]) figure svg [fill="#f4f6fa"]{fill:#0f172a}
+  :root:not([data-theme]) figure svg [fill="#eaf5f0"]{fill:#0f2a22}
+  :root:not([data-theme]) figure svg [fill="#c0392b"]{fill:#f08a7e}
+  :root:not([data-theme]) figure svg [stroke="#c0392b"]{stroke:#f08a7e}
+  :root:not([data-theme]) figure svg [fill="#9c3a82"]{fill:#e09bcc}
+  :root:not([data-theme]) figure svg [stroke="#9c3a82"]{stroke:#e09bcc}
+  :root:not([data-theme]) figure svg [fill="#2f5aa8"]{fill:#8aa6da}
+  :root:not([data-theme]) figure svg [stroke="#2f5aa8"]{stroke:#8aa6da}
+  :root:not([data-theme]) figure svg [fill="#10708a"]{fill:#6cc8dd}
+  :root:not([data-theme]) figure svg [stroke="#10708a"]{stroke:#6cc8dd}
+  :root:not([data-theme]) figure svg [fill="#5b47a8"]{fill:#b0a2ea}
+  :root:not([data-theme]) figure svg [stroke="#5b47a8"]{stroke:#b0a2ea}
+}
+}
 @media print{.rail,.counter,.brandmark{display:none} .deck{height:auto;overflow:visible} .slide{min-height:758px;page-break-after:always;break-inside:avoid}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto} *{transition:none!important}}
 </style>

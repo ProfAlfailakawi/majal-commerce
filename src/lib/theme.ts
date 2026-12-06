@@ -1,27 +1,60 @@
 /**
- * Theme preference: light (default for a first visit), dark, or high-contrast. Stored per browser and
- * applied to <html data-theme>. public/boot.js applies the stored value before first paint so
- * there is no flash of the wrong theme.
+ * Appearance. The visitor picks a PREFERENCE: «تلقائي» (follow the device, the default), «نهاري»,
+ * «ليلي» or «تباين عالٍ». The preference resolves to one of three token sets on <html data-theme>
+ * (dark is the base set, so dark = no attribute). public/boot.js repeats the same resolution before
+ * first paint so there is no flash of the wrong theme; keep the two in step.
+ *
+ * Storage: the preference lives under `majal-theme-pref` and is written only when the visitor
+ * chooses. The legacy `majal-theme` key was rewritten with "light" on every visit (light used to be
+ * the forced default), so only its explicit "dark"/"contrast" values are carried over.
  */
 export type MajalTheme = 'dark' | 'light' | 'contrast';
-export const THEMES: { id: MajalTheme; label: string }[] = [
-  { id: 'dark', label: 'داكن' },
-  { id: 'light', label: 'فاتح' },
-  { id: 'contrast', label: 'تباين عالٍ' }
+export type ThemePref = 'auto' | MajalTheme;
+
+export const THEME_PREFS: { id: ThemePref; label: string; hint: string }[] = [
+  { id: 'auto', label: 'تلقائي', hint: 'يتبع إعداد الجهاز' },
+  { id: 'light', label: 'نهاري', hint: 'خلفية فاتحة' },
+  { id: 'dark', label: 'ليلي', hint: 'خلفية داكنة' },
+  { id: 'contrast', label: 'تباين عالٍ', hint: 'أعلى وضوح للنص' }
 ];
-const KEY = 'majal-theme';
-export const DEFAULT_THEME: MajalTheme = 'light';
-const THEME_COLOR: Record<MajalTheme, string> = { light: '#f7f4ec', dark: '#0b1220', contrast: '#000000' };
+
+export const PREF_KEY = 'majal-theme-pref';
+export const LEGACY_KEY = 'majal-theme';
+export const DEFAULT_PREF: ThemePref = 'auto';
+export const THEME_COLOR: Record<MajalTheme, string> = { light: '#f7f4ec', dark: '#0b1220', contrast: '#000000' };
+export const THEME_EVENT = 'majal:theme';
 
 export function isTheme(value: unknown): value is MajalTheme {
   return value === 'dark' || value === 'light' || value === 'contrast';
 }
+export function isThemePref(value: unknown): value is ThemePref {
+  return value === 'auto' || isTheme(value);
+}
 
-export function readTheme(): MajalTheme {
-  try {
-    const stored = window.localStorage.getItem(KEY);
-    return isTheme(stored) ? stored : DEFAULT_THEME;
-  } catch { return DEFAULT_THEME; }
+/** Reads the stored preference from a Storage-like getter (pure; exported for tests). */
+export function prefFromStorage(get: (key: string) => string | null): ThemePref {
+  const stored = get(PREF_KEY);
+  if (isThemePref(stored)) return stored;
+  const legacy = get(LEGACY_KEY);
+  return legacy === 'dark' || legacy === 'contrast' ? legacy : DEFAULT_PREF;
+}
+
+export function readThemePref(): ThemePref {
+  try { return prefFromStorage(k => window.localStorage.getItem(k)); } catch { return DEFAULT_PREF; }
+}
+
+export function resolveTheme(pref: ThemePref, systemDark: boolean): MajalTheme {
+  return pref === 'auto' ? (systemDark ? 'dark' : 'light') : pref;
+}
+
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+export function systemPrefersDark(): boolean {
+  try { return typeof window !== 'undefined' && !!window.matchMedia?.(DARK_QUERY).matches; } catch { return false; }
+}
+
+/** What the native Apple shell understands (NativeShell.swift): high contrast is a dark UI. */
+export function nativeThemePref(pref: ThemePref): 'auto' | 'light' | 'dark' {
+  return pref === 'auto' ? 'auto' : pref === 'light' ? 'light' : 'dark';
 }
 
 /** داخل التطبيق: شريط الحالة يوافق السمة (نص فاتح على الداكن، داكن على الفاتح). لا أثر في المتصفح. */
@@ -33,18 +66,44 @@ function syncStatusBar(theme: MajalTheme) {
   } catch { /* لا شيء */ }
 }
 
-export function applyTheme(theme: MajalTheme) {
+/** Paints the resolved theme: attribute, browser chrome colour, color-scheme, native status bar. */
+export function applyResolvedTheme(theme: MajalTheme) {
   const root = document.documentElement;
   if (theme === 'dark') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', theme);
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', THEME_COLOR[theme]);
+  document.querySelectorAll('meta[name="theme-color"]').forEach(meta => meta.setAttribute('content', THEME_COLOR[theme]));
   const scheme = document.querySelector('meta[name="color-scheme"]');
   if (scheme) scheme.setAttribute('content', theme === 'light' ? 'light' : 'dark');
   syncStatusBar(theme);
-  try { window.localStorage.setItem(KEY, theme); } catch { /* private mode: session-only */ }
 }
 
-export function nextTheme(current: MajalTheme): MajalTheme {
-  const order: MajalTheme[] = ['dark', 'light', 'contrast'];
-  return order[(order.indexOf(current) + 1) % order.length];
+/** Applies a preference. `persist` is true only for an explicit choice by the visitor. */
+export function applyThemePref(pref: ThemePref, persist = false): MajalTheme {
+  const theme = resolveTheme(pref, systemPrefersDark());
+  applyResolvedTheme(theme);
+  if (persist) {
+    try { window.localStorage.setItem(PREF_KEY, pref); window.localStorage.removeItem(LEGACY_KEY); } catch { /* private mode: session-only */ }
+  }
+  try { window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: { pref, theme } })); } catch { /* old engines */ }
+  return theme;
+}
+
+/** Calls back when the device switches between light and dark. Returns the unsubscribe. */
+export function watchSystemTheme(onChange: () => void): () => void {
+  try {
+    const mq = window.matchMedia?.(DARK_QUERY);
+    if (!mq) return () => undefined;
+    if (mq.addEventListener) { mq.addEventListener('change', onChange); return () => mq.removeEventListener('change', onChange); }
+    mq.addListener(onChange); return () => mq.removeListener(onChange);
+  } catch { return () => undefined; }
+}
+
+/** Once per page (main.tsx): paint the stored preference and follow the device while on «تلقائي». */
+let installed = false;
+export function installThemeSync() {
+  if (installed || typeof window === 'undefined') return;
+  installed = true;
+  applyThemePref(readThemePref());
+  watchSystemTheme(() => { if (readThemePref() === 'auto') applyThemePref('auto'); });
+  // Another tab changed the choice.
+  window.addEventListener('storage', e => { if (e.key === PREF_KEY || e.key === null) applyThemePref(readThemePref()); });
 }

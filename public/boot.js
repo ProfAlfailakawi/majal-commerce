@@ -7,20 +7,26 @@
  */
 (function () {
   window.__majalBootAt = Date.now();
-  // Apply the persisted theme before first paint (see src/lib/theme.ts).
+  // Apply the appearance before first paint (keep in step with src/lib/theme.ts): the stored
+  // preference (auto by default; legacy "dark"/"contrast" carried over), auto = the device setting.
   try {
-    var theme = 'light';
+    var pref = 'auto';
     try {
-      var stored = window.localStorage.getItem('majal-theme');
-      if (stored === 'dark' || stored === 'contrast') theme = stored;
-    } catch (e) { /* storage blocked: default light */ }
+      var stored = window.localStorage.getItem('majal-theme-pref');
+      var legacy = window.localStorage.getItem('majal-theme');
+      if (stored === 'auto' || stored === 'light' || stored === 'dark' || stored === 'contrast') pref = stored;
+      else if (legacy === 'dark' || legacy === 'contrast') pref = legacy;
+    } catch (e) { /* storage blocked: auto */ }
+    var systemDark = false;
+    try { systemDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) { /* light */ }
+    var theme = pref === 'auto' ? (systemDark ? 'dark' : 'light') : pref;
     if (theme !== 'dark') document.documentElement.setAttribute('data-theme', theme);
     var color = theme === 'light' ? '#f7f4ec' : theme === 'contrast' ? '#000000' : '#0b1220';
-    var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', color);
+    var metas = document.querySelectorAll('meta[name="theme-color"]');
+    for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', color);
     var scheme = document.querySelector('meta[name="color-scheme"]');
     if (scheme) scheme.setAttribute('content', theme === 'light' ? 'light' : 'dark');
-  } catch (e) { /* default light */ }
+  } catch (e) { /* tokens fall back to the stylesheet */ }
   function wireRetry() {
     var retry = document.getElementById('majal-boot-retry');
     if (retry) retry.addEventListener('click', function () { location.reload(); });
