@@ -177,7 +177,7 @@ export const AdminDashboard: React.FC = () => {
         active={activeTab}
         onChange={setActiveTab}
         tone="gold"
-        label="أقسام مركز العمليات"
+        label="أقسام مركز العمليات" nativeSurface="ADMIN" nativeGroup="مركز العمليات"
       />
 
       {activeTab === 'OVERVIEW' && (

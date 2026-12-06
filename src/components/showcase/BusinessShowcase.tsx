@@ -38,7 +38,7 @@ const ListingCard: React.FC<{ item: BusinessListing; onOpen: () => void }> = ({ 
   <article className="glass-card rounded-3xl border border-white/10 overflow-hidden flex flex-col hover:-translate-y-1 transition-transform">
     <div className="relative">
       <SectorArt sector={item.sector} seed={item.id} className="h-36" />
-      <span className="absolute top-3 start-3 px-2.5 py-1 rounded-full bg-slate-950/75 border border-white/10 text-xs text-gold-300 font-black">{SECTORS[item.sector]?.label}</span>
+      <span className="absolute top-3 start-3 px-2.5 py-1 rounded-full bg-slate-950/90 border border-white/10 text-xs text-gold-300 font-black">{SECTORS[item.sector]?.label}</span>
       {item.askingPriceKwd !== null && <span className="absolute bottom-3 end-3 px-3 py-1 rounded-full bg-gold-500 text-slate-950 text-xs font-black">{formatKwd(item.askingPriceKwd)}</span>}
     </div>
     <div className="p-5 flex flex-col gap-3 flex-1">

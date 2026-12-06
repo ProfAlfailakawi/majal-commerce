@@ -198,7 +198,7 @@ export const HostPortal: React.FC = () => {
       </section>
       <AdSlot slot="PORTAL" className="majal-leaf-aside" />
 
-      <SurfaceTabs tabs={tabs} active={activeTab} onChange={setActiveTab} tone="sky" label="أقسام مساحة المنشأة" />
+      <SurfaceTabs tabs={tabs} active={activeTab} onChange={setActiveTab} tone="sky" label="أقسام مساحة المنشأة" nativeSurface="HOST" nativeGroup="مساحة المنشأة" />
 
       {activeTab === 'OVERVIEW' && (
         <div className="space-y-6">

@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import { registerNativeSections, releaseNativeSections, takePendingSection } from '../../native/nativeSections';
 
 export type SurfaceTone = 'gold' | 'sky' | 'fuchsia' | 'emerald';
 
@@ -18,6 +19,10 @@ interface SurfaceTabsProps<T extends string> {
   /** Each surface owns a tone in the design system; the structure is shared, not the colour. */
   tone?: SurfaceTone;
   label: string;
+  /** تطبيق Apple: مساحة هذه التبويبات في القشرة الأصلية (تبويبات البوابة فقط، لا الأقسام الفرعية). */
+  nativeSurface?: string;
+  /** عنوان مجموعة هذه الأقسام في الشريط الجانبي و«المزيد». */
+  nativeGroup?: string;
 }
 
 const activeTone: Record<SurfaceTone, string> = {
@@ -45,7 +50,22 @@ const countTone: Record<SurfaceTone, string> = {
  * Structure and behaviour are shared here; the accent stays per-surface, because that
  * colour is how the design system signals which layer of the product you are standing in.
  */
-export function SurfaceTabs<T extends string>({ tabs, active, onChange, tone = 'gold', label }: SurfaceTabsProps<T>) {
+export function SurfaceTabs<T extends string>({ tabs, active, onChange, tone = 'gold', label, nativeSurface, nativeGroup }: SurfaceTabsProps<T>) {
+  // Native shell (Apple): publish this portal's sections as destinations; choosing one calls onChange, as a tap does here.
+  const onChangeRef = useRef(onChange); onChangeRef.current = onChange;
+  const tabsKey = tabs.map(t => `${t.id}|${t.label}|${t.count ?? ''}`).join(',');
+  useEffect(() => {
+    if (!nativeSurface) return;
+    registerNativeSections(nativeSurface, nativeGroup ?? label, tabs, active, tab => onChangeRef.current(tab as NoInfer<T>));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nativeSurface, nativeGroup, label, tabsKey, active]);
+  useEffect(() => {
+    if (!nativeSurface) return;
+    const wanted = takePendingSection(nativeSurface);
+    if (wanted && tabs.some(t => t.id === wanted)) onChangeRef.current(wanted as NoInfer<T>);
+    return () => releaseNativeSections(nativeSurface);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nativeSurface]);
   const onKeyDown = (event: React.KeyboardEvent) => {
     const index = tabs.findIndex(t => t.id === active);
     // RTL: ArrowLeft advances, matching the direction the row is read.
@@ -59,6 +79,7 @@ export function SurfaceTabs<T extends string>({ tabs, active, onChange, tone = '
     <div
       role="tablist"
       aria-label={label}
+      data-native-sections={nativeSurface}
       onKeyDown={onKeyDown}
       className={`majal-surface-tabs majal-portal-tabs flex gap-2 overflow-x-auto no-scrollbar max-sm:pe-16 max-sm:scroll-pe-16 border-b border-white/10 pb-3 ${tabs.length >= 5 ? "sm:max-xl:grid sm:max-xl:grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] sm:max-xl:overflow-x-visible sm:max-xl:[&>button]:justify-center sm:max-xl:[&>button]:whitespace-normal sm:max-xl:[&>button]:text-center" : ""} ${tabs.length >= 7 ? "sm:max-xl:[&>button>svg]:hidden" : ""}`}
     >
