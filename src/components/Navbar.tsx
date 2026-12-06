@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Sparkles,
   Building2,
@@ -34,9 +35,11 @@ import { usePopoverDismiss } from '../hooks/usePopoverDismiss';
 import { NativePushSwitch } from './common/NativePushSwitch';
 import { initNativePush } from '../lib/nativePush';
 import { Avatar } from './common/Avatar';
+import { NativeAccountSheet } from './common/NativeAccountSheet';
+import { clearNativeSections, getNativeSections, parseSectionId, requestNativeSection, subscribeNativeSections } from '../native/nativeSections';
 import { ThemeToggle, useThemePref } from './common/ThemeToggle';
 import { nativeThemePref } from '../lib/theme';
-import { publishNativeNav } from '../native/nativeNav';
+import { publishNativeNav, NativeNavItem } from '../native/nativeNav';
 
 interface NavbarProps {
   activeSurface: SurfaceType;
@@ -139,19 +142,52 @@ export const Navbar: React.FC<NavbarProps> = ({
     return all.filter(s => ['PUBLIC', 'SHOWCASE', 'DIRECTORY', 'CONSUMER'].includes(s.id));
   }, [activeUser.role, activeUser.accountType]);
 
-  // تطبيق Apple (NativeShell.swift): أقسام المنصة نفسها شريطَ تبويبات أصليًّا؛ الاختيار ينادي onSurfaceChange نفسها.
+  // تطبيق Apple (NativeShell.swift): أقسام المنصة + أقسام دور الحساب الداخلية (تبويبات بوابته) وجهاتٍ أصلية؛
+  // الاختيار ينادي الدوال نفسها التي تناديها أزرار الموقع (onSurfaceChange / onChange لتبويبات البوابة).
   const onSurfaceChangeRef = useRef(onSurfaceChange); onSurfaceChangeRef.current = onSurfaceChange;
   const themePref = useThemePref();
+  const [showAccount, setShowAccount] = useState(false);
+  const [sectionsTick, setSectionsTick] = useState(0);
+  useEffect(() => subscribeNativeSections(() => setSectionsTick(n => n + 1)), []);
+  // «split» (iPad/Mac/Duo المفتوح): الشريط الجانبي يعلّم القسم الحالي؛ على الجوال يعلّم تبويب المساحة نفسها.
+  const [shellPlace, setShellPlace] = useState(() => (typeof document === 'undefined' ? '' : document.documentElement.getAttribute('data-native-shell') ?? ''));
+  useEffect(() => {
+    const on = () => setShellPlace(document.documentElement.getAttribute('data-native-shell') ?? '');
+    window.addEventListener('native-shell-place', on);
+    return () => window.removeEventListener('native-shell-place', on);
+  }, []);
+  // لا يبقى شيء من أقسام حساب لحساب آخر.
+  useEffect(() => { clearNativeSections(); }, [activeUser.id, authStatus]);
   useEffect(() => {
     const sym: Record<SurfaceType, string> = { PUBLIC: 'house', SHOWCASE: 'tag', DIRECTORY: 'truck.box', CONSUMER: 'storefront', CREATOR: 'sparkles', HOST: 'building.2', SUPPLIER: 'shippingbox', ADMIN: 'checkmark.shield', SUPER_ADMIN: 'crown' };
+    const portalLabel: Partial<Record<SurfaceType, string>> = { CREATOR: 'مساحة المبدع', HOST: 'مساحة المنشأة', SUPPLIER: 'مساحة المورد', ADMIN: 'مركز العمليات', SUPER_ADMIN: 'مركز القيادة' };
     const own = surfaces.filter(s => !['PUBLIC', 'SHOWCASE', 'DIRECTORY', 'CONSUMER'].includes(s.id));
     const tabIds = new Set<SurfaceType>(['PUBLIC', 'CONSUMER', 'SHOWCASE', ...(own[0] ? [own[0].id] : ['DIRECTORY' as SurfaceType])]);
+    const known = new Set(surfaces.map(s => s.id as string));
+    const items: NativeNavItem[] = [];
+    for (const s of surfaces) {
+      const portal = portalLabel[s.id];
+      items.push({ id: s.id, label: shortLabels[s.id], symbol: sym[s.id] ?? 'circle', tab: tabIds.has(s.id), group: portal ?? (tabIds.has(s.id) ? undefined : 'مجال') });
+      const sec = portal ? getNativeSections(s.id) : null;
+      // أقسام البوابة (من تبويباتها نفسها) تحت اسم المساحة في الشريط الجانبي و«المزيد». عدّاداتها إجماليات لا إشعارات، فلا تُنشر شارات.
+      if (sec && known.has(s.id)) for (const it of sec.items) items.push({ id: it.id, label: it.label, symbol: it.symbol, group: sec.group });
+    }
+    const sectionActive = getNativeSections(activeSurface);
+    const activeSection = shellPlace === 'split' && sectionActive?.mounted ? `${activeSurface}:${sectionActive.active}` : activeSurface;
     publishNativeNav(
-      { items: surfaces.map(s => ({ id: s.id, label: shortLabels[s.id], symbol: sym[s.id] ?? 'circle', tab: tabIds.has(s.id), group: tabIds.has(s.id) ? undefined : 'مجال' })), active: activeSurface, themePref: nativeThemePref(themePref), search: false },
-      { open: (id) => onSurfaceChangeRef.current(id as SurfaceType) },
+      { items, active: items.some(i => i.id === activeSection) ? activeSection : activeSurface, themePref: nativeThemePref(themePref), search: true },
+      {
+        open: (id) => {
+          const sec = parseSectionId(id);
+          if (!sec) { onSurfaceChangeRef.current(id as SurfaceType); return; }
+          requestNativeSection(sec.surface, sec.tab, () => onSurfaceChangeRef.current(sec.surface as SurfaceType));
+        },
+        account: () => setShowAccount(true),
+        search: () => window.dispatchEvent(new Event('majal:open-search')),
+      },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [surfaces, activeSurface, themePref]);
+  }, [surfaces, activeSurface, themePref, sectionsTick, shellPlace, authStatus]);
 
   const demoNotifications = useMemo(() => {
     const items: string[] = [];
@@ -511,6 +547,26 @@ export const Navbar: React.FC<NavbarProps> = ({
           })}
         </div>
       </div>
+    {createPortal(
+      <NativeAccountSheet
+        isOpen={showAccount}
+        onClose={() => setShowAccount(false)}
+        authStatus={authStatus}
+        demo={IS_DEMO_MODE}
+        demoAvailable={DEMO_AVAILABLE}
+        name={activeUser.name}
+        roleLabel={activeUser.accountType === 'SUPPLIER' ? 'مورد' : roleLabels[activeUser.role]}
+        isAdmin={['SUPER_ADMIN', 'ADMIN'].includes(activeUser.role)}
+        onLogin={onOpenAuth}
+        onSecurity={onOpenSecurity}
+        onLogout={onLogout}
+        onAdminPanel={() => onSurfaceChange(activeUser.role === 'SUPER_ADMIN' ? 'SUPER_ADMIN' : 'ADMIN')}
+        onEnterDemo={() => { void enterDemoMode().then(result => { if (!result.ok) window.alert(result.message ?? 'تعذّر الدخول إلى البيئة التجريبية.'); }); }}
+        onResetDemo={() => resetDemoData()}
+        onExitDemo={() => exitDemoMode()}
+      />,
+      document.body
+    )}
     </header>
   );
 };

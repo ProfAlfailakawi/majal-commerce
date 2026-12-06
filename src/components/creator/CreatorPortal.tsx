@@ -113,7 +113,7 @@ export const CreatorPortal: React.FC = () => {
       </section>
       <AdSlot slot="PORTAL" className="majal-leaf-aside" />
 
-      <SurfaceTabs tabs={[...tabs]} active={activeTab} onChange={setActiveTab} tone="gold" label="أقسام مساحة المبدع" />
+      <SurfaceTabs tabs={[...tabs]} active={activeTab} onChange={setActiveTab} tone="gold" label="أقسام مساحة المبدع" nativeSurface="CREATOR" nativeGroup="مساحة المبدع" />
 
       {activeTab === 'HOME' && (
         <div className="space-y-6">

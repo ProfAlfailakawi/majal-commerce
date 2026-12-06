@@ -18,7 +18,7 @@ const SupplierCard: React.FC<{ s: DirectorySupplier }> = ({ s }) => (
   <article className="glass-card rounded-3xl border border-white/10 overflow-hidden flex flex-col">
     <div className="relative">
       <SupplierArt category={s.category} seed={s.id} className="h-24" />
-      <span className="absolute top-2.5 start-3 px-2.5 py-1 rounded-full bg-slate-950/75 border border-white/10 text-xs text-gold-300 font-black">{SUPPLIER_CATEGORIES[s.category]?.label}</span>
+      <span className="absolute top-2.5 start-3 px-2.5 py-1 rounded-full bg-slate-950/90 border border-white/10 text-xs text-gold-300 font-black">{SUPPLIER_CATEGORIES[s.category]?.label}</span>
       {s.verified && <span className="absolute top-2.5 end-3 px-2.5 py-1 rounded-full bg-emerald-400 text-slate-950 text-xs font-black inline-flex items-center gap-1"><BadgeCheck className="w-3.5 h-3.5" aria-hidden="true" />موثّق في مجال</span>}
     </div>
     <div className="p-5 flex flex-col gap-3 flex-1">

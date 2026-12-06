@@ -175,7 +175,7 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
         <div className="relative h-40 sm:h-52">
           <ProductImage src={publicProductImage(product)} art={{ name: product?.publicName || launch.title, category: product?.category }} alt={launch.title} loading="lazy" className="w-full h-full object-cover" />
           <div className="majal-art-scrim absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent" />
-          <div className="absolute top-3 start-3 px-2.5 py-1 rounded-full bg-slate-950/75 border border-white/10 text-xs text-gold-300 font-black">{isUpcoming(launch) ? 'ينفتح قريبًا' : ({ LIMITED_DROP: 'إطلاق محدود', TRIAL_PERIOD: 'فترة تجريبية', PERMANENT_MENU: 'قائمة دائمة', SEASONAL: 'موسمي' } as Record<string, string>)[launch.launchType] ?? launch.launchType}</div>
+          <div className="absolute top-3 start-3 px-2.5 py-1 rounded-full bg-slate-950/90 border border-white/10 text-xs text-gold-300 font-black">{isUpcoming(launch) ? 'ينفتح قريبًا' : ({ LIMITED_DROP: 'إطلاق محدود', TRIAL_PERIOD: 'فترة تجريبية', PERMANENT_MENU: 'قائمة دائمة', SEASONAL: 'موسمي' } as Record<string, string>)[launch.launchType] ?? launch.launchType}</div>
           <div className="majal-art-title absolute bottom-4 start-4 end-4"><div className="text-xs text-emerald-300 font-black line-clamp-1">{creator?.displayName} × {host?.commercialName}</div><h3 className="font-black text-white mt-1 leading-snug line-clamp-2">{product?.publicName || launch.title}</h3></div>
         </div>
         <div className="p-5 flex flex-col gap-4 flex-1">
@@ -225,7 +225,7 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
               <div className="relative h-72">
                 <ProductImage src={publicProductImage(featuredProduct)} art={{ name: featuredProduct.publicName, category: featuredProduct.category }} alt={featuredProduct.publicName} fetchPriority="high" markSize={96} className="w-full h-full object-cover" />
                 <div className="majal-art-scrim absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent" />
-                <div className="absolute top-4 start-4 px-3 py-1.5 rounded-full bg-slate-950/75 backdrop-blur text-gold-300 border border-gold-300/20 text-xs font-black">{formatKwd(featured.sellingPriceKwd)}</div>
+                <div className="absolute top-4 start-4 px-3 py-1.5 rounded-full bg-slate-950/90 backdrop-blur text-gold-300 border border-gold-300/20 text-xs font-black">{formatKwd(featured.sellingPriceKwd)}</div>
                 <div className="majal-art-title absolute bottom-5 start-5 end-5">
                   <div className="text-xs text-emerald-300 font-black mb-1 line-clamp-1">{featuredHost?.commercialName}</div>
                   <h2 className="text-xl md:text-2xl font-black text-white leading-snug line-clamp-2">{featuredProduct.publicName}</h2>
