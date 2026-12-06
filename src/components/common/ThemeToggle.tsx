@@ -75,7 +75,7 @@ export const ThemeToggle: React.FC = () => {
           role="menu"
           aria-label="المظهر"
           onKeyDown={onMenuKey}
-          className="majal-duo-pop majal-theme-menu fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:top-auto sm:end-0 mt-2 sm:w-64 max-w-[calc(100vw-1.5rem)] bg-ink-700 border border-white/10 rounded-2xl shadow-2xl p-1.5 z-50 text-sm text-slate-200"
+          className="majal-duo-pop majal-theme-menu fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:top-auto sm:end-0 mt-2 sm:w-64 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-10rem)] overflow-y-auto overscroll-contain bg-ink-700 border border-white/10 rounded-2xl shadow-2xl p-1.5 z-50 text-sm text-slate-200"
         >
           <div className="px-3 pt-2 pb-1.5 text-xs font-bold text-slate-400">المظهر</div>
           {THEME_PREFS.map(t => {
