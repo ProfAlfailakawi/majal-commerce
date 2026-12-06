@@ -156,15 +156,7 @@ struct MajalApprovalsScreen: View {
         .sheet(isPresented: $showNotifications) { MajalNotificationsSheet(open: { actions.go($0) }) }
     }
 
-    private var header: some View {
-        HStack(spacing: KitTheme.Space.m) {
-            MajalStat(value: MMoney.count(model.products.value?.pending.count ?? 0), label: "منتجات بانتظار القرار", symbol: "shippingbox.fill", tint: KitTheme.warning)
-            MajalStat(value: MMoney.count((model.queue.value?.suppliers.count ?? 0) + (model.queue.value?.jobs.count ?? 0)), label: "طلبات المنظومة", symbol: "building.2.fill", tint: KitTheme.info)
-            MajalStat(value: MMoney.count(model.safety.value?.reviewReports.count ?? 0), label: "بلاغات السلامة", symbol: "shield.lefthalf.filled", tint: KitTheme.danger)
-        }
-        .padding(.horizontal, KitTheme.Space.l).padding(.top, KitTheme.Space.s)
-        .majalReadable(900)
-    }
+    private var header: some View { MajalApprovalsHeader(products: model.products, queue: model.queue, safety: model.safety) }
 
     private func empty(_ symbol: String, _ title: String, _ message: String) -> some View {
         KitEmptyView(symbol: symbol, title: title, message: message).frame(minHeight: 260)
@@ -215,7 +207,7 @@ struct MajalApprovalsScreen: View {
             if !p.blurb.isEmpty { Text(p.blurb).font(.footnote).foregroundStyle(KitTheme.textSecondary).lineSpacing(3).fixedSize(horizontal: false, vertical: true) }
             if !p.ingredients.isEmpty { Text("المكونات: " + p.ingredients.joined(separator: "، ")).font(.caption).foregroundStyle(KitTheme.textSecondary).fixedSize(horizontal: false, vertical: true) }
             if !p.allergens.isEmpty { KitChip(text: "مسببات حساسية: " + p.allergens.joined(separator: "، "), tint: KitTheme.warning) }
-            HStack(spacing: 8) {
+            MajalRow(spacing: 8) {
                 MajalPrimaryButton(title: "اعتماد", symbol: "checkmark", busy: model.busy == p.id, disabled: model.busy != nil, tone: KitTheme.success) { approving = p }
                 MajalSecondaryButton(title: "رفض", symbol: "xmark", disabled: model.busy != nil, tone: KitTheme.danger) { rejecting = p }
             }
@@ -237,7 +229,7 @@ struct MajalApprovalsScreen: View {
                             Text(s.commercialName).font(.subheadline.weight(.bold)).foregroundStyle(KitTheme.textPrimary)
                             Text("\(s.category) · سجل \(s.commercialRegistrationNo)").font(.footnote).foregroundStyle(KitTheme.textSecondary)
                             if !s.description.isEmpty { Text(s.description).font(.footnote).foregroundStyle(KitTheme.textSecondary).lineSpacing(3) }
-                            HStack(spacing: 8) {
+                            MajalRow(spacing: 8) {
                                 MajalPrimaryButton(title: "توثيق", symbol: "checkmark.seal", busy: model.busy == s.id, disabled: model.busy != nil, tone: KitTheme.success) { Task { await model.reviewSupplier(s, verified: true) } }
                                 MajalSecondaryButton(title: "يحتاج استكمال", disabled: model.busy != nil, tone: KitTheme.warning) { Task { await model.reviewSupplier(s, verified: false) } }
                             }
@@ -249,7 +241,7 @@ struct MajalApprovalsScreen: View {
                             Text(j.title).font(.subheadline.weight(.bold)).foregroundStyle(KitTheme.textPrimary)
                             Text([j.employerName, j.location, j.department].filter { !$0.isEmpty }.joined(separator: " · ")).font(.footnote).foregroundStyle(KitTheme.textSecondary)
                             if !j.description.isEmpty { Text(j.description).font(.footnote).foregroundStyle(KitTheme.textSecondary).lineSpacing(3).lineLimit(4) }
-                            HStack(spacing: 8) {
+                            MajalRow(spacing: 8) {
                                 MajalPrimaryButton(title: "اعتماد", symbol: "checkmark", busy: model.busy == j.id, disabled: model.busy != nil, tone: KitTheme.success) { Task { await model.reviewJob(j, approved: true) } }
                                 MajalSecondaryButton(title: "رفض", symbol: "xmark", disabled: model.busy != nil, tone: KitTheme.danger) { Task { await model.reviewJob(j, approved: false) } }
                             }
@@ -275,7 +267,7 @@ struct MajalApprovalsScreen: View {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack { KitChip(text: r.reasonLabel, tint: KitTheme.danger); Spacer(); if let d = MDates.display(r.createdAt) { Text(d).font(.caption).foregroundStyle(KitTheme.textSecondary) } }
                             if !r.note.isEmpty { Text(r.note).font(.footnote).foregroundStyle(KitTheme.textPrimary).lineSpacing(3) }
-                            HStack(spacing: 8) {
+                            MajalRow(spacing: 8) {
                                 MajalPrimaryButton(title: "إخفاء التقييم", symbol: "eye.slash", busy: model.busy == r.id, disabled: model.busy != nil, tone: KitTheme.danger) { Task { await model.resolve(r, hide: true) } }
                                 MajalSecondaryButton(title: "إغلاق", disabled: model.busy != nil) { Task { await model.resolve(r, hide: false) } }
                             }
@@ -334,5 +326,22 @@ private struct RejectSheet: View {
         .presentationDetents([.medium])
         .environment(\.layoutDirection, .rightToLeft)
         .environment(\.locale, Locale(identifier: "ar"))
+    }
+}
+
+
+/// The three numbers at the top. They observe the readings themselves: a nested resource does not redraw its parent.
+private struct MajalApprovalsHeader: View {
+    @ObservedObject var products: KitResource<MApprovalBundle>
+    @ObservedObject var queue: KitResource<MReviewQueue>
+    @ObservedObject var safety: KitResource<MSafetyQueues>
+    var body: some View {
+        MajalRow(spacing: KitTheme.Space.m) {
+            MajalStat(value: MMoney.count(products.value?.pending.count ?? 0), label: "منتجات بانتظار القرار", symbol: "shippingbox.fill", tint: KitTheme.warning)
+            MajalStat(value: MMoney.count((queue.value?.suppliers.count ?? 0) + (queue.value?.jobs.count ?? 0)), label: "طلبات المنظومة", symbol: "building.2.fill", tint: KitTheme.info)
+            MajalStat(value: MMoney.count(safety.value?.reviewReports.count ?? 0), label: "بلاغات السلامة", symbol: "shield.lefthalf.filled", tint: KitTheme.danger)
+        }
+        .padding(.horizontal, KitTheme.Space.l).padding(.top, KitTheme.Space.s)
+        .majalReadable(900)
     }
 }

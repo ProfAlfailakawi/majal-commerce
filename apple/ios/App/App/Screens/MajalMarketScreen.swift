@@ -148,7 +148,7 @@ struct MajalMarketScreen: View {
 
     private func creatorStrip(_ item: MMarketItem) -> some View {
         let following = model.follows.contains(item.creatorId)
-        return HStack(spacing: 12) {
+        return MajalRow(spacing: 12) {
             Text(String(item.creatorName.prefix(1))).font(.headline.weight(.bold)).foregroundStyle(KitTheme.accent)
                 .frame(width: 44, height: 44)
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(KitTheme.accent.opacity(0.16)))
@@ -186,12 +186,12 @@ struct MajalMarketScreen: View {
                 }
             }
             VStack(spacing: 14) {
-                HStack(spacing: 8) {
+                MajalRow(spacing: 8) {
                     MetricTile(symbol: "star.fill", value: summary.map { $0.count > 0 ? String(format: "%.1f", $0.taste) : "—" } ?? "—", label: "الطعم")
                     MetricTile(symbol: "heart.fill", value: summary.map { $0.count > 0 ? "\($0.keepItPercent)%" : "—" } ?? "—", label: "خلّوه")
                     MetricTile(symbol: "shippingbox.fill", value: item.remaining.map { MMoney.count($0) } ?? "∞", label: item.remaining == nil ? "بلا سقف" : "متبقي")
                 }
-                HStack(spacing: 10) {
+                MajalRow(spacing: 10) {
                     MajalPrimaryButton(title: item.isUpcoming() ? "ذكّرني" : "اطلب التجربة", symbol: "bag.fill") { detail = item }
                     Button { passport(item) } label: {
                         Label("الجواز", systemImage: "checkmark.seal")
@@ -288,7 +288,7 @@ private struct MetricTile: View {
     var body: some View {
         VStack(spacing: 4) {
             Image(systemName: symbol).font(.footnote).foregroundStyle(KitTheme.accent)
-            Text(value).font(KitTheme.number(.callout)).foregroundStyle(KitTheme.textPrimary).contentTransition(.numericText())
+            Text(value).font(KitTheme.number(.callout)).foregroundStyle(KitTheme.textPrimary).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.5)
             Text(label).font(.caption2).foregroundStyle(KitTheme.textSecondary)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 10)
@@ -384,7 +384,7 @@ private struct LaunchCard: View {
                     .foregroundStyle(KitTheme.textSecondary)
                     MajalBar(fill: item.isCapped ? Double(item.progressPercent) / 100 : 1, tint: item.isCapped ? KitTheme.accent : KitTheme.success.opacity(0.6))
                 }
-                HStack(alignment: .center) {
+                MajalRow(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(upcoming ? "يفتح بعد" : "السعر").font(.caption).foregroundStyle(KitTheme.textSecondary)
                         if upcoming, let date = item.startDate { MajalCountdown(opensAt: date).font(KitTheme.number(.subheadline)).foregroundStyle(KitTheme.accent) }

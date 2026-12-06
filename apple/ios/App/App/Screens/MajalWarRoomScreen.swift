@@ -142,7 +142,7 @@ struct MajalWarRoomScreen: View {
             Button("تم التنفيذ") { Task { await model.fulfil(order.id) } }
             Button("إلغاء", role: .cancel) {}
         } message: { order in
-            Text("\(order.product) × \(order.units) — \(order.customer). يُبلَّغ العميل ويصير حق المبدع مؤهلًا للتسوية.")
+            Text("\(order.product)\nالكمية: \(order.units)\nالعميل: \(order.customer)\nيُبلَّغ العميل ويصير حق المبدع مؤهلًا للتسوية.")
         }
         .confirmationDialog("إيقاف الطلبات على هذا الفرع؟", isPresented: Binding(get: { stopping != nil }, set: { if !$0 { stopping = nil } }), titleVisibility: .visible, presenting: stopping) { t in
             Button("إيقاف الطلبات", role: .destructive) {
@@ -162,18 +162,7 @@ struct MajalWarRoomScreen: View {
 
     // MARK: Header: three numbers that roll
 
-    private var header: some View {
-        let room = model.room.value
-        let awaiting = model.view == .paid ? (model.orders.value?.awaiting ?? room?.paidAwaiting ?? 0) : (room?.paidAwaiting ?? 0)
-        return HStack(spacing: KitTheme.Space.m) {
-            MajalStat(value: MMoney.count(room?.paidAwaiting ?? awaiting), label: "مدفوع بانتظار التجهيز", symbol: "bag.badge.plus", tint: KitTheme.success)
-            MajalStat(value: MMoney.count(room?.pendingPayment ?? 0), label: "بانتظار الدفع", symbol: "hourglass", tint: KitTheme.info)
-            MajalStat(value: MMoney.count(room?.alerts.count ?? 0), label: "تنبيهات الطاقة", symbol: "exclamationmark.triangle.fill",
-                      tint: (room?.alerts.isEmpty ?? true) ? KitTheme.textSecondary : KitTheme.warning)
-        }
-        .padding(.horizontal, KitTheme.Space.l).padding(.top, KitTheme.Space.s)
-        .majalReadable(900)
-    }
+    private var header: some View { MajalWarHeader(room: model.room, orders: model.orders, view: model.view) }
 
     @ViewBuilder
     private var pageBody: some View {
@@ -204,7 +193,7 @@ struct MajalWarRoomScreen: View {
                 .labelsHidden()
                 .tint(KitTheme.accent)
                 Spacer()
-                if let o = model.orders.value, model.view == .paid { Text(MPlural.count(o.awaiting, MPlural.order)).font(.footnote).foregroundStyle(KitTheme.textSecondary) }
+                if model.view == .paid { OrdersCount(orders: model.orders) }
             }
             .padding(.horizontal, KitTheme.Space.l)
             .majalReadable(900)
@@ -351,7 +340,21 @@ struct MajalWarRoomScreen: View {
                 Spacer(minLength: 0)
             }
             if MRole.canEditStock(native.role) {
-                HStack(spacing: 8) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { stockButtons(launch, b, target) }
+                    VStack(spacing: 8) { stockButtons(launch, b, target) }
+                }
+            }
+        }
+        .padding(12)
+        .background(KitTheme.surfaceRaised.opacity(0.7), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(KitTheme.separator.opacity(0.6), lineWidth: 0.5))
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder
+    private func stockButtons(_ launch: MWarLaunch, _ b: MWarBranch, _ target: StockTarget) -> some View {
+        Group {
                     MajalSecondaryButton(title: b.configured ? "تعديل الطاقة" : "تحديد الطاقة", symbol: "slider.horizontal.3") { editing = target }
                     if b.configured {
                         if b.manualCutoff == true {
@@ -362,13 +365,7 @@ struct MajalWarRoomScreen: View {
                             MajalSecondaryButton(title: "إيقاف الطلبات", symbol: "stop.fill", busy: model.busyStock == target.id, tone: KitTheme.danger) { stopping = target }
                         }
                     }
-                }
-            }
         }
-        .padding(12)
-        .background(KitTheme.surfaceRaised.opacity(0.7), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(KitTheme.separator.opacity(0.6), lineWidth: 0.5))
-        .accessibilityElement(children: .contain)
     }
 
     // MARK: Canned replies
@@ -473,5 +470,31 @@ private extension View {
     /// Placeholder for a symbol effect that exists only from iOS 17; the empty state stays still on 16 and under Reduce Motion.
     @ViewBuilder func symbolEffect(reduceMotion: Bool) -> some View {
         if #available(iOS 17.0, *), !reduceMotion { self.symbolEffect(.pulse, options: .repeat(2)) } else { self }
+    }
+}
+
+
+/// The three numbers at the top. They observe the readings themselves: a nested resource does not redraw its parent.
+private struct MajalWarHeader: View {
+    @ObservedObject var room: KitResource<MWarRoom>
+    @ObservedObject var orders: KitResource<MHostOrders>
+    let view: MajalOrdersView
+    var body: some View {
+        let r = room.value
+        MajalRow(spacing: KitTheme.Space.m) {
+            MajalStat(value: MMoney.count(r?.paidAwaiting ?? 0), label: "مدفوع بانتظار التجهيز", symbol: "bag.badge.plus", tint: KitTheme.success)
+            MajalStat(value: MMoney.count(r?.pendingPayment ?? 0), label: "بانتظار الدفع", symbol: "hourglass", tint: KitTheme.info)
+            MajalStat(value: MMoney.count(r?.alerts.count ?? 0), label: "تنبيهات الطاقة", symbol: "exclamationmark.triangle.fill",
+                      tint: (r?.alerts.isEmpty ?? true) ? KitTheme.textSecondary : KitTheme.warning)
+        }
+        .padding(.horizontal, KitTheme.Space.l).padding(.top, KitTheme.Space.s)
+        .majalReadable(900)
+    }
+}
+
+private struct OrdersCount: View {
+    @ObservedObject var orders: KitResource<MHostOrders>
+    var body: some View {
+        if let o = orders.value { Text(MPlural.count(o.awaiting, MPlural.order)).font(.footnote).foregroundStyle(KitTheme.textSecondary) }
     }
 }

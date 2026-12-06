@@ -221,7 +221,7 @@ struct MajalPrimaryButton: View {
     @State private var sheen = false
 
     private var fill: Color { tone ?? (scheme == .dark ? KitTheme.accent : KitTheme.brand) }
-    private var ink: Color { tone != nil ? .white : (scheme == .dark ? Color(kitHex: "#0B1220") : .white) }
+    private var ink: Color { scheme == .dark ? Color(kitHex: "#0B1220") : .white }
 
     var body: some View {
         Button(action: action) {
@@ -293,13 +293,26 @@ struct MajalSectionTitle: View {
     var meta: String?
     var symbol: String?
     var body: some View {
-        HStack(spacing: 8) {
-            if let symbol { Image(systemName: symbol).foregroundStyle(KitTheme.accent).accessibilityHidden(true) }
-            Text(title).font(KitTheme.headline())
-            Spacer(minLength: 8)
-            if let meta { Text(meta).font(.subheadline.monospacedDigit()).foregroundStyle(KitTheme.textSecondary) }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                icon
+                Text(title).font(KitTheme.headline()).lineLimit(1)
+                Spacer(minLength: 8)
+                metaText
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) { icon; Text(title).font(KitTheme.headline()).fixedSize(horizontal: false, vertical: true) }
+                metaText
+            }
         }
+        .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+    }
+    @ViewBuilder private var icon: some View {
+        if let symbol { Image(systemName: symbol).foregroundStyle(KitTheme.accent).accessibilityHidden(true) }
+    }
+    @ViewBuilder private var metaText: some View {
+        if let meta { Text(meta).font(.subheadline.monospacedDigit()).foregroundStyle(KitTheme.textSecondary) }
     }
 }
 
@@ -354,11 +367,9 @@ struct MajalGauge: View {
             Circle().stroke(KitTheme.separator.opacity(0.8), lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: shown || reduceMotion ? fill : 0)
-                .stroke(AngularGradient(colors: [tint.opacity(0.55), tint], center: .center, startAngle: .degrees(0), endAngle: .degrees(360 * max(fill, 0.01))),
-                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .stroke(tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .scaleEffect(x: -1, y: 1)   // RTL reading: fills clockwise-from-the-right like the page's bars
-            if let label {
+                        if let label {
                 Text(label).font(.caption.weight(.bold).monospacedDigit()).foregroundStyle(KitTheme.textPrimary).minimumScaleFactor(0.6)
             }
         }
@@ -450,11 +461,14 @@ struct MajalDishArt: View {
                 }
                 RadialGradient(colors: [.white.opacity(0.28), .clear], center: .topLeading, startRadius: 0, endRadius: g.size.width * 0.7)
                 Image(systemName: symbol)
-                    .font(.system(size: min(g.size.height * 0.5, 120), weight: .light))
+                    .font(.system(size: min(g.size.height * 0.36, 90), weight: .light))
+                    .offset(y: -g.size.height * 0.14)
                     .foregroundStyle(.white.opacity(0.92))
                     .shadow(color: .black.opacity(0.25), radius: 8, y: 4)
                 LinearGradient(colors: [.clear, .black.opacity(0.45)], startPoint: .center, endPoint: .bottom)
             }
+            .frame(width: g.size.width, height: g.size.height)
+            .clipped()
         }
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .accessibilityHidden(true)
@@ -572,5 +586,19 @@ func majalRefreshUnread() async {
     guard MajalNative.shared.isSignedIn else { return }
     if let page: MNotificationPage = try? await MajalNative.shared.api.get("/api/v1/notifications", query: ["limit": "1"], retries: 0) {
         MajalNative.shared.unread = page.unreadCount
+    }
+}
+
+
+/// A row that stacks when the text size is large: side by side while it fits, one under the other when it does not.
+struct MajalRow<Content: View>: View {
+    var spacing: CGFloat = 8
+    var alignment: VerticalAlignment = .center
+    @ViewBuilder var content: () -> Content
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: alignment, spacing: spacing) { content() }
+            VStack(alignment: .leading, spacing: spacing) { content() }
+        }
     }
 }
