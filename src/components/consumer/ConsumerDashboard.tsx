@@ -33,6 +33,7 @@ import { DnaDraw, DnaRing } from '../dna/DnaKit';
 import { publicProductImage } from '../../lib/productImage';
 import { AdSlot } from '../showcase/AdSlot';
 import { ProductPassport } from './ProductPassport';
+import { NATIVE_DROP_EVENT, NATIVE_PASSPORT_EVENT } from '../../native/nativeData';
 
 interface ConsumerDashboardProps {
   onSurfaceChange: (surface: SurfaceType) => void;
@@ -75,6 +76,22 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
   // A refused vote (outside demo the vote needs a paid order) must not look like a success.
   const [voteOk, setVoteOk] = useState(true);
   const closeOrderModal = () => setSelectedLaunch(null);
+  // تطبيق Apple: الشاشة الأصلية للسوق تطلب فتح نافذة الطلب أو جواز المنتج هنا (الدفع يبقى في الصفحة).
+  // لا أثر لها في المتصفح: لا أحد يرسل هذين الحدثين.
+  const launchesRef = React.useRef(launches); launchesRef.current = launches;
+  useEffect(() => {
+    const onDrop = (event: Event) => {
+      const match = launchesRef.current.find(l => l.id === (event as CustomEvent<string>).detail);
+      if (match) setSelectedLaunch(match);
+    };
+    const onPassport = (event: Event) => {
+      const detail = (event as CustomEvent<{ productId: string; launchId?: string }>).detail;
+      if (detail?.productId) setPassport({ productId: detail.productId, launchId: detail.launchId });
+    };
+    window.addEventListener(NATIVE_DROP_EVENT, onDrop);
+    window.addEventListener(NATIVE_PASSPORT_EVENT, onPassport);
+    return () => { window.removeEventListener(NATIVE_DROP_EVENT, onDrop); window.removeEventListener(NATIVE_PASSPORT_EVENT, onPassport); };
+  }, []);
   // Opens the order dialog for a shared launch link once the launch is known to the store.
   const sharedLaunchId = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('drop');
   const [sharedHandled, setSharedHandled] = useState(false);
