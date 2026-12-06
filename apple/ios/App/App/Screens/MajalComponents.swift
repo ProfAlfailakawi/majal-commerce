@@ -600,5 +600,6 @@ struct MajalRow<Content: View>: View {
             HStack(alignment: alignment, spacing: spacing) { content() }
             VStack(alignment: .leading, spacing: spacing) { content() }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
