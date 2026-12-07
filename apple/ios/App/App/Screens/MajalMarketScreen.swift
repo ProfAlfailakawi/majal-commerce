@@ -17,6 +17,11 @@ final class MajalMarketModel: ObservableObject {
             let snap: MSnapshotRaw = try await native.api.get("/api/v1/domain/snapshot")
             return MMarket.build(from: snap)
         }
+        if let items = resource.value?.items {
+            // What leaves the app: the widget's reading (a consumer's) and the launches for Spotlight (public names only).
+            MajalCompanion.shared.update(MajalBriefingBuild.market(items, account: native.account, role: native.role))
+            MajalCompanion.shared.index(MajalSpot.items(from: items))
+        }
         await loadFollows()
         if let items = resource.value?.items { for item in items.prefix(12) { await loadSummary(item.id) } }
     }
@@ -483,7 +488,7 @@ struct MajalLaunchSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { dismiss() } } }
         }
         .environment(\.layoutDirection, .rightToLeft)
-        .environment(\.locale, Locale(identifier: "ar"))
+        .environment(\.locale, KitConfig.locale(english: false))
         .task { await detail.load(item.id); await model.loadSummary(item.id, force: true) }
     }
 

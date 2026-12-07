@@ -40,8 +40,9 @@ struct MajalHost<Content: View>: View {
                 native()
                     .environmentObject(actions)
                     .environment(\.layoutDirection, .rightToLeft)
-                    .environment(\.locale, Locale(identifier: "ar"))
+                    .environment(\.locale, KitConfig.locale(english: false))
                     .background(KitBackdrop().ignoresSafeArea())
+                    .kitPageEnter()
                     .transition(.opacity)
             }
         }
@@ -591,7 +592,7 @@ struct MajalNotificationsSheet: View {
             }
         }
         .environment(\.layoutDirection, .rightToLeft)
-        .environment(\.locale, Locale(identifier: "ar"))
+        .environment(\.locale, KitConfig.locale(english: false))
         .task { await model.load(force: true) }
     }
 }

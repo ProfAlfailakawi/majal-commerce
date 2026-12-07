@@ -35,3 +35,9 @@ struct KitConfig {
         accentLight: "#2C5E4F", accentDark: "#5FA08A",
         backgroundLight: "#F2F3EF", backgroundDark: "#141513", cacheNamespace: "app")
 }
+
+extension KitConfig {
+    /// The locale the screens speak: Arabic words with Latin digits (the page prints numbers the same way, so a count
+    /// never reads one way on a native screen and another on the web), or English.
+    static func locale(english: Bool) -> Locale { Locale(identifier: english ? "en" : "ar-u-nu-latn") }
+}

@@ -32,6 +32,8 @@ final class MajalWarRoomModel: ObservableObject {
         await room.load(key: "warroom", store: native.store, force: force) { [native] in
             try await native.api.get("/api/v1/commerce/host/war-room")
         }
+        // What leaves the app: the widget's reading (counts only: no customer, no amount).
+        if let r = room.value { MajalCompanion.shared.update(MajalBriefingBuild.warRoom(r, account: native.account, role: native.role)) }
     }
 
     func loadOrders(force: Bool = false) async {
@@ -479,7 +481,7 @@ private struct StockSheet: View {
         }
         .presentationDetents([.medium])
         .environment(\.layoutDirection, .rightToLeft)
-        .environment(\.locale, Locale(identifier: "ar"))
+        .environment(\.locale, KitConfig.locale(english: false))
     }
 }
 

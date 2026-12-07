@@ -103,7 +103,7 @@ struct KitStaleBanner: View {
     private var line: String {
         let base = reason?.message ?? KitConfig.say("آخر قراءة محفوظة", "Last saved reading")
         guard let savedAt else { return base }
-        let f = RelativeDateTimeFormatter(); f.locale = Locale(identifier: KitConfig.english ? "en" : "ar"); f.unitsStyle = .short
+        let f = RelativeDateTimeFormatter(); f.locale = KitConfig.locale(english: KitConfig.english); f.unitsStyle = .short
         return "\(base) — " + KitConfig.say("قراءة ", "read ") + f.localizedString(for: savedAt, relativeTo: Date())
     }
 }

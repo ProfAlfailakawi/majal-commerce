@@ -41,8 +41,26 @@ struct KitPress: ButtonStyle {
     }
 }
 
+/// A calm entrance for a whole screen when it takes the place of another: a soft fade and a short lift, never a slide.
+/// It plays when the screen is first put on screen (a destination chosen in the sidebar, a tab's first visit), never when
+/// a pushed screen is popped back to it, and not at all with Reduce Motion.
+struct KitPageEnter: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown || reduceMotion ? 1 : 0)
+            .offset(y: shown || reduceMotion ? 0 : 6)
+            .onAppear {
+                guard !shown else { return }
+                withAnimation(KitMotion.appear) { shown = true }
+            }
+    }
+}
+
 extension View {
     func kitReveal(delay: Double = 0) -> some View { modifier(KitReveal(delay: delay)) }
+    func kitPageEnter() -> some View { modifier(KitPageEnter()) }
 }
 
 // MARK: - Haptics: one vocabulary. No sound anywhere.

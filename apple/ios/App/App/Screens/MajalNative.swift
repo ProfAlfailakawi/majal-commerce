@@ -207,6 +207,8 @@ final class MajalNative: ObservableObject {
     /// Called by the shell every time the page publishes.
     func receive(data: MPageData?) {
         guard let data else { return }
+        // A different role on the same account (a host stepping down, an administrator removed) never keeps the last role's reading on the widget.
+        if let old = role, let new = data.role, old != new { MajalCompanion.shared.forget() }
         if role != data.role { role = data.role }
         if demo != data.demo { demo = data.demo }
         adopt(account: data.authenticated ? data.account : nil)
@@ -218,7 +220,7 @@ final class MajalNative: ObservableObject {
     /// unless this very run saw the person signed in: then it is a real sign-out and nothing is left behind.
     private func adopt(account next: String?) {
         if let next {
-            if let old = UserDefaults.standard.string(forKey: Self.lastAccountKey), old != next { store.eraseAll() }
+            if let old = UserDefaults.standard.string(forKey: Self.lastAccountKey), old != next { store.eraseAll(); MajalCompanion.shared.forget() }
             store.identity = next
             UserDefaults.standard.set(next, forKey: Self.lastAccountKey)
             sawSignedIn = true
@@ -226,6 +228,7 @@ final class MajalNative: ObservableObject {
         } else {
             if sawSignedIn {
                 store.eraseAll()
+                MajalCompanion.shared.forget()
                 UserDefaults.standard.removeObject(forKey: Self.lastAccountKey)
                 sawSignedIn = false
                 unread = 0
