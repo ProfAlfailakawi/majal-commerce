@@ -22,6 +22,12 @@ final class MajalApprovalsModel: ObservableObject {
         async let b: Void = loadQueue(force: force)
         async let c: Void = loadSafety(force: force)
         _ = await (a, b, c)
+        // What leaves the app: the widget's reading (counts only). Only once every queue has answered, so it is never half a count.
+        if let p = products.value, let q = queue.value, let s = safety.value {
+            MajalCompanion.shared.update(MajalBriefingBuild.approvals(products: p.pending.count, suppliers: q.suppliers.count, jobs: q.jobs.count,
+                                                                      reports: s.reviewReports.count, deletions: s.deletionRequests.count,
+                                                                      account: native.account, role: native.role))
+        }
     }
 
     func loadProducts(force: Bool = false) async {
@@ -329,7 +335,7 @@ private struct RejectSheet: View {
         }
         .presentationDetents([.medium])
         .environment(\.layoutDirection, .rightToLeft)
-        .environment(\.locale, Locale(identifier: "ar"))
+        .environment(\.locale, KitConfig.locale(english: false))
     }
 }
 

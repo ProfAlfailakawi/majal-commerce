@@ -5,7 +5,7 @@ import { EventEmitter } from 'node:events';
 import { openTestDatabase } from './test-db';
 import { createOrCoalesceNotification } from './notifications';
 import {
-  apnsPayload, apnsProviderToken, createApnsSender, notificationUrl, pushToUser, registerNativeToken, setApnsSender,
+  apnsPayload, apnsProviderToken, createApnsSender, notificationUrl, pushCategoryFor, pushToUser, registerNativeToken, setApnsSender,
   type ApnsClientLike, type ApnsConnect
 } from './apns-push';
 
@@ -73,6 +73,14 @@ test('payload carries the target url and headers carry topic and bearer token', 
   assert.equal(body.aps.alert.title, 'طلب جديد');
   assert.equal(apnsPayload({ title: 'x' }).includes('"url"'), false);
   assert.equal(notificationUrl('NOT_A_SURFACE'), '/');
+});
+
+test('action-button category: only launch alerts name one, and only inside aps', () => {
+  assert.equal(pushCategoryFor('DROP_WAITLIST'), 'MAJAL_LAUNCH');
+  assert.equal(pushCategoryFor('CREATOR_FOLLOW'), 'MAJAL_LAUNCH');
+  assert.equal(pushCategoryFor('ORDER'), undefined);
+  assert.equal(JSON.parse(apnsPayload({ title: 'x', category: 'MAJAL_LAUNCH' })).aps.category, 'MAJAL_LAUNCH');
+  assert.equal('category' in JSON.parse(apnsPayload({ title: 'x' })).aps, false);
 });
 
 test('tokens answered 410, BadDeviceToken or Unregistered are dropped; others kept', async () => {

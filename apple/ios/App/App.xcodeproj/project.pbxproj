@@ -35,7 +35,39 @@
 		6CB39CDCB19D30844C36201B /* MajalMarketScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4E74659ACD65198BAB15D0 /* MajalMarketScreen.swift */; };
 		5C35DF547F6C1BD8934AA988 /* MajalWarRoomScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A59681131AC83D7029CBFDF /* MajalWarRoomScreen.swift */; };
 		483A4A099ED2A7F1C289AF8D /* MajalApprovalsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E32F4787C5023FADB585418 /* MajalApprovalsScreen.swift */; };
+		FEE8F3861611657E74D34FCA /* MajalWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72A8A3361701FCA563C0C237 /* MajalWidgets.swift */; };
+		B61802375B4BF9B73E2152D6 /* MajalBriefing.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE02AB8A990A819D9B9B09C1 /* MajalBriefing.swift */; };
+		7BBAA6C6D154265B7BA685D9 /* MajalShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2443C60ED58243D9C7E86013 /* MajalShared.swift */; };
+		EAF7746868D1D5682771E3D3 /* MajalBriefing.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE02AB8A990A819D9B9B09C1 /* MajalBriefing.swift */; };
+		A4E1646B88459287712A6002 /* MajalShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2443C60ED58243D9C7E86013 /* MajalShared.swift */; };
+		8A0B06A985B7136E44DEDD61 /* MajalCompanion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AD1F84CA3C53CFF847838D6 /* MajalCompanion.swift */; };
+		3178F0F539F372B5DFA8DF36 /* MajalBriefingBuild.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E57F1F31009A5478AE8A437 /* MajalBriefingBuild.swift */; };
+		EC0B35BCDBFCA46C2829059A /* MajalWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7F911148DDEDC70D0B6CBB19 /* MajalWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		36CEA0F0FE12305F933C0E5C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 36FD6187410421FC6CE56194;
+			remoteInfo = MajalWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		10E3185FE156E04D8C84CE33 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				EC0B35BCDBFCA46C2829059A /* MajalWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		A1B2C3D4E5F60718293A4B5C /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
@@ -69,6 +101,14 @@
 		8E4E74659ACD65198BAB15D0 /* MajalMarketScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalMarketScreen.swift; sourceTree = "<group>"; };
 		9A59681131AC83D7029CBFDF /* MajalWarRoomScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalWarRoomScreen.swift; sourceTree = "<group>"; };
 		8E32F4787C5023FADB585418 /* MajalApprovalsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalApprovalsScreen.swift; sourceTree = "<group>"; };
+		72A8A3361701FCA563C0C237 /* MajalWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MajalWidgets.swift; sourceTree = "<group>"; };
+		A6B3E1C7C6E4DB7977A8FF81 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		ED5A47FDEF47B52864C45F2B /* MajalWidgets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = MajalWidgets.entitlements; sourceTree = "<group>"; };
+		CE02AB8A990A819D9B9B09C1 /* MajalBriefing.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MajalBriefing.swift; sourceTree = "<group>"; };
+		2443C60ED58243D9C7E86013 /* MajalShared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MajalShared.swift; sourceTree = "<group>"; };
+		4AD1F84CA3C53CFF847838D6 /* MajalCompanion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalCompanion.swift; sourceTree = "<group>"; };
+		0E57F1F31009A5478AE8A437 /* MajalBriefingBuild.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalBriefingBuild.swift; sourceTree = "<group>"; };
+		7F911148DDEDC70D0B6CBB19 /* MajalWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MajalWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -80,12 +120,21 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		2375FDE7B023E6CE40CAA94B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		504EC2FB1FED79650016851F = {
 			isa = PBXGroup;
 			children = (
+				8CA256F9A612FFE1DE3F1D11 /* Shared */,
+				A4DE3E3B159AEE32BF0BE910 /* MajalWidgets */,
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
 				504EC3051FED79650016851F /* Products */,
@@ -95,6 +144,7 @@
 		504EC3051FED79650016851F /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				7F911148DDEDC70D0B6CBB19 /* MajalWidgets.appex */,
 				504EC3041FED79650016851F /* App.app */,
 			);
 			name = Products;
@@ -142,6 +192,7 @@
 		9D333768C58B2AFE8F3FACBB /* Screens */ = {
 			isa = PBXGroup;
 			children = (
+				4AD1F84CA3C53CFF847838D6 /* MajalCompanion.swift */,
 				1E22AEDB55AB812C457E8E27 /* Logic */,
 				8C92C1916DFDD07D84E9E980 /* MajalNative.swift */,
 				B900919119707A6E4812D774 /* MajalComponents.swift */,
@@ -155,9 +206,31 @@
 		1E22AEDB55AB812C457E8E27 /* Logic */ = {
 			isa = PBXGroup;
 			children = (
+				0E57F1F31009A5478AE8A437 /* MajalBriefingBuild.swift */,
 				0589C0D01913D201B82DA791 /* MajalModels.swift */,
 			);
 			path = Logic;
+			sourceTree = "<group>";
+		};
+		8CA256F9A612FFE1DE3F1D11 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				CE02AB8A990A819D9B9B09C1 /* MajalBriefing.swift */,
+				2443C60ED58243D9C7E86013 /* MajalShared.swift */,
+			);
+			name = Shared;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		A4DE3E3B159AEE32BF0BE910 /* MajalWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				72A8A3361701FCA563C0C237 /* MajalWidgets.swift */,
+				A6B3E1C7C6E4DB7977A8FF81 /* Info.plist */,
+				ED5A47FDEF47B52864C45F2B /* MajalWidgets.entitlements */,
+			);
+			name = MajalWidgets;
+			path = MajalWidgets;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -170,10 +243,12 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				10E3185FE156E04D8C84CE33 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				FCDC6BABC87C9A3289213653 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -182,6 +257,23 @@
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		36FD6187410421FC6CE56194 /* MajalWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A298EA0E80AF79C848FB674 /* Build configuration list for PBXNativeTarget "MajalWidgets" */;
+			buildPhases = (
+				C7D4BFA72F921B2BFA2772EC /* Sources */,
+				2375FDE7B023E6CE40CAA94B /* Frameworks */,
+				652DA2D269D53D0F244EB753 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MajalWidgets;
+			productName = MajalWidgets;
+			productReference = 7F911148DDEDC70D0B6CBB19 /* MajalWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -216,6 +308,7 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				36FD6187410421FC6CE56194 /* MajalWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -235,6 +328,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		652DA2D269D53D0F244EB753 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -242,6 +342,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				EAF7746868D1D5682771E3D3 /* MajalBriefing.swift in Sources */,
+				A4E1646B88459287712A6002 /* MajalShared.swift in Sources */,
+				8A0B06A985B7136E44DEDD61 /* MajalCompanion.swift in Sources */,
+				3178F0F539F372B5DFA8DF36 /* MajalBriefingBuild.swift in Sources */,
 				BED86A6F05E4EA98FF599AC8 /* OfflineBanner.swift in Sources */,
 				66970D0902F466AF04B45B56 /* NetworkWatcher.swift in Sources */,
 				3042EC55030F428B8FBE5EC8 /* NativeShell.swift in Sources */,
@@ -265,6 +369,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C7D4BFA72F921B2BFA2772EC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FEE8F3861611657E74D34FCA /* MajalWidgets.swift in Sources */,
+				B61802375B4BF9B73E2152D6 /* MajalBriefing.swift in Sources */,
+				7BBAA6C6D154265B7BA685D9 /* MajalShared.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXVariantGroup section */
@@ -285,6 +399,15 @@
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */
+
+/* Begin PBXTargetDependency section */
+		FCDC6BABC87C9A3289213653 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = MajalWidgets;
+			target = 36FD6187410421FC6CE56194 /* MajalWidgets */;
+			targetProxy = 36CEA0F0FE12305F933C0E5C /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		504EC3141FED79650016851F /* Debug */ = {
@@ -450,6 +573,61 @@
 			};
 			name = Release;
 		};
+		5D8ECEB98E6BFD2333837CF9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = MajalWidgets/MajalWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 9;
+				DEVELOPMENT_TEAM = 55V8UB9X3H;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = MajalWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.majal.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		F6CDE3ACB52DA54F00724923 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = MajalWidgets/MajalWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 9;
+				DEVELOPMENT_TEAM = 55V8UB9X3H;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = MajalWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.majal.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -467,6 +645,15 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7A298EA0E80AF79C848FB674 /* Build configuration list for PBXNativeTarget "MajalWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5D8ECEB98E6BFD2333837CF9 /* Release */,
+				F6CDE3ACB52DA54F00724923 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

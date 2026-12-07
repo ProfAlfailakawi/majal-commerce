@@ -100,7 +100,9 @@ export async function initNativePush(navigate: (url: string) => void = url => wi
   // داخل غلاف iOS قد يعيد addListener مقبضاً لا وعداً؛ ربطُ ‎.catch‎ عليه مباشرةً كان يرمي
   // فيتوقف ما بعده (تجديد توكن التنبيهات) بصمت عند كل تشغيل. Promise.resolve يقبل الحالتين.
   try {
-    await Promise.resolve(plugin.addListener('pushNotificationActionPerformed', (action: { notification?: { data?: { url?: unknown } } }) => {
+    await Promise.resolve(plugin.addListener('pushNotificationActionPerformed', (action: { actionId?: string; notification?: { data?: { url?: unknown } } }) => {
+      // زر «تصفّح السوق» في تنبيه الإطلاق يفتح السوق نفسه؛ أي معرّف آخر (اللمس العادي أو «افتح الإطلاق») يتبع رابط التنبيه.
+      if (action?.actionId === 'market') { navigate('/?surface=CONSUMER'); return; }
       const url = action?.notification?.data?.url;
       if (typeof url === 'string' && url.startsWith('/') && !url.startsWith('//')) navigate(url);
     })).catch(() => undefined);

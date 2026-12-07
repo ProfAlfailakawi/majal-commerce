@@ -26,7 +26,8 @@ const APNS_TIMEOUT_MS = 10_000;
 const MAX_DEVICES_PER_USER = 10;
 
 export interface ApnsConfig { key: string; keyId: string; teamId: string; topic: string }
-export interface ApnsMessage { title: string; body?: string; url?: string; tag?: string }
+/** category: فئة أزرار الإجراءات التي يسجّلها التطبيق (اختيارية؛ التطبيقات الأقدم تتجاهلها فلا تظهر أزرار). */
+export interface ApnsMessage { title: string; body?: string; url?: string; tag?: string; category?: string }
 export interface ApnsResult { ok: boolean; gone: boolean; status: number; skipped?: boolean; error?: string }
 type Env = Record<string, string | undefined>;
 
@@ -50,7 +51,7 @@ export function apnsProviderToken(config: Pick<ApnsConfig, 'key' | 'keyId' | 'te
 
 export function apnsPayload(message: ApnsMessage) {
   return JSON.stringify({
-    aps: { alert: { title: message.title, ...(message.body ? { body: message.body } : {}) }, sound: 'default', ...(message.tag ? { 'thread-id': message.tag } : {}) },
+    aps: { alert: { title: message.title, ...(message.body ? { body: message.body } : {}) }, sound: 'default', ...(message.tag ? { 'thread-id': message.tag } : {}), ...(message.category ? { category: message.category } : {}) },
     ...(message.url ? { url: message.url } : {})
   });
 }
@@ -159,6 +160,11 @@ export function apnsReadiness() {
 const SURFACES = new Set(['PUBLIC', 'SHOWCASE', 'DIRECTORY', 'CREATOR', 'HOST', 'SUPPLIER', 'CONSUMER', 'ADMIN', 'SUPER_ADMIN']);
 
 /** الرابط الذي يفتحه لمس التنبيه: مسار داخل الموقع يفتح السطح المناسب. */
+/** تنبيهات الإطلاقات (متابعة مبدع، قائمة الانتظار) تحمل أزرار «افتح الإطلاق» و«تصفّح السوق»؛ غيرها بلا أزرار. الأزرار تفتح التطبيق فقط. */
+export function pushCategoryFor(notificationCategory: string): string | undefined {
+  return notificationCategory === 'DROP_WAITLIST' || notificationCategory === 'CREATOR_FOLLOW' ? 'MAJAL_LAUNCH' : undefined;
+}
+
 export function notificationUrl(surface?: string | null, notificationId?: string) {
   const params = new URLSearchParams();
   if (surface && SURFACES.has(surface)) params.set('surface', surface);

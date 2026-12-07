@@ -218,7 +218,7 @@ final class MajalNative: ObservableObject {
     /// unless this very run saw the person signed in: then it is a real sign-out and nothing is left behind.
     private func adopt(account next: String?) {
         if let next {
-            if let old = UserDefaults.standard.string(forKey: Self.lastAccountKey), old != next { store.eraseAll() }
+            if let old = UserDefaults.standard.string(forKey: Self.lastAccountKey), old != next { store.eraseAll(); MajalCompanion.shared.forget() }
             store.identity = next
             UserDefaults.standard.set(next, forKey: Self.lastAccountKey)
             sawSignedIn = true
@@ -226,6 +226,7 @@ final class MajalNative: ObservableObject {
         } else {
             if sawSignedIn {
                 store.eraseAll()
+                MajalCompanion.shared.forget()
                 UserDefaults.standard.removeObject(forKey: Self.lastAccountKey)
                 sawSignedIn = false
                 unread = 0

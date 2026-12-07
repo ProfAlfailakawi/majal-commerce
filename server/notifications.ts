@@ -4,7 +4,7 @@ import { AuthConfig, AuthenticatedRequest, requireAuth, requireCsrf } from './au
 import { MajalDatabase, withTransaction } from './database';
 import { createHash } from 'node:crypto';
 import { deleteEncryptedObject, putEncryptedJson } from './secure-storage';
-import { notificationUrl, pushToUser, registerNativeToken, removeNativeToken } from './apns-push';
+import { notificationUrl, pushCategoryFor, pushToUser, registerNativeToken, removeNativeToken } from './apns-push';
 
 export type NotificationPriority = 'URGENT' | 'NOW' | 'SOON' | 'WATCH';
 
@@ -146,7 +146,7 @@ export async function createOrCoalesceNotification(db: MajalDatabase, input: Cre
   });
   // Every new personal notification also reaches the user's iPhone (no-op until APNS_* is set).
   if (!result.coalesced) {
-    void pushToUser(db, input.userId, { title: input.title, body: input.body, url: notificationUrl(input.actionSurface, result.id), tag: input.category }, input.dedupeKey || result.id);
+    void pushToUser(db, input.userId, { title: input.title, body: input.body, url: notificationUrl(input.actionSurface, result.id), tag: input.category, category: pushCategoryFor(input.category) }, input.dedupeKey || result.id);
   }
   return result;
 }
