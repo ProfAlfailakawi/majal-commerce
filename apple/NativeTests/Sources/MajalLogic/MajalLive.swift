@@ -1,0 +1,1 @@
+../../../ios/App/Shared/MajalLive.swift

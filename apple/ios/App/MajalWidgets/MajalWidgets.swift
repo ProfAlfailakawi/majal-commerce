@@ -3,7 +3,12 @@ import SwiftUI
 
 @main
 struct MajalWidgetsBundle: WidgetBundle {
-    var body: some Widget { MajalNowWidget() }
+    var body: some Widget {
+        MajalNowWidget()
+        #if canImport(ActivityKit)
+        if #available(iOS 16.2, *) { MajalLiveActivity() }
+        #endif
+    }
 }
 
 struct MajalEntry: TimelineEntry {
