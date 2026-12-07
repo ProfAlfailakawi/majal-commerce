@@ -33,7 +33,12 @@ final class MajalWarRoomModel: ObservableObject {
             try await native.api.get("/api/v1/commerce/host/war-room")
         }
         // What leaves the app: the widget's reading (counts only: no customer, no amount).
-        if let r = room.value { MajalCompanion.shared.update(MajalBriefingBuild.warRoom(r, account: native.account, role: native.role)) }
+        if let r = room.value {
+            MajalCompanion.shared.update(MajalBriefingBuild.warRoom(r, account: native.account, role: native.role))
+            // The Lock Screen's Live Activity: paid orders waiting to be handed over (counts only), ended when the queue is empty.
+            let role = native.role
+            MajalLive.shared.sync(kind: "fulfil", plan: MajalLiveBuild.fulfil(room: r, role: role)) { _ in MajalLiveBuild.fulfilFinal(room: r, role: role) }
+        }
     }
 
     func loadOrders(force: Bool = false) async {

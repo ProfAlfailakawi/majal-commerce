@@ -25,6 +25,11 @@ final class MajalMarketModel: ObservableObject {
             MajalCompanion.shared.index(MajalSpot.items(from: items))
         }
         await loadFollows()
+        if let items = resource.value?.items {
+            // The Lock Screen's Live Activity: a launch by a creator the person follows, about to open or selling now.
+            let role = native.role
+            MajalLive.shared.sync(kind: "launch", plan: MajalLiveBuild.launch(items: items, follows: follows, role: role)) { key in MajalLiveBuild.launchFinal(key: key, items: items) }
+        }
         if let items = resource.value?.items { for item in items.prefix(12) { await loadSummary(item.id) } }
     }
 

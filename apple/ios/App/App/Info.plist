@@ -110,5 +110,7 @@
 	<true/>
 	<key>MajalSharedKeychainGroup</key>
 	<string>$(AppIdentifierPrefix)com.dralfailakawi.majal.shared</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 </dict>
 </plist>
