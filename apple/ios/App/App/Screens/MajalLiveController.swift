@@ -32,7 +32,8 @@ final class MajalLive {
         let content = ActivityContent(state: plan.state, staleDate: stale)
         if let current = same.first {
             for extra in same.dropFirst() { end(extra, final: nil) }
-            if current.content.state != plan.state { Task { await current.update(content) } }
+            // Always update, even with an unchanged reading: it moves the stale date forward, so a reading the app just confirmed is not marked out of date.
+            Task { await current.update(content) }
         } else {
             do {
                 _ = try Activity.request(attributes: MajalLiveAttributes(identity: plan.identity), content: content, pushType: nil)
