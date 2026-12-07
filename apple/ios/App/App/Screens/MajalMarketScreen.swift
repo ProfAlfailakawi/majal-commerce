@@ -9,6 +9,8 @@ final class MajalMarketModel: ObservableObject {
     @Published var summaries: [String: MReviewSummary] = [:]
     @Published var message: (text: String, ok: Bool)?
     private var asked: Set<String> = []
+    /// Creators whose follow / unfollow is on its way: a second tap on the heart does nothing until the first is answered.
+    private var followBusy: Set<String> = []
     private var native: MajalNative { MajalNative.shared }
 
     func load(force: Bool = false) async {
@@ -38,7 +40,9 @@ final class MajalMarketModel: ObservableObject {
     }
 
     func toggleFollow(_ creatorId: String) async {
-        guard !creatorId.isEmpty else { return }
+        guard !creatorId.isEmpty, !followBusy.contains(creatorId) else { return }
+        followBusy.insert(creatorId)
+        defer { followBusy.remove(creatorId) }
         let following = follows.contains(creatorId)
         do {
             try await native.api.sendIgnoringBody(following ? "DELETE" : "POST", "/api/v1/commerce/creators/\(creatorId)/follow", json: following ? nil : [:])
@@ -50,7 +54,7 @@ final class MajalMarketModel: ObservableObject {
             flash("سجّل دخولك لمتابعة المبدع واستلام تنبيهات الإطلاقات.", ok: false)
         } catch let e as KitError {
             KitHaptics.error(); flash(e.message, ok: false)
-        } catch { KitHaptics.error(); flash(error.localizedDescription, ok: false) }
+        } catch { KitHaptics.error(); flash(KitError.server(0, nil).message, ok: false) }
     }
 
     private func flash(_ text: String, ok: Bool) {

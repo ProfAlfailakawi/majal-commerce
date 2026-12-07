@@ -1,4 +1,5 @@
 import XCTest
+import CryptoKit
 @testable import NativeKit
 
 // MARK: - Test doubles
@@ -282,6 +283,35 @@ final class KitAPITests: XCTestCase {
 // MARK: - Store
 
 final class KitStoreTests: XCTestCase {
+    private func cacheFiles(_ dir: URL) throws -> [URL] {
+        try FileManager.default.subpathsOfDirectory(atPath: dir.path).filter { $0.hasSuffix(".json") }.map { dir.appendingPathComponent($0) }
+    }
+
+    func testFilesAreSealedAtRestAndStillRoundTrip() throws {
+        let dir = tempDir()
+        let store = KitStore(namespace: "seal", directory: dir); store.identity = "a"
+        store.save(["phone": "99887766", "address": "قطعة 4"], key: "k")
+        let raw = try Data(contentsOf: try XCTUnwrap(cacheFiles(dir).first))
+        let text = String(decoding: raw, as: UTF8.self)
+        XCTAssertFalse(text.contains("99887766")); XCTAssertFalse(text.contains("قطعة")); XCTAssertFalse(text.contains("payload"))
+        XCTAssertEqual(store.load([String: String].self, key: "k")?.value["phone"], "99887766")
+    }
+
+    func testAnotherKeyCannotReadAndAPlainFileIsAMissThatGoes() throws {
+        let dir = tempDir()
+        let a = KitStore(namespace: "kp", directory: dir, keyProvider: { SymmetricKey(data: Data(repeating: 1, count: 32)) }); a.identity = "a"
+        a.save(7, key: "k")
+        let b = KitStore(namespace: "kp", directory: dir, keyProvider: { SymmetricKey(data: Data(repeating: 2, count: 32)) }); b.identity = "a"
+        XCTAssertNil(b.load(Int.self, key: "k"))
+        XCTAssertTrue(try cacheFiles(dir).isEmpty, "an unreadable file is removed")
+        // The plain JSON an older build wrote is never trusted.
+        a.save(8, key: "k")
+        let url = try XCTUnwrap(cacheFiles(dir).first)
+        try Data(#"{"savedAt":1700000000,"payload":8}"#.utf8).write(to: url)
+        XCTAssertNil(a.load(Int.self, key: "k"))
+        XCTAssertTrue(try cacheFiles(dir).isEmpty)
+    }
+
     func testRoundTripAndIdentityIsolation() {
         let dir = tempDir()
         let store = KitStore(namespace: "s", directory: dir)

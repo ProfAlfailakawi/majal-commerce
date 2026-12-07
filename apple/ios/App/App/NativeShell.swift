@@ -53,6 +53,13 @@ enum ShellBrand {
     static let menuID = "com.dralfailakawi.majal.go"
 }
 
+/// The shell's own words follow the page's language (the page publishes it in `data.locale`); an app whose page is
+/// Arabic only never leaves Arabic. Menu and sidebar titles use it too.
+enum ShellLang {
+    nonisolated(unsafe) static var english = false
+    static func t(_ ar: String, _ en: String) -> String { english ? en : ar }
+}
+
 @MainActor
 final class ShellModel: ObservableObject {
     static let shared = ShellModel()
@@ -65,6 +72,10 @@ final class ShellModel: ObservableObject {
     /// The web dock offers quick search (admin teachers).
     @Published private(set) var canSearch = false
     @Published var pageReady = false
+    /// The page's language is English: the shell's words and layout direction follow it.
+    @Published private(set) var english = false
+    /// The page's theme choice: auto / light / dark. The native picker in «المزيد» and the sidebar sets it.
+    @Published private(set) var themeChoice = "auto"
     @Published var request: ShellRequest?
 
     /// Signed in as a teacher = the web app renders its dock. Before that the page is shown bare.
@@ -84,8 +95,8 @@ final class ShellModel: ObservableObject {
     }
 
     func label(for id: String) -> String {
-        if id == ShellScript.accountID { return "الحساب والإعدادات" }
-        if id == ShellScript.searchID { return "بحث سريع" }
+        if id == ShellScript.accountID { return ShellLang.t("الحساب والإعدادات", "Account & settings") }
+        if id == ShellScript.searchID { return ShellLang.t("بحث سريع", "Quick search") }
         return destinations.first { $0.id == id }?.label ?? ShellBrand.name
     }
 
@@ -114,6 +125,8 @@ final class ShellModel: ObservableObject {
                                 tab: (d["tab"] as? Bool) ?? false, group: (d["group"] as? String) ?? "")
         }
         MajalNative.shared.receive(data: MPageData.decode(dict["data"]))
+        let english = ((dict["data"] as? [String: Any])?["locale"] as? String) == "en"
+        if english != self.english { self.english = english; ShellLang.english = english; DispatchQueue.main.async { UIMenuSystem.main.setNeedsRebuild() } }
         applyTheme(dict["themePref"] as? String)
         let search = (dict["search"] as? Bool) ?? false
         if search != canSearch { canSearch = search }
@@ -171,8 +184,8 @@ final class ShellModel: ObservableObject {
         return true
     }
 
-    /// The page's theme choice (account menu): «فاتح» is the default, «تلقائي» follows the
-    /// device. The native bars follow it so they never disagree with the page. Under
+    /// The page's theme choice (account menu): «تلقائي» (follows the
+    /// device) is the default. The native bars follow it so they never disagree with the page. Under
     /// «تلقائي» the window stays unspecified, so the page's prefers-color-scheme keeps tracking.
     private var appliedThemePref = ""
     private func applyTheme(_ pref: String?) {
@@ -181,7 +194,15 @@ final class ShellModel: ObservableObject {
         let windows = bridge.viewIfLoaded?.window?.windowScene?.windows ?? []
         guard p != appliedThemePref || windows.contains(where: { $0.overrideUserInterfaceStyle != style }) else { return }
         appliedThemePref = p
+        if themeChoice != p { themeChoice = p }
         for w in windows { w.overrideUserInterfaceStyle = style }
+    }
+
+    /// The native theme picker: the page applies and remembers it (so the site and the app never disagree).
+    func setTheme(_ pref: String) {
+        let p = ["auto", "light", "dark"].contains(pref) ? pref : "auto"
+        themeChoice = p
+        run("window.__nativeShell && window.__nativeShell.theme(\(Self.quote(p)))")
     }
 
     // MARK: Native → web
@@ -323,6 +344,12 @@ enum ShellScript {
         dock: function (id) { act('open', id); },
         search: function () { act('search'); },
         account: function () { act('account'); },
+        // The native appearance picker: the page's own theme switch (window.nahjTheme, or the app's __nativeThemeSet).
+        theme: function (p) {
+          try { var t = window.nahjTheme; if (t && typeof t.set === 'function') { t.set(p); return; } } catch (e) {}
+          try { if (typeof window.__nativeThemeSet === 'function') window.__nativeThemeSet(p); } catch (e) {}
+          schedule();
+        },
         refresh: function () { last = ''; schedule(); }
       };
       function start() {
@@ -502,6 +529,7 @@ struct ShellRoot: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     @State private var curtain = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -517,21 +545,22 @@ struct ShellRoot: View {
             if curtain {
                 LaunchCurtain()
                     .transition(.asymmetric(insertion: .identity,
-                                            removal: .opacity.combined(with: .scale(scale: 1.08))))
+                                            removal: reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 1.08))))
                     .zIndex(1)
             }
         }
         .onReceive(model.$pageReady) { ready in if ready { lift(after: 0.35) } }
         .onAppear { lift(after: 15) }   // never hold the page hostage
         .tint(Color("ShellAccent"))
-        .environment(\.layoutDirection, .rightToLeft)
-        .environment(\.locale, KitConfig.locale(english: false))
+        .environment(\.layoutDirection, model.english ? .leftToRight : .rightToLeft)
+        .environment(\.locale, KitConfig.locale(english: model.english))
     }
 
     private func lift(after delay: Double) {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             guard curtain else { return }
-            withAnimation(.spring(response: 0.6, dampingFraction: 0.9)) { curtain = false }
+            // Reduce Motion: a plain short fade, no spring and no zoom.
+            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.6, dampingFraction: 0.9)) { curtain = false }
         }
     }
 }
@@ -572,7 +601,7 @@ struct TabsShell: View {
                     .badge(item.badge)
             }
             MoreView(model: model, path: $morePath)
-                .tabItem { Label("المزيد", systemImage: ShellSymbols.symbol(for: ShellScript.moreID)) }
+                .tabItem { Label(ShellLang.t("المزيد", "More"), systemImage: ShellSymbols.symbol(for: ShellScript.moreID)) }
                 .tag(ShellScript.moreID)
                 .badge(model.moreItems.reduce(0) { $0 + $1.badge })
         }
@@ -625,19 +654,20 @@ struct MoreView: View {
                 if model.canSearch {
                     Section {
                         NavigationLink(value: ShellScript.searchID) {
-                            ShellRow(item: ShellNavItem(id: ShellScript.searchID, label: "بحث سريع", badge: 0))
+                            ShellRow(item: ShellNavItem(id: ShellScript.searchID, label: ShellLang.t("بحث سريع", "Quick search"), badge: 0))
                         }
                     }
                 }
+                Section { ThemePickerRow(model: model) }
                 Section {
                     NavigationLink(value: ShellScript.accountID) {
-                        ShellRow(item: ShellNavItem(id: ShellScript.accountID, label: "الحساب والإعدادات", badge: 0), neutral: true)
+                        ShellRow(item: ShellNavItem(id: ShellScript.accountID, label: ShellLang.t("الحساب والإعدادات", "Account & settings"), badge: 0), neutral: true)
                     }
                 } footer: {
-                    Text("الحساب والإعدادات — كما في الموقع.")
+                    Text(ShellLang.english ? "Appearance, account and sign out — as in the website's account menu." : "الحساب والإعدادات — كما في الموقع.")
                 }
             }
-            .navigationTitle("المزيد")
+            .navigationTitle(ShellLang.t("المزيد", "More"))
             .navigationDestination(for: String.self) { id in
                 MajalContent(model: model, id: id, placement: .stack, stopsAtBottomBar: true)
                     .environment(\.majalEmbedded, true)
@@ -655,6 +685,25 @@ struct MoreView: View {
     }
 }
 
+/// «المظهر»: تلقائي (يتبع الجهاز) / نهاري / ليلي. The page applies and remembers it; the bars follow.
+struct ThemePickerRow: View {
+    @ObservedObject var model: ShellModel
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(ShellLang.t("المظهر", "Appearance"), systemImage: "circle.lefthalf.filled")
+                .font(.subheadline.weight(.semibold))
+            Picker(ShellLang.t("المظهر", "Appearance"), selection: Binding(get: { model.themeChoice }, set: { model.setTheme($0) })) {
+                Text(ShellLang.t("تلقائي", "Auto")).tag("auto")
+                Text(ShellLang.t("نهاري", "Light")).tag("light")
+                Text(ShellLang.t("ليلي", "Dark")).tag("dark")
+            }
+            .pickerStyle(.segmented)
+            .onChange(of: model.themeChoice) { _ in selectionHaptic() }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
 struct ShellRow: View {
     let item: ShellNavItem
     var neutral = false
@@ -669,7 +718,7 @@ struct ShellRow: View {
                     .padding(.horizontal, 7).padding(.vertical, 2)
                     .background(Capsule().fill(Color.accentColor))
                     .foregroundStyle(.white)
-                    .accessibilityLabel("\(item.badge) جديدة")
+                    .accessibilityLabel(ShellLang.t("\(item.badge) جديدة", "\(item.badge) new"))
             }
         }
     }
@@ -680,7 +729,7 @@ struct SidebarButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: { selectionHaptic(); action() }) {
-            Image(systemName: "sidebar.right")
+            Image(systemName: ShellLang.english ? "sidebar.left" : "sidebar.right")
                 .font(.system(size: 18, weight: .semibold))
                 .frame(width: 48, height: 48)
         }
@@ -688,8 +737,8 @@ struct SidebarButton: View {
         .foregroundStyle(Color("ShellAccent"))
         .modifier(GlassCircle())
         .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
-        .accessibilityLabel("القائمة")
-        .accessibilityHint("يُظهر الشريط الجانبي بكل الصفحات")
+        .accessibilityLabel(ShellLang.t("القائمة", "Menu"))
+        .accessibilityHint(ShellLang.t("يُظهر الشريط الجانبي بكل الصفحات", "Shows the sidebar with every page"))
     }
 }
 
@@ -725,8 +774,9 @@ struct SplitShell: View {
                         ForEach(g.items) { item in ShellRow(item: item).tag(Optional(item.id)) }
                     }
                 }
+                Section { ThemePickerRow(model: model) }
                 Section {
-                    ShellRow(item: ShellNavItem(id: ShellScript.accountID, label: "الحساب والإعدادات", badge: 0), neutral: true)
+                    ShellRow(item: ShellNavItem(id: ShellScript.accountID, label: ShellLang.t("الحساب والإعدادات", "Account & settings"), badge: 0), neutral: true)
                         .tag(Optional(ShellScript.accountID))
                 }
             }
@@ -735,7 +785,7 @@ struct SplitShell: View {
                 if model.canSearch {
                     ToolbarItem(placement: .primaryAction) {
                         Button { model.openSearch() } label: { Image(systemName: "magnifyingglass") }
-                            .accessibilityLabel("بحث سريع")
+                            .accessibilityLabel(ShellLang.t("بحث سريع", "Quick search"))
                     }
                 }
             }
@@ -884,13 +934,13 @@ enum ShellMenu {
         }
         var tools: [UIMenuElement] = []
         if model.canSearch {
-            tools.append(UIKeyCommand(title: "بحث سريع", image: UIImage(systemName: "magnifyingglass"),
+            tools.append(UIKeyCommand(title: ShellLang.t("بحث سريع", "Quick search"), image: UIImage(systemName: "magnifyingglass"),
                                       action: #selector(AppDelegate.shellOpen(_:)), input: "k",
                                       modifierFlags: .command, propertyList: ShellScript.searchID))
         }
-        tools.append(UICommand(title: "الحساب والإعدادات", image: UIImage(systemName: "person.crop.circle"),
+        tools.append(UICommand(title: ShellLang.t("الحساب والإعدادات", "Account & settings"), image: UIImage(systemName: "person.crop.circle"),
                                action: #selector(AppDelegate.shellOpen(_:)), propertyList: ShellScript.accountID))
-        let menu = UIMenu(title: "انتقال", identifier: identifier, children: [
+        let menu = UIMenu(title: ShellLang.t("انتقال", "Go"), identifier: identifier, children: [
             UIMenu(options: .displayInline, children: items),
             UIMenu(options: .displayInline, children: tools)
         ])

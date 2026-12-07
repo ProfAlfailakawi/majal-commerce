@@ -103,6 +103,8 @@ export function installThemeSync() {
   if (installed || typeof window === 'undefined') return;
   installed = true;
   applyThemePref(readThemePref());
+  // The Apple shell's native appearance picker (تلقائي / نهاري / ليلي) asks the page to apply and remember the choice.
+  (window as unknown as { __nativeThemeSet?: (pref: unknown) => void }).__nativeThemeSet = pref => { applyThemePref(isThemePref(pref) ? pref : DEFAULT_PREF, true); };
   watchSystemTheme(() => { if (readThemePref() === 'auto') applyThemePref('auto'); });
   // Another tab changed the choice.
   window.addEventListener('storage', e => { if (e.key === PREF_KEY || e.key === null) applyThemePref(readThemePref()); });

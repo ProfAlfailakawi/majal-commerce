@@ -155,7 +155,7 @@ final class KitAPI {
         if let kit = error as? KitError { return kit }
         if error is CancellationError { return .cancelled }
         let ns = error as NSError
-        guard ns.domain == NSURLErrorDomain else { return .server(0, error.localizedDescription) }
+        guard ns.domain == NSURLErrorDomain else { return .server(0, nil) }
         switch ns.code {
         case NSURLErrorCancelled: return .cancelled
         case NSURLErrorTimedOut: return .timeout

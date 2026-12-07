@@ -64,7 +64,7 @@ final class MajalApprovalsModel: ObservableObject {
             return true
         } catch let e as KitError {
             KitHaptics.error(); flash(e.message, ok: false)
-        } catch { KitHaptics.error(); flash(error.localizedDescription, ok: false) }
+        } catch { KitHaptics.error(); flash(KitError.server(0, nil).message, ok: false) }
         return false
     }
 
