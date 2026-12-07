@@ -207,6 +207,8 @@ final class MajalNative: ObservableObject {
     /// Called by the shell every time the page publishes.
     func receive(data: MPageData?) {
         guard let data else { return }
+        // A different role on the same account (a host stepping down, an administrator removed) never keeps the last role's reading on the widget.
+        if let old = role, let new = data.role, old != new { MajalCompanion.shared.forget() }
         if role != data.role { role = data.role }
         if demo != data.demo { demo = data.demo }
         adopt(account: data.authenticated ? data.account : nil)
