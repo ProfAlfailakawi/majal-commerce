@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import WebKit
+import TipKit
 import CoreSpotlight
 import UniformTypeIdentifiers
 
@@ -616,6 +617,7 @@ struct TabsShell: View {
                 morePath = [r.id]
             }
         }
+        .modifier(AppQuickAccessTipModifier())
     }
 
     private func choose(_ new: String) {
@@ -958,3 +960,21 @@ enum ShellDebug {
     }
 }
 #endif
+
+@available(iOS 17.0, *)
+private struct AppQuickAccessTip: Tip {
+    var title: Text { Text("أقسام إضافية") }
+    var message: Text? { Text("استكشف المنتجات والطلبات ومساحة المورد من أقسام التطبيق.") }
+    var image: Image? { Image(systemName: "ellipsis.circle") }
+}
+
+private struct AppQuickAccessTipModifier: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *) {
+            content.popoverTip(AppQuickAccessTip(), arrowEdge: .bottom)
+        } else {
+            content
+        }
+    }
+}

@@ -1,4 +1,5 @@
 import UIKit
+import TipKit
 import Capacitor
 
 @UIApplicationMain
@@ -7,6 +8,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        if #available(iOS 17.0, *) { try? Tips.configure() }
         // Override point for customization after application launch.
         return true
     }
