@@ -146,16 +146,21 @@ enum MajalScreen: String, CaseIterable {
     case market = "CONSUMER"
     case warRoom = "HOST:WAR_ROOM"
     case approvals = "ADMIN:APPROVALS"
+    /// The creator's and the supplier's homes (read only; every edit opens the page).
+    case creatorHome = "CREATOR"
+    case supplierHome = "SUPPLIER"
 
     var root: String { rawValue }
 
     /// Only the people the page itself shows this destination to; everyone else (and a visitor) keeps the page.
-    func isAvailable(role: String?, signedIn: Bool, demo: Bool) -> Bool {
+    func isAvailable(role: String?, accountType: String? = nil, signedIn: Bool, demo: Bool) -> Bool {
         guard signedIn, !demo else { return false }
         switch self {
         case .market: return true
         case .warRoom: return MRole.isHost(role)
         case .approvals: return MRole.isAdmin(role)
+        case .creatorHome: return MRoleHome.isCreator(role: role)
+        case .supplierHome: return MRoleHome.isSupplier(accountType: accountType) && !MRole.isHost(role) && !MRole.isAdmin(role)
         }
     }
 }
@@ -168,6 +173,7 @@ final class MajalNative: ObservableObject {
     /// Who the page says is signed in (nil: a visitor, or the page has not said yet).
     @Published private(set) var account: String?
     @Published private(set) var role: String?
+    @Published private(set) var accountType: String?
     @Published private(set) var demo = false
     /// The page has published its data at least once (so «visitor» is a fact, not a wait).
     @Published private(set) var settled = false
@@ -179,7 +185,7 @@ final class MajalNative: ObservableObject {
 
     /// The destination shows a native navigation bar of its own (which carries the sidebar toggle in a split view).
     func hasNativeBar(for id: String?) -> Bool {
-        guard let id, let screen = MajalScreen(rawValue: id), screen.isAvailable(role: role, signedIn: isSignedIn, demo: demo) else { return false }
+        guard let id, let screen = MajalScreen(rawValue: id), screen.isAvailable(role: role, accountType: accountType, signedIn: isSignedIn, demo: demo) else { return false }
         return !webForced.contains(id)
     }
 
@@ -210,6 +216,7 @@ final class MajalNative: ObservableObject {
         // A different role on the same account (a host stepping down, an administrator removed) never keeps the last role's reading on the widget.
         if let old = role, let new = data.role, old != new { MajalCompanion.shared.forget() }
         if role != data.role { role = data.role }
+        if accountType != data.accountType { accountType = data.accountType }
         if demo != data.demo { demo = data.demo }
         adopt(account: data.authenticated ? data.account : nil)
         if !settled { settled = true }

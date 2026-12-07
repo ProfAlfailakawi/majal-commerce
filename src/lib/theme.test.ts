@@ -32,3 +32,30 @@ test('native shell receives auto / light / dark only', () => {
   assert.equal(isTheme('neon'), false);
   assert.equal(isThemePref('auto'), true);
 });
+
+test('the native appearance picker hook applies and remembers the choice', async () => {
+  const store = new Map<string, string>();
+  const attrs = new Map<string, string>();
+  const g = globalThis as unknown as Record<string, unknown>;
+  const win = {
+    localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) },
+    matchMedia: () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }),
+    addEventListener: () => undefined, dispatchEvent: () => true, __nativeThemeSet: undefined as undefined | ((p: unknown) => void),
+  };
+  g.window = win;
+  g.CustomEvent = class { constructor(public type: string, public init?: unknown) {} };
+  g.document = { documentElement: { setAttribute: (k: string, v: string) => attrs.set(k, v), removeAttribute: (k: string) => attrs.delete(k) }, querySelectorAll: () => [], querySelector: () => null };
+  try {
+    const { installThemeSync } = await import('./theme');
+    installThemeSync();
+    assert.equal(typeof win.__nativeThemeSet, 'function');
+    win.__nativeThemeSet!('light');
+    assert.equal(store.get('majal-theme-pref'), 'light');
+    assert.equal(attrs.get('data-theme'), 'light');
+    win.__nativeThemeSet!('dark');
+    assert.equal(store.get('majal-theme-pref'), 'dark');
+    assert.equal(attrs.has('data-theme'), false, 'dark is the base set: no attribute');
+    win.__nativeThemeSet!('nonsense');
+    assert.equal(store.get('majal-theme-pref'), 'auto', 'anything else falls back to automatic');
+  } finally { delete g.window; delete g.document; delete g.CustomEvent; }
+});

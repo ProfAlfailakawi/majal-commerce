@@ -43,6 +43,8 @@
 		8A0B06A985B7136E44DEDD61 /* MajalCompanion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AD1F84CA3C53CFF847838D6 /* MajalCompanion.swift */; };
 		3178F0F539F372B5DFA8DF36 /* MajalBriefingBuild.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E57F1F31009A5478AE8A437 /* MajalBriefingBuild.swift */; };
 		EC0B35BCDBFCA46C2829059A /* MajalWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7F911148DDEDC70D0B6CBB19 /* MajalWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D5C399D0353BEA264A29D794 /* MajalRolesScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 406774E985345356A5568FCC /* MajalRolesScreens.swift */; };
+		2A3719BBB56EB0EA14503C2D /* MajalRoleModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88404F1B60589050078DF5A2 /* MajalRoleModels.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -109,6 +111,8 @@
 		4AD1F84CA3C53CFF847838D6 /* MajalCompanion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalCompanion.swift; sourceTree = "<group>"; };
 		0E57F1F31009A5478AE8A437 /* MajalBriefingBuild.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalBriefingBuild.swift; sourceTree = "<group>"; };
 		7F911148DDEDC70D0B6CBB19 /* MajalWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MajalWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		406774E985345356A5568FCC /* MajalRolesScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalRolesScreens.swift; sourceTree = "<group>"; };
+		88404F1B60589050078DF5A2 /* MajalRoleModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalRoleModels.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -199,6 +203,7 @@
 				8E4E74659ACD65198BAB15D0 /* MajalMarketScreen.swift */,
 				9A59681131AC83D7029CBFDF /* MajalWarRoomScreen.swift */,
 				8E32F4787C5023FADB585418 /* MajalApprovalsScreen.swift */,
+				406774E985345356A5568FCC /* MajalRolesScreens.swift */,
 			);
 			path = Screens;
 			sourceTree = "<group>";
@@ -208,6 +213,7 @@
 			children = (
 				0E57F1F31009A5478AE8A437 /* MajalBriefingBuild.swift */,
 				0589C0D01913D201B82DA791 /* MajalModels.swift */,
+				88404F1B60589050078DF5A2 /* MajalRoleModels.swift */,
 			);
 			path = Logic;
 			sourceTree = "<group>";
@@ -366,6 +372,8 @@
 				6CB39CDCB19D30844C36201B /* MajalMarketScreen.swift in Sources */,
 				5C35DF547F6C1BD8934AA988 /* MajalWarRoomScreen.swift in Sources */,
 				483A4A099ED2A7F1C289AF8D /* MajalApprovalsScreen.swift in Sources */,
+				D5C399D0353BEA264A29D794 /* MajalRolesScreens.swift in Sources */,
+				2A3719BBB56EB0EA14503C2D /* MajalRoleModels.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -55,7 +55,7 @@ final class KitResource<T: Codable>: ObservableObject {
         } catch is CancellationError {
             return
         } catch {
-            if state.value == nil { state = .failed(.server(0, error.localizedDescription)) }
+            if state.value == nil { state = .failed(.server(0, nil)) }
         }
     }
 }

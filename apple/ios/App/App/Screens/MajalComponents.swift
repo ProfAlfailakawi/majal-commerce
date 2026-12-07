@@ -108,7 +108,7 @@ struct MajalContent: View {
     @ObservedObject private var data = MajalNative.shared
 
     var body: some View {
-        if let screen = MajalScreen(rawValue: id), screen.isAvailable(role: data.role, signedIn: data.isSignedIn, demo: data.demo) {
+        if let screen = MajalScreen(rawValue: id), screen.isAvailable(role: data.role, accountType: data.accountType, signedIn: data.isSignedIn, demo: data.demo) {
             MajalHost(model: model, screen: screen, placement: placement, stopsAtBottomBar: stopsAtBottomBar, ignoredEdges: ignoredEdges) {
                 MajalScreens.view(screen)
             }
@@ -129,6 +129,8 @@ enum MajalScreens {
         case .market: MajalMarketScreen()
         case .warRoom: MajalWarRoomScreen()
         case .approvals: MajalApprovalsScreen()
+        case .creatorHome: MajalCreatorHomeScreen()
+        case .supplierHome: MajalSupplierHomeScreen()
         }
     }
 }
@@ -509,7 +511,11 @@ final class MajalNotificationsModel: ObservableObject {
         if let page = resource.value { native.unread = page.unreadCount }
     }
 
+    private var reading: Set<String> = []
     func markRead(_ id: String) async {
+        guard !reading.contains(id) else { return }
+        reading.insert(id)
+        defer { reading.remove(id) }
         guard var page = resource.value, let i = page.items.firstIndex(where: { $0.id == id }), page.items[i].unread else { return }
         page.items[i].unread = false
         page.unreadCount = max(0, page.unreadCount - 1)
@@ -527,7 +533,7 @@ final class MajalNotificationsModel: ObservableObject {
             KitHaptics.success()
             await load(force: true)
         } catch let e as KitError { error = e.message }
-        catch { self.error = error.localizedDescription }
+        catch { self.error = KitError.server(0, nil).message }
     }
 }
 
