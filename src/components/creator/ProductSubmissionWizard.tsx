@@ -6,6 +6,7 @@ import { PRODUCT_CATEGORIES } from '../../data/catalog';
 import { MajalLoader } from '../brand/MajalLoader';
 import { CreatorProduct } from '../../types/majal';
 import { DnaStepper } from '../dna/DnaKit';
+import { hapticError, hapticSuccess } from '../../lib/nativeHaptics';
 
 const WIZARD_STEPS = ['المنتج والقصة', 'المكوّنات والأسعار', 'حماية الوصفة'];
 
@@ -120,9 +121,11 @@ export const ProductSubmissionWizard: React.FC<ProductSubmissionWizardProps> = (
 
     setIsSubmitting(false);
     if (!product) {
+      hapticError();
       setFormError('تعذر حفظ المنتج. راجع البيانات والصلاحية ثم حاول مرة أخرى.');
       return;
     }
+    hapticSuccess();
     setFormError('');
     setStep(1);
     onClose();

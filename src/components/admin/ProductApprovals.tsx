@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, ClipboardCheck, X } from 'lucide-react';
 import { store } from '../../lib/store';
+import { hapticError, hapticSuccess } from '../../lib/nativeHaptics';
 
 /**
  * اعتماد المنتجات: كل منتج جديد من مبدع يبدأ «قيد المراجعة» ولا يراه أي منشأة قبل قرار أدمن.
@@ -26,9 +27,11 @@ export const ProductApprovals: React.FC = () => {
     const ok = await store.decideProduct(productId, decision, decision === 'REJECT' ? cleaned : '');
     setBusy('');
     if (ok) {
+      hapticSuccess();
       setNotice({ tone: 'ok', text: decision === 'APPROVE' ? 'اعتُمد المنتج وصار ظاهرًا للمنشآت، وأُبلغ المبدع.' : 'رُفض المنتج وأُبلغ المبدع بالسبب.' });
       setRejecting(null); setReason('');
     } else {
+      hapticError();
       setNotice({ tone: 'error', text: store.lastGuardMessage || 'تعذّر تنفيذ القرار. حدّث الصفحة وحاول مجددًا.' });
     }
     window.setTimeout(() => setNotice(null), 5000);

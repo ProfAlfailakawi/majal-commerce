@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, Clock3, Pencil, X } from 'lucide-react';
 import { store } from '../../lib/store';
 import { CreatorProduct } from '../../types/majal';
 import { useDialogBehavior } from '../../hooks/useDialogBehavior';
+import { hapticError, hapticSuccess } from '../../lib/nativeHaptics';
 
 const BADGE = {
   PENDING: { label: 'قيد المراجعة', cls: 'bg-amber-500/10 text-amber-300 border-amber-400/25', icon: <Clock3 className="w-3.5 h-3.5" aria-hidden="true" /> },
@@ -39,7 +40,7 @@ export const ProductReviewStatus: React.FC<{ product: CreatorProduct }> = ({ pro
     setBusy(true); setError('');
     const ok = await store.resubmitProduct(product.id, { publicName: form.publicName.trim(), category: form.category.trim() || product.category, shortDescription: form.shortDescription.trim(), story: form.story.trim() || undefined, estimatedUnitCostKwd: cost, targetSellingPriceKwd: price });
     setBusy(false);
-    if (ok) setEditing(false); else setError(store.lastGuardMessage || 'تعذّر إرسال التعديل. حاول مجددًا.');
+    if (ok) { hapticSuccess(); setEditing(false); } else { hapticError(); setError(store.lastGuardMessage || 'تعذّر إرسال التعديل. حاول مجددًا.'); }
   };
 
   return (
