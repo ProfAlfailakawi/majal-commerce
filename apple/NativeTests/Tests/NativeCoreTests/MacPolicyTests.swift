@@ -6,38 +6,61 @@ final class MacPolicyTests: XCTestCase {
     private let policy = MacNavigationPolicy(firstPartyHosts: ["majal.web.app"])
     private func u(_ s: String) -> URL { URL(string: s)! }
 
+    private func d(_ url: String, main: Bool = true, _ method: String = "GET", checkout: Bool = false, app: Bool = true) -> MacNavigationVerdict {
+        policy.decide(url: u(url), isMainFrame: main, method: method, inCheckout: checkout, fromFirstParty: app)
+    }
+
     func testTheSiteStaysAndOtherSitesOpenInTheBrowser() {
-        XCTAssertEqual(policy.decide(url: u("https://majal.web.app/host"), isMainFrame: true, method: "GET", inCheckout: false), .allow)
-        XCTAssertEqual(policy.decide(url: u("https://example.com/"), isMainFrame: true, method: "GET", inCheckout: false), .external)
-        XCTAssertEqual(policy.decide(url: u("mailto:a@b.c"), isMainFrame: true, method: "GET", inCheckout: false), .external)
-        XCTAssertEqual(policy.decide(url: u("http://majal.web.app/"), isMainFrame: true, method: "GET", inCheckout: false), .cancel)
-        XCTAssertEqual(policy.decide(url: u("javascript:alert(1)"), isMainFrame: true, method: "GET", inCheckout: false), .cancel)
+        XCTAssertEqual(d("https://majal.web.app/host"), .allow)
+        XCTAssertEqual(d("https://example.com/"), .external)
+        XCTAssertEqual(d("mailto:a@b.c"), .external)
+        XCTAssertEqual(d("http://majal.web.app/"), .cancel)
+        XCTAssertEqual(d("javascript:alert(1)"), .cancel)
+        XCTAssertTrue(policy.isFirstPartyOrigin(scheme: "https", host: "MAJAL.web.app"))
+        XCTAssertFalse(policy.isFirstPartyOrigin(scheme: "http", host: "majal.web.app"))
     }
 
     func testSubFramesAreNeverJudgedByTheAllowlist() {
-        XCTAssertEqual(policy.decide(url: u("https://acs.somebank.example/3ds"), isMainFrame: false, method: "POST", inCheckout: false), .allow)
-        XCTAssertEqual(policy.decide(url: u("about:blank"), isMainFrame: false, method: "GET", inCheckout: false), .allow)
+        XCTAssertEqual(d("https://acs.somebank.example/3ds", main: false, "POST", app: false), .allow)
+        XCTAssertEqual(d("about:blank", main: false), .allow)
     }
 
-    func testACheckoutKeepsEveryStepInTheAppUntilTheSiteIsBack() {
-        XCTAssertEqual(policy.decide(url: u("https://portal.myfatoorah.com/pay"), isMainFrame: true, method: "GET", inCheckout: false), .allowStartingCheckout)
-        // Gateway → bank → 3-D Secure, GET or POST, any host: in the app.
-        XCTAssertEqual(policy.decide(url: u("https://acs.somebank.example/challenge"), isMainFrame: true, method: "POST", inCheckout: true), .allow)
-        XCTAssertEqual(policy.decide(url: u("https://other.example/"), isMainFrame: true, method: "GET", inCheckout: true), .allow)
-        XCTAssertEqual(policy.decide(url: u("tel:123"), isMainFrame: true, method: "GET", inCheckout: true), .cancel)
-        // A POST of the window to another site is a flow in progress, never handed to the browser.
-        XCTAssertEqual(policy.decide(url: u("https://unknown.example/return"), isMainFrame: true, method: "POST", inCheckout: false), .allowStartingCheckout)
+    func testACheckoutStartsOnlyFromTheAppsOwnPageToAKnownGateway() {
+        XCTAssertEqual(d("https://portal.myfatoorah.com/pay"), .allowStartingCheckout)
+        XCTAssertEqual(d("https://checkout.lemonsqueezy.com/x", "POST"), .allowStartingCheckout)
+        // Another site sending the window to a gateway does not start one.
+        XCTAssertEqual(d("https://portal.myfatoorah.com/pay", app: false), .external)
+        XCTAssertEqual(d("https://myfatoorah.com.evil.example/pay"), .external)
+        // A POST to an unknown host is a flow the browser cannot continue: dropped, never kept in the app.
+        XCTAssertEqual(d("https://unknown.example/return", "POST"), .cancel)
+        XCTAssertEqual(d("https://unknown.example/return", "POST", app: false), .cancel)
+    }
+
+    func testDuringACheckoutEveryStepStaysInTheAppUntilTheSiteIsBack() {
+        XCTAssertEqual(d("https://acs.somebank.example/challenge", "POST", checkout: true, app: false), .allow)
+        XCTAssertEqual(d("https://other.example/", checkout: true, app: false), .allow)
+        XCTAssertEqual(d("tel:123", checkout: true), .cancel)
         XCTAssertTrue(policy.checkoutContinues(afterCommitting: u("https://acs.somebank.example/"), wasInCheckout: true))
         XCTAssertFalse(policy.checkoutContinues(afterCommitting: u("https://majal.web.app/orders?ref=1"), wasInCheckout: true))
         XCTAssertFalse(policy.checkoutContinues(afterCommitting: u("https://acs.somebank.example/"), wasInCheckout: false))
     }
 
-    func testPopups() {
-        XCTAssertEqual(policy.popup(url: u("https://majal.web.app/receipt"), method: "GET", inCheckout: false), .child)
-        XCTAssertEqual(policy.popup(url: u("https://checkout.lemonsqueezy.com/x"), method: "GET", inCheckout: false), .childCheckout)
-        XCTAssertEqual(policy.popup(url: u("https://example.com/"), method: "GET", inCheckout: false), .external)
-        XCTAssertEqual(policy.popup(url: u("https://example.com/"), method: "GET", inCheckout: true), .childCheckout)
-        XCTAssertEqual(policy.popup(url: nil, method: nil, inCheckout: false), .child)
+    func testACheckoutEndsOnItsOwnAfterTheLimit() {
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        XCTAssertTrue(MacNavigationPolicy.checkoutAlive(startedAt: start, now: start.addingTimeInterval(60)))
+        XCTAssertFalse(MacNavigationPolicy.checkoutAlive(startedAt: start, now: start.addingTimeInterval(MacNavigationPolicy.checkoutLimit + 1)))
+        XCTAssertFalse(MacNavigationPolicy.checkoutAlive(startedAt: nil))
+        XCTAssertFalse(MacNavigationPolicy.checkoutAlive(startedAt: start, now: start.addingTimeInterval(-5)))
+    }
+
+    func testPopupsOnlyFromTheAppsOwnPage() {
+        XCTAssertEqual(policy.popup(url: u("https://majal.web.app/receipt"), method: "GET", fromFirstParty: true), .child)
+        XCTAssertEqual(policy.popup(url: u("https://checkout.lemonsqueezy.com/x"), method: "GET", fromFirstParty: true), .childCheckout)
+        XCTAssertEqual(policy.popup(url: u("https://example.com/"), method: "GET", fromFirstParty: true), .external)
+        XCTAssertEqual(policy.popup(url: u("https://majal.web.app/receipt"), method: "GET", fromFirstParty: false), .external)
+        XCTAssertEqual(policy.popup(url: u("https://checkout.lemonsqueezy.com/x"), method: "POST", fromFirstParty: false), .cancel)
+        XCTAssertEqual(policy.popup(url: nil, method: nil, fromFirstParty: true), .child)
+        XCTAssertEqual(policy.popup(url: u("about:blank"), method: nil, fromFirstParty: false), .cancel)
     }
 
     func testDownloadNamesAndSidebar() {

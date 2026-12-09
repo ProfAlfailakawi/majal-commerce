@@ -667,6 +667,8 @@ struct MacPopupSheet: View {
                         .environment(\.layoutDirection, .leftToRight)
                 }
                 Spacer()
+                Button { child.printPage() } label: { Label("طباعة", systemImage: "printer") }
+                    .controlSize(.small)
                 if !child.inCheckout {
                     Button { child.openInBrowser() } label: { Label("فتح في المتصفح", systemImage: "safari") }
                         .controlSize(.small)

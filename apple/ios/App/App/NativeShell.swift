@@ -617,14 +617,6 @@ struct TabsShell: View {
                 morePath = [r.id]
             }
         }
-        // Above the bar, never on it: an inline tip, not a popover, so it cannot hold back a sheet.
-        .overlay(alignment: .bottom) {
-            if !model.moreItems.isEmpty, selection != ShellScript.moreID {
-                AppQuickAccessTipBanner()
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, AppQuickAccessTipBanner.barClearance)
-            }
-        }
     }
 
     private func choose(_ new: String) {
@@ -634,12 +626,7 @@ struct TabsShell: View {
         }
         selection = new
         selectionHaptic()
-        if new == ShellScript.moreID {
-            morePath = []
-            AppQuickAccessTipBanner.hintFollowed()   // the person found «المزيد»: the tip is done
-        } else {
-            model.openDestination(new)
-        }
+        if new == ShellScript.moreID { morePath = [] } else { model.openDestination(new) }
     }
 
     /// The page moved on its own (a card, a link): the tab follows, without navigating again.
@@ -654,10 +641,20 @@ struct TabsShell: View {
 struct MoreView: View {
     @ObservedObject var model: ShellModel
     @Binding var path: [String]
+    /// The quick-access tip shows on this visit (the very first visit of «المزيد» only).
+    @State private var showsTip: Bool?
 
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                // The tip is the first row of this list, inline: it never covers the page or the bar.
+                if showsTip == true {
+                    Section {
+                        AppQuickAccessTipRow { showsTip = false }
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    }
+                }
                 ForEach(model.grouped(model.moreItems), id: \.title) { g in
                     Section(g.title) {
                         ForEach(g.items) { item in
@@ -682,6 +679,9 @@ struct MoreView: View {
                 }
             }
             .navigationTitle(ShellLang.t("المزيد", "More"))
+            .onAppear { if showsTip == nil { showsTip = AppQuickAccessTipRow.claim() } }
+            .onDisappear { if showsTip == true { AppQuickAccessTipRow.finish(); showsTip = false } }
+            .onChange(of: path) { p in if !p.isEmpty, showsTip == true { AppQuickAccessTipRow.finish(); showsTip = false } }
             .navigationDestination(for: String.self) { id in
                 MajalContent(model: model, id: id, placement: .stack, stopsAtBottomBar: true)
                     .environment(\.majalEmbedded, true)
@@ -982,22 +982,34 @@ struct AppQuickAccessTip: Tip {
     var options: [any TipOption] { [Tips.MaxDisplayCount(1)] }
 }
 
-/// The quick-access tip, shown inline just above the tab bar (it never covers the bar, and as an
-/// inline view rather than a popover it never stands in the way of a `.sheet`).
-struct AppQuickAccessTipBanner: View {
-    /// The system tab bar's height above the bottom safe area, plus a small gap.
-    static let barClearance: CGFloat = 57
+/// The quick-access tip as the first inline row of «المزيد». Once only: the first visit of the list
+/// marks it done (so it never shows again), and closing it, tapping it, opening a row or leaving the
+/// list invalidates it. Inline, not a popover: it never covers the page or the tab bar and never
+/// stands in the way of a `.sheet`.
+struct AppQuickAccessTipRow: View {
+    static let doneKey = "tip.quickAccess.done"
+    let dismiss: () -> Void
+
+    /// The first appearance of «المزيد» ever: this visit shows the tip, and it is recorded as done now.
+    @MainActor
+    static func claim() -> Bool {
+        guard #available(iOS 17.0, *) else { return false }
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: doneKey) else { return false }
+        defaults.set(true, forKey: doneKey)
+        return true
+    }
 
     @MainActor
-    static func hintFollowed() {
+    static func finish() {
         if #available(iOS 17.0, *) { AppQuickAccessTip().invalidate(reason: .actionPerformed) }
     }
 
     var body: some View {
         if #available(iOS 17.0, *) {
-            TipView(AppQuickAccessTip(), arrowEdge: .bottom)
-                .tipBackground(.regularMaterial)
-                .environment(\.layoutDirection, .rightToLeft)
+            TipView(AppQuickAccessTip())
+                .contentShape(Rectangle())
+                .onTapGesture { Self.finish(); dismiss() }
         }
     }
 }

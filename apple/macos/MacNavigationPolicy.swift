@@ -7,11 +7,17 @@ import Foundation
 // · Only MAIN-FRAME navigations are judged. Sub-frames (a bank's 3-D Secure frame, an embedded
 //   widget) load whatever their page asks for.
 // · The app's own site stays in the window. Any other https page opens in the default browser.
-// · Payment is the exception, and it is all-or-nothing: once the page sends the window to a
-//   payment gateway, EVERY main-frame navigation stays in the app (gateway → bank → 3-D Secure →
-//   gateway → back to the site), whatever the host and whatever the method. A step of a checkout
-//   is never handed to the browser half way: a POST would arrive there without its body.
-//   The session ends when the window is back on the app's own site.
+// · A checkout is the one exception, and it is narrow:
+//   – it STARTS only when the app's own page (a first-party main frame) sends the window to one of
+//     the payment gateways the server answers with (server/payments.ts). Nothing else starts one:
+//     not a link on another site, not a form posting to an unknown host;
+//   – while it runs, EVERY main-frame step stays in the app (gateway → bank → 3-D Secure → gateway →
+//     back to the site), whatever the host and the method: a step of a checkout is never handed to
+//     the browser half way, because a POST would arrive there without its body;
+//   – it ENDS when the window is back on the site, when the person leaves it («العودة إلى مجال»),
+//     or after `checkoutLimit` at the latest.
+// · A non-GET main-frame navigation outside a checkout is never sent to the browser either: it is
+//   dropped.
 
 enum MacNavigationVerdict: Equatable {
     /// Load it in the web view.
@@ -30,6 +36,8 @@ struct MacNavigationPolicy: Equatable {
     /// Where a checkout begins: the gateways the server can answer with (server/payments.ts).
     /// A sub-domain of one of these counts.
     var checkoutHosts: Set<String> = ["myfatoorah.com", "lemonsqueezy.com"]
+    /// The longest a checkout session may last; past it the window is no longer held in the app.
+    static let checkoutLimit: TimeInterval = 30 * 60
 
     init(firstPartyHosts: Set<String>, checkoutHosts: Set<String>? = nil) {
         self.firstPartyHosts = Set(firstPartyHosts.map { $0.lowercased() })
@@ -41,22 +49,36 @@ struct MacNavigationPolicy: Equatable {
         return firstPartyHosts.contains(host)
     }
 
+    /// A frame's origin (`WKSecurityOrigin`) is the app's own site.
+    func isFirstPartyOrigin(scheme: String?, host: String?) -> Bool {
+        scheme?.lowercased() == "https" && firstPartyHosts.contains((host ?? "").lowercased())
+    }
+
     func isCheckoutStart(_ url: URL?) -> Bool {
         guard let url, url.scheme?.lowercased() == "https", let host = url.host?.lowercased() else { return false }
         return checkoutHosts.contains { host == $0 || host.hasSuffix("." + $0) }
+    }
+
+    /// A checkout session that started at `startedAt` is still running at `now`.
+    static func checkoutAlive(startedAt: Date?, now: Date = Date()) -> Bool {
+        guard let startedAt else { return false }
+        let age = now.timeIntervalSince(startedAt)
+        return age >= 0 && age < checkoutLimit
     }
 
     /// - Parameters:
     ///   - isMainFrame: the navigation replaces the window's page (nil target frames are popups and
     ///     are judged by `popup`).
     ///   - method: the HTTP method of the request.
-    ///   - inCheckout: a checkout session is running in this web view.
-    func decide(url: URL?, isMainFrame: Bool, method: String?, inCheckout: Bool) -> MacNavigationVerdict {
+    ///   - inCheckout: a (live) checkout session is running in this web view.
+    ///   - fromFirstParty: the request comes from the main frame of the app's own page.
+    func decide(url: URL?, isMainFrame: Bool, method: String?, inCheckout: Bool, fromFirstParty: Bool) -> MacNavigationVerdict {
         guard let url, let scheme = url.scheme?.lowercased() else { return .cancel }
         if !isMainFrame {
             // Frames are not the window: never judged by the allowlist, never sent to the browser.
             return ["https", "about", "blob", "data"].contains(scheme) ? .allow : .cancel
         }
+        let isGet = ["GET", "HEAD"].contains((method ?? "GET").uppercased())
         switch scheme {
         case "about", "blob": return .allow
         case "mailto", "tel": return inCheckout ? .cancel : .external
@@ -65,12 +87,9 @@ struct MacNavigationPolicy: Equatable {
         }
         if isFirstParty(url) { return .allow }
         if inCheckout { return .allow }
-        if isCheckoutStart(url) { return .allowStartingCheckout }
-        // A form or a script posting the window to another site is a flow in progress: the browser
-        // cannot continue it, so it stays here, treated as a checkout.
-        let m = (method ?? "GET").uppercased()
-        if m != "GET" && m != "HEAD" { return .allowStartingCheckout }
-        return .external
+        if fromFirstParty && isCheckoutStart(url) { return .allowStartingCheckout }
+        // Never hand a POST (a flow in progress) to the browser; outside a checkout it is not kept either.
+        return isGet ? .external : .cancel
     }
 
     enum PopupVerdict: Equatable {
@@ -82,21 +101,22 @@ struct MacNavigationPolicy: Equatable {
         case cancel
     }
 
-    /// `window.open` / `target=_blank`.
-    func popup(url: URL?, method: String?, inCheckout: Bool) -> PopupVerdict {
-        guard let url, let scheme = url.scheme?.lowercased() else { return inCheckout ? .childCheckout : .child }
+    /// `window.open` / `target=_blank`. Only the main frame of the app's own page may open a window
+    /// inside the app; anything else is a link for the browser (GET) or dropped.
+    func popup(url: URL?, method: String?, fromFirstParty: Bool) -> PopupVerdict {
+        let isGet = ["GET", "HEAD"].contains((method ?? "GET").uppercased())
+        guard let url, let scheme = url.scheme?.lowercased() else { return fromFirstParty ? .child : .cancel }
         switch scheme {
-        case "about", "blob": return inCheckout ? .childCheckout : .child
+        case "about", "blob": return fromFirstParty ? .child : .cancel
         case "mailto", "tel": return .external
         case "https": break
         default: return .cancel
         }
-        if inCheckout { return .childCheckout }
-        if isCheckoutStart(url) { return .childCheckout }
-        if isFirstParty(url) { return .child }
-        let m = (method ?? "GET").uppercased()
-        if m != "GET" && m != "HEAD" { return .childCheckout }
-        return .external
+        if fromFirstParty {
+            if isCheckoutStart(url) { return .childCheckout }
+            if isFirstParty(url) { return .child }
+        }
+        return isGet ? .external : .cancel
     }
 
     /// After a main-frame page has committed: is the checkout session still on?

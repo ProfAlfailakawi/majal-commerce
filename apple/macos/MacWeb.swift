@@ -31,7 +31,11 @@ final class MacWebController: NSObject, ObservableObject {
     @Published private(set) var host = ""
     @Published private(set) var title = ""
     /// A payment is under way in this web view: every main-frame navigation stays here until the site is back.
-    @Published private(set) var inCheckout = false
+    @Published private(set) var inCheckout = false {
+        didSet { if inCheckout != oldValue { checkoutStartedAt = inCheckout ? Date() : nil; if inCheckout { armCheckoutLimit() } } }
+    }
+    /// When the running checkout began (it ends on its own after `MacNavigationPolicy.checkoutLimit`).
+    private(set) var checkoutStartedAt: Date?
     /// A pop-up asked for by the page, shown as a sheet.
     @Published var popup: MacWebController?
     /// A finished (or failed) download, shown as a quiet note.
@@ -62,6 +66,8 @@ final class MacWebController: NSObject, ObservableObject {
         web = WKWebView(frame: .zero, configuration: configuration)
         super.init()
         inCheckout = startsInCheckout
+        // (Observers do not run inside init.)
+        if startsInCheckout { checkoutStartedAt = Date(); armCheckoutLimit() }
         web.navigationDelegate = self
         web.uiDelegate = self
         web.allowsBackForwardNavigationGestures = true
@@ -179,6 +185,36 @@ final class MacWebController: NSObject, ObservableObject {
         web.evaluateJavaScript("window.dispatchEvent(new Event('afterprint'))", completionHandler: nil)
     }
 
+    // MARK: Checkout limit
+
+    private func armCheckoutLimit() {
+        let started = checkoutStartedAt
+        DispatchQueue.main.asyncAfter(deadline: .now() + MacNavigationPolicy.checkoutLimit + 1) { [weak self] in
+            guard let self, self.inCheckout, self.checkoutStartedAt == started else { return }
+            self.expireCheckout()
+        }
+    }
+
+    /// A checkout still marked as running, but past its limit: the window is no longer held in the app.
+    private func checkoutIsLive() -> Bool {
+        guard inCheckout else { return false }
+        if MacNavigationPolicy.checkoutAlive(startedAt: checkoutStartedAt) { return true }
+        expireCheckout()
+        return false
+    }
+
+    private func expireCheckout() {
+        inCheckout = false
+        (parent ?? self).note = MacNote(text: "انتهت مهلة صفحة الدفع. تحقّق من حالة طلبك في مجال قبل إعادة المحاولة.", tone: .problem)
+    }
+
+    /// The request comes from the main frame of the app's own page, in this web view.
+    private func fromFirstParty(_ action: WKNavigationAction) -> Bool {
+        let source: WKFrameInfo? = action.sourceFrame
+        guard let source, source.isMainFrame, source.webView === web else { return false }
+        return policy.isFirstPartyOrigin(scheme: source.securityOrigin.protocol, host: source.securityOrigin.host)
+    }
+
     // MARK: Pop-ups
 
     func close() {
@@ -273,7 +309,7 @@ extension MacWebController: WKNavigationDelegate {
         let method = action.request.httpMethod
         guard let frame = action.targetFrame else {
             // A new window. Allowed ones reach `createWebViewWith` next.
-            switch policy.popup(url: url, method: method, inCheckout: inCheckout) {
+            switch policy.popup(url: url, method: method, fromFirstParty: fromFirstParty(action)) {
             case .child, .childCheckout: decisionHandler(.allow)
             case .external:
                 if let url { NSWorkspace.shared.open(url) }
@@ -282,7 +318,8 @@ extension MacWebController: WKNavigationDelegate {
             }
             return
         }
-        switch policy.decide(url: url, isMainFrame: frame.isMainFrame, method: method, inCheckout: inCheckout) {
+        let live = frame.isMainFrame ? checkoutIsLive() : inCheckout
+        switch policy.decide(url: url, isMainFrame: frame.isMainFrame, method: method, inCheckout: live, fromFirstParty: fromFirstParty(action)) {
         case .allow: decisionHandler(.allow)
         case .allowStartingCheckout:
             inCheckout = true
@@ -387,11 +424,16 @@ extension MacWebController: WKUIDelegate {
 
     /// `window.open` / `target=_blank` that the policy keeps in the app: a real child web view, in a sheet.
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        let verdict = policy.popup(url: action.request.url, method: action.request.httpMethod, inCheckout: inCheckout)
+        // Only the main frame of the app's own page may open a window inside the app.
+        guard fromFirstParty(action) else { return nil }
+        let verdict = policy.popup(url: action.request.url, method: action.request.httpMethod, fromFirstParty: true)
         guard verdict == .child || verdict == .childCheckout else { return nil }
-        // One sheet at a time, owned by the window's own web view.
+        // One sheet at a time, owned by the window's own web view: a second pop-up replaces the first.
         let owner = parent ?? self
         owner.popup?.close()
+        // The child never shares the window's script channel (the shell's messages, the print bridge).
+        configuration.userContentController = WKUserContentController()
+        configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
         let child = MacWebController(configuration: configuration, role: .popup, parent: owner, startsInCheckout: verdict == .childCheckout)
         owner.popup = child
         return child.web
@@ -464,12 +506,14 @@ enum MacPrint {
         weak var owner: MacWebController?
         init(owner: MacWebController) { self.owner = owner }
         func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+            // The main frame of the window's own web view, on the app's own site; nothing else may ask.
             guard message.frameInfo.isMainFrame else { return }
             let source = message.webView
+            let origin = message.frameInfo.securityOrigin
+            let scheme = origin.protocol, host = origin.host
             Task { @MainActor [weak owner] in
-                guard let owner else { return }
-                // A pop-up shares the window's content controller: print whichever page asked.
-                if let child = owner.popup, child.web === source { child.printPage() } else if owner.web === source { owner.printPage() }
+                guard let owner, owner.web === source, owner.policy.isFirstPartyOrigin(scheme: scheme, host: host) else { return }
+                owner.printPage()
             }
         }
     }
