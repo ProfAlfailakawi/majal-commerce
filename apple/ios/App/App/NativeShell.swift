@@ -157,6 +157,9 @@ final class ShellModel: ObservableObject {
                                       icon: UIApplicationShortcutIcon(systemImageName: $0.symbol),
                                       userInfo: ["id": $0.id as NSString])
         }
+        // Shortcuts and Siri list the same sections (App Intents); signing out empties them too.
+        MajalDestinationStore.save(ordered.map { MajalDestinationItem(id: $0.id, label: $0.label, symbol: $0.symbol) })
+        MajalIntentsRefresh.destinationsChanged()
         let items = ordered.map { d -> CSSearchableItem in
             let a = CSSearchableItemAttributeSet(contentType: .content)
             a.title = d.label

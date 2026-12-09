@@ -12,7 +12,7 @@ import ActivityKit
 struct MajalLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: MajalLiveAttributes.self) { context in
-            MajalLockScreen(state: context.state, stale: context.isStale)
+            MajalLockScreen(state: context.state, stale: context.isStale, key: context.attributes.identity.key)
                 .activityBackgroundTint(MajalPalette.deep)
                 .activitySystemActionForegroundColor(MajalPalette.tint)
                 .widgetURL(MajalLink.url(MajalLiveLink.destination(context.state)))
@@ -29,7 +29,11 @@ struct MajalLiveActivity: Widget {
                     Text(MajalLiveText.headline(s)).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    MajalMeter(state: s, compact: true).environment(\.layoutDirection, .rightToLeft)
+                    HStack(spacing: 8) {
+                        MajalMeter(state: s, compact: true)
+                        if #available(iOS 17.0, *) { MajalLiveHideButton(key: context.attributes.identity.key) }
+                    }
+                    .environment(\.layoutDirection, .rightToLeft)
                 }
             } compactLeading: {
                 MajalGlyph(state: s)
@@ -43,6 +47,20 @@ struct MajalLiveActivity: Widget {
             .keylineTint(MajalPalette.tint)
             .widgetURL(MajalLink.url(MajalLiveLink.destination(s)))
         }
+    }
+}
+
+/// «إخفاء»: ends this card and keeps this launch (or queue) hidden until it ends (HideMajalLiveCardIntent).
+@available(iOS 17.0, *)
+private struct MajalLiveHideButton: View {
+    let key: String
+    var body: some View {
+        Button(intent: HideMajalLiveCardIntent(key: key)) {
+            Label("إخفاء", systemImage: "eye.slash")
+        }
+        .font(.caption2.weight(.semibold))
+        .buttonStyle(.bordered)
+        .tint(MajalPalette.tint)
     }
 }
 
@@ -150,11 +168,16 @@ private struct MajalMeter: View {
 private struct MajalLockScreen: View {
     let state: MajalLiveState
     let stale: Bool
+    let key: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label(MajalLiveText.eyebrow(state), systemImage: state.kind == "fulfil" ? "storefront" : "sparkles")
-                .font(.system(.footnote, design: .rounded).weight(.bold)).foregroundStyle(MajalPalette.tint).lineLimit(1)
+            HStack(spacing: 8) {
+                Label(MajalLiveText.eyebrow(state), systemImage: state.kind == "fulfil" ? "storefront" : "sparkles")
+                    .font(.system(.footnote, design: .rounded).weight(.bold)).foregroundStyle(MajalPalette.tint).lineLimit(1)
+                Spacer(minLength: 0)
+                if #available(iOS 17.0, *) { MajalLiveHideButton(key: key) }
+            }
             HStack(alignment: .center, spacing: 12) {
                 MajalGlyph(state: state).font(.title)
                 Text(MajalLiveText.headline(state))

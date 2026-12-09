@@ -41,6 +41,10 @@
 		A0A5469702A671454D61DE7C /* MajalLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06C78F047B6BB3971A81DE09 /* MajalLive.swift */; };
 		A3417A33FB2B9F9C992CEFE8 /* MajalModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0589C0D01913D201B82DA791 /* MajalModels.swift */; };
 		A4E1646B88459287712A6002 /* MajalShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2443C60ED58243D9C7E86013 /* MajalShared.swift */; };
+		C0FFEE6A0000000000000002 /* MajalOpenIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE6A0000000000000001 /* MajalOpenIntents.swift */; };
+		C0FFEE6A0000000000000003 /* MajalOpenIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE6A0000000000000001 /* MajalOpenIntents.swift */; };
+		C0FFEE6A0000000000000005 /* MajalIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE6A0000000000000004 /* MajalIntents.swift */; };
+		C0FFEE6A0000000000000008 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = C0FFEE6A0000000000000006 /* AppShortcuts.strings */; };
 		AD72849706D5D5112929EA03 /* KitAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCFD4DC1A81108CC5A7C5E46 /* KitAPI.swift */; };
 		B61802375B4BF9B73E2152D6 /* MajalBriefing.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE02AB8A990A819D9B9B09C1 /* MajalBriefing.swift */; };
 		BED86A6F05E4EA98FF599AC8 /* OfflineBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CEE3A01CC0DC2267B3D9593 /* OfflineBanner.swift */; };
@@ -89,6 +93,9 @@
 		13364E8BD503E3CF0C8CD6ED /* MajalLiveController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MajalLiveController.swift; sourceTree = "<group>"; };
 		2047B674A9A0E164288AD79D /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
 		2443C60ED58243D9C7E86013 /* MajalShared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MajalShared.swift; sourceTree = "<group>"; };
+		C0FFEE6A0000000000000001 /* MajalOpenIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MajalOpenIntents.swift; sourceTree = "<group>"; };
+		C0FFEE6A0000000000000004 /* MajalIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MajalIntents.swift; path = Intents/MajalIntents.swift; sourceTree = "<group>"; };
+		C0FFEE6A0000000000000007 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		337251884543A19A095C2EE5 /* KitStates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitStates.swift; sourceTree = "<group>"; };
 		406774E985345356A5568FCC /* MajalRolesScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalRolesScreens.swift; sourceTree = "<group>"; };
@@ -190,6 +197,8 @@
 				85CCDB3732489B8EDB267EF7 /* PrivacyInfo.xcprivacy */,
 				A1B2C3D4E5F60718293A4B5C /* App.entitlements */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
+				C0FFEE6A0000000000000004 /* MajalIntents.swift */,
+				C0FFEE6A0000000000000006 /* AppShortcuts.strings */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -207,6 +216,7 @@
 			children = (
 				CE02AB8A990A819D9B9B09C1 /* MajalBriefing.swift */,
 				2443C60ED58243D9C7E86013 /* MajalShared.swift */,
+				C0FFEE6A0000000000000001 /* MajalOpenIntents.swift */,
 				06C78F047B6BB3971A81DE09 /* MajalLive.swift */,
 				0342DD0D41A6318997352988 /* MajalLiveAttributes.swift */,
 			);
@@ -321,6 +331,7 @@
 			knownRegions = (
 				en,
 				Base,
+				ar,
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
@@ -343,6 +354,7 @@
 			files = (
 				52291BD97167DCE56A902628 /* PrivacyInfo.xcprivacy in Resources */,
 				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
+				C0FFEE6A0000000000000008 /* AppShortcuts.strings in Resources */,
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
@@ -367,6 +379,8 @@
 			files = (
 				EAF7746868D1D5682771E3D3 /* MajalBriefing.swift in Sources */,
 				A4E1646B88459287712A6002 /* MajalShared.swift in Sources */,
+				C0FFEE6A0000000000000002 /* MajalOpenIntents.swift in Sources */,
+				C0FFEE6A0000000000000005 /* MajalIntents.swift in Sources */,
 				8A0B06A985B7136E44DEDD61 /* MajalCompanion.swift in Sources */,
 				3178F0F539F372B5DFA8DF36 /* MajalBriefingBuild.swift in Sources */,
 				BED86A6F05E4EA98FF599AC8 /* OfflineBanner.swift in Sources */,
@@ -405,6 +419,7 @@
 				FEE8F3861611657E74D34FCA /* MajalWidgets.swift in Sources */,
 				B61802375B4BF9B73E2152D6 /* MajalBriefing.swift in Sources */,
 				7BBAA6C6D154265B7BA685D9 /* MajalShared.swift in Sources */,
+				C0FFEE6A0000000000000003 /* MajalOpenIntents.swift in Sources */,
 				FA73F036F01A690A473F7D4D /* MajalLive.swift in Sources */,
 				C81CC46AEABD4EE22281A7B7 /* MajalLiveAttributes.swift in Sources */,
 				D27BB4B060FE77169D59045B /* MajalLiveActivity.swift in Sources */,
@@ -423,6 +438,14 @@
 /* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
+		C0FFEE6A0000000000000006 /* AppShortcuts.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				C0FFEE6A0000000000000007 /* ar */,
+			);
+			name = AppShortcuts.strings;
+			sourceTree = "<group>";
+		};
 		504EC30B1FED79650016851F /* Main.storyboard */ = {
 			isa = PBXVariantGroup;
 			children = (

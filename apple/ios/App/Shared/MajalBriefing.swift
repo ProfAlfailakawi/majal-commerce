@@ -77,3 +77,83 @@ enum MajalWebLink {
         return paths.contains(path)
     }
 }
+
+// MARK: - The account's sections, for Shortcuts and Siri (App Intents)
+
+/// A section the page published for the signed-in account (its dock), kept so Shortcuts can offer it. Signing out empties it.
+struct MajalDestinationItem: Codable, Equatable, Hashable {
+    var id: String
+    var label: String
+    var symbol: String
+}
+
+enum MajalDestinationStore {
+    static let key = "majal.intents.destinations"
+    static func save(_ list: [MajalDestinationItem], in defaults: UserDefaults = .standard) {
+        if list.isEmpty { defaults.removeObject(forKey: key); return }
+        defaults.set(try? JSONEncoder().encode(list), forKey: key)
+    }
+    static func load(from defaults: UserDefaults = .standard) -> [MajalDestinationItem] {
+        guard let data = defaults.data(forKey: key) else { return [] }
+        return (try? JSONDecoder().decode([MajalDestinationItem].self, from: data)) ?? []
+    }
+    /// Case- and diacritic-insensitive match on the section's name.
+    static func matching(_ text: String, in list: [MajalDestinationItem]) -> [MajalDestinationItem] {
+        let t = text.trimmingCharacters(in: .whitespaces)
+        guard !t.isEmpty else { return list }
+        return list.filter { $0.label.range(of: t, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+    }
+}
+
+// MARK: - «افتح الآن»: the one place that matters for this account (interactive widget, Control Center, Siri, Mac menu bar)
+
+/// Built only from the widget's reading: a host's orders to hand over, an administrator's approvals, everyone else's launches.
+/// Never the cart, checkout or payment: those stay on the page. Foundation only, so tests run it.
+enum MajalQuickOpen {
+    static let launches = "CONSUMER"
+    static let fulfil = "HOST:WAR_ROOM"
+    static let approvals = "ADMIN:APPROVALS"
+
+    static func destination(_ b: MajalBriefing?) -> String {
+        guard let b, !b.account.isEmpty, !b.destination.isEmpty else { return launches }
+        return b.destination
+    }
+
+    static func label(_ b: MajalBriefing?, arabic: Bool = true) -> String {
+        guard let b, !b.account.isEmpty else { return arabic ? "افتح مجال" : "Open Majal" }
+        switch destination(b) {
+        case fulfil: return arabic ? "للتنفيذ" : "To fulfil"
+        case approvals: return arabic ? "الموافقات" : "Approvals"
+        case launches: return arabic ? "الإطلاقات" : "Launches"
+        default: return arabic ? "افتح مجال" : "Open Majal"
+        }
+    }
+
+    static func symbol(_ b: MajalBriefing?) -> String {
+        switch destination(b) {
+        case fulfil: return "shippingbox"
+        case approvals: return "checkmark.seal"
+        default: return "sparkles"
+        }
+    }
+
+    /// The menu bar's count: orders to fulfil, decisions waiting, or launches open now. Nil when there is nothing.
+    static func badge(_ b: MajalBriefing?) -> Int? {
+        guard let b, !b.account.isEmpty, b.primary > 0 else { return nil }
+        return b.primary
+    }
+}
+
+// MARK: - «إخفاء» on the Live Activity
+
+/// The card's «إخفاء» ends it; the app does not start it again for the same launch (or the same fulfilment queue) until that
+/// event ends or another one takes its place. Remembered per kind. Foundation only, so tests run it.
+enum MajalLiveDismissal {
+    static func key(kind: String) -> String { "majal.live.hidden." + kind }
+
+    static func decide(planKey: String?, hidden: String?) -> (show: Bool, hidden: String?) {
+        guard let planKey else { return (false, nil) }
+        if let hidden, hidden == planKey { return (false, hidden) }
+        return (true, nil)
+    }
+}

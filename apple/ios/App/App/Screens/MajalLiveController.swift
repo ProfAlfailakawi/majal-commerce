@@ -22,6 +22,15 @@ final class MajalLive {
             Task { await gone.end(nil, dismissalPolicy: .immediate) }
         }
         let running = Activity<MajalLiveAttributes>.activities.filter { $0.activityState == .active && $0.attributes.identity.kind == kind }
+        // The person hid this event's card («إخفاء» on the card): not started again until the event ends or another takes its place.
+        let hiddenKey = MajalLiveDismissal.key(kind: kind)
+        let hidden = UserDefaults.standard.string(forKey: hiddenKey)
+        let decision = MajalLiveDismissal.decide(planKey: plan?.identity.key, hidden: hidden)
+        if decision.hidden != hidden { UserDefaults.standard.set(decision.hidden, forKey: hiddenKey) }
+        if plan != nil, !decision.show {
+            for a in running { end(a, final: nil) }
+            return
+        }
         guard ActivityAuthorizationInfo().areActivitiesEnabled, let plan else {
             for a in running { end(a, final: final(a.attributes.identity.key)) }
             return

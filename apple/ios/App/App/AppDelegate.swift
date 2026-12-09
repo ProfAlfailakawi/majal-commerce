@@ -9,7 +9,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         if #available(iOS 17.0, *) { try? Tips.configure() }
-        // Override point for customization after application launch.
+        // Widget buttons, Control Center controls and Siri open sections through the same validated link as a widget tap.
+        MajalIntentRouter.handler = { id in _ = MajalCompanion.shared.handle(url: MajalLink.url(id)) }
         return true
     }
 

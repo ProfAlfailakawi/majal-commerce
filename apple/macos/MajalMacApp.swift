@@ -23,6 +23,8 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
 struct MajalMacApp: App {
     @NSApplicationDelegateAdaptor(MacAppDelegate.self) private var delegate
     @StateObject private var model: ShellModel
+    @StateObject private var menuStatus = MacMenuStatus.shared
+    @AppStorage(MacMenuStatus.key) private var showsMenuBarStatus = true
 
     init() {
         // The kit's identity (colours, address) before anything draws.
@@ -43,6 +45,14 @@ struct MajalMacApp: App {
         Settings {
             MacSettings(model: model, bridge: model.bridge)
         }
+
+        // The account's live status in the menu bar (orders to fulfil, approvals, launches) while the app runs.
+        MenuBarExtra(isInserted: $showsMenuBarStatus) {
+            MacMenuBarPanel(status: menuStatus, model: model)
+        } label: {
+            MacMenuBarLabel(status: menuStatus)
+        }
+        .menuBarExtraStyle(.window)
     }
 }
 
@@ -126,6 +136,7 @@ struct MacSettings: View {
     @ObservedObject var model: ShellModel
     @ObservedObject var bridge: MacWebController
     @AppStorage(ShellModel.restoreKey) private var restore = true
+    @AppStorage(MacMenuStatus.key) private var showsMenuBarStatus = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
@@ -143,6 +154,7 @@ struct MacSettings: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("عند الفتح").font(.system(size: 13, weight: .semibold))
                 Toggle("العودة إلى آخر قسم كنت فيه", isOn: $restore)
+                Toggle("إظهار حالتك في شريط القوائم", isOn: $showsMenuBarStatus)
             }
             Divider()
             VStack(alignment: .leading, spacing: 10) {

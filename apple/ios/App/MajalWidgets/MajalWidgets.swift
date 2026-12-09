@@ -1,5 +1,6 @@
 import WidgetKit
 import SwiftUI
+import AppIntents
 
 @main
 struct MajalWidgetsBundle: WidgetBundle {
@@ -8,6 +9,10 @@ struct MajalWidgetsBundle: WidgetBundle {
         #if canImport(ActivityKit)
         if #available(iOS 16.2, *) { MajalLiveActivity() }
         #endif
+        if #available(iOS 18.0, *) {
+            MajalNowControl()
+            MajalLaunchesControl()
+        }
     }
 }
 
@@ -114,30 +119,91 @@ struct MajalNowView: View {
     }
 
     private var medium: some View {
-        HStack(alignment: .top, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                Label(name, systemImage: "storefront").font(.caption.weight(.semibold)).foregroundStyle(MajalPalette.tint)
-                Spacer(minLength: 0)
-                if let b = entry.briefing {
-                    Text(b.headline).font(.title3.weight(.bold)).foregroundStyle(.white).lineLimit(2)
-                    if !b.detail.isEmpty { Text(b.detail).font(.caption).foregroundStyle(.white.opacity(0.85)).lineLimit(2) }
-                } else { Text(openLabel).font(.title3.weight(.bold)).foregroundStyle(.white) }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if let b = entry.briefing {
-                VStack(alignment: .leading, spacing: 10) {
-                    stat(b.primary, b.primaryLabel)
-                    if !b.secondaryLabel.isEmpty { stat(b.secondary, b.secondaryLabel) }
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 14) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Label(name, systemImage: "storefront").font(.caption.weight(.semibold)).foregroundStyle(MajalPalette.tint)
+                    Spacer(minLength: 0)
+                    if let b = entry.briefing {
+                        Text(b.headline).font(.title3.weight(.bold)).foregroundStyle(.white).lineLimit(2)
+                        if !b.detail.isEmpty { Text(b.detail).font(.caption).foregroundStyle(.white.opacity(0.85)).lineLimit(hasButtons ? 1 : 2) }
+                    } else { Text(openLabel).font(.title3.weight(.bold)).foregroundStyle(.white) }
                 }
-                .frame(width: 112, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let b = entry.briefing {
+                    VStack(alignment: .leading, spacing: 10) {
+                        stat(b.primary, b.primaryLabel)
+                        if !b.secondaryLabel.isEmpty { stat(b.secondary, b.secondaryLabel) }
+                    }
+                    .frame(width: 112, alignment: .leading)
+                }
             }
+            if #available(iOS 17.0, *) { MajalWidgetButtons(briefing: entry.briefing, arabic: arabic) }
         }
     }
+
+    private var hasButtons: Bool { if #available(iOS 17.0, *) { return true } else { return false } }
 
     private func stat(_ n: Int, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(verbatim: String(n)).font(.title2.weight(.bold).monospacedDigit()).foregroundStyle(n > 0 ? MajalPalette.tint : .white)
             Text(label).font(.caption2).foregroundStyle(.white.opacity(0.8)).lineLimit(2)
         }
+    }
+}
+
+// MARK: - Interactive widget buttons (iOS 17) and Control Center controls (iOS 18)
+
+/// «الآن» (the role's own place: orders to fulfil, approvals or launches) and «الإطلاقات». Each opens the app on that section;
+/// none opens the cart, checkout or payment.
+@available(iOS 17.0, *)
+private struct MajalWidgetButtons: View {
+    let briefing: MajalBriefing?
+    let arabic: Bool
+    var body: some View {
+        HStack(spacing: 8) {
+            Button(intent: OpenMajalNowIntent()) {
+                Label(MajalQuickOpen.label(briefing, arabic: arabic), systemImage: MajalQuickOpen.symbol(briefing)).frame(maxWidth: .infinity)
+            }
+            if MajalQuickOpen.destination(briefing) != MajalQuickOpen.launches {
+                Button(intent: OpenMajalLaunchesIntent()) {
+                    Label(arabic ? "الإطلاقات" : "Launches", systemImage: "sparkles").frame(maxWidth: .infinity)
+                }
+            }
+        }
+        .font(.caption.weight(.semibold))
+        .lineLimit(1)
+        .buttonStyle(.bordered)
+        .tint(MajalPalette.tint)
+    }
+}
+
+/// Control Center, Lock Screen and Action button: opens where the account stands now.
+@available(iOS 18.0, *)
+struct MajalNowControl: ControlWidget {
+    static let kind = "com.dralfailakawi.majal.now-control"
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: Self.kind) {
+            ControlWidgetButton(action: OpenMajalNowIntent()) {
+                Label("مجال الآن", systemImage: "storefront")
+            }
+        }
+        .displayName("مجال الآن")
+        .description("يفتح مجال على الطلبات للتنفيذ أو الموافقات أو الإطلاقات.")
+    }
+}
+
+/// Control Center: opens the launches.
+@available(iOS 18.0, *)
+struct MajalLaunchesControl: ControlWidget {
+    static let kind = "com.dralfailakawi.majal.launches-control"
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: Self.kind) {
+            ControlWidgetButton(action: OpenMajalLaunchesIntent()) {
+                Label("إطلاقات مجال", systemImage: "sparkles")
+            }
+        }
+        .displayName("إطلاقات مجال")
+        .description("يفتح الإطلاقات المتاحة الآن والقادمة.")
     }
 }
