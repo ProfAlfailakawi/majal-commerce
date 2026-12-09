@@ -183,6 +183,9 @@ struct MajalMenu: ToolbarContent {
                     .accessibilityLabel("المزيد من الخيارات")
             }
             // As in الجدول: options, search, then the bell.
+        }
+        ShellRailSpacer()
+        ToolbarItemGroup(placement: .primaryAction) {
             ShellRailButtons(bell: false)
             Button(action: showNotifications) {
                 Image(systemName: native.unread > 0 ? "bell.badge.fill" : "bell")

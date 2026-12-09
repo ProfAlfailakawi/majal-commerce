@@ -1015,3 +1015,13 @@ struct ShellRailButtons: View {
         }
     }
 }
+
+/// On iOS 26 and later: the options button stands in its own glass circle at the top of the side
+/// bar, with search and alerts in a capsule beneath it, then the tabs. Earlier systems keep one group.
+struct ShellRailSpacer: ToolbarContent {
+    var body: some ToolbarContent {
+        if #available(iOS 26.0, *) {
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+        }
+    }
+}
