@@ -21,18 +21,34 @@
  * network error leaves the new build exactly as it was.
  */
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join, resolve, sep } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const SITE = process.env.SITE_ORIGIN || 'https://majal.web.app'
 const DIST = resolve(process.argv[2] || 'dist')
 const ASSETS = join(DIST, 'assets')
 const KEEP_DAYS = Number(process.env.KEEP_DAYS || 14)
 const MAX_FILES = 4000
+// Bounded run time: one fetch may take at most FETCH_MS, the whole walk at most DEADLINE_MS.
+// When the deadline passes the walk stops and keeps what it already fetched.
+const FETCH_MS = 10_000
+const DEADLINE_MS = Number(process.env.CARRY_OVER_DEADLINE_MS || 60_000)
+const startedAt = Date.now()
+const timeLeft = () => DEADLINE_MS - (Date.now() - startedAt)
 const now = new Date()
 const ASSET_RE = /assets\/[A-Za-z0-9._~-]+\.(?:js|mjs|css|woff2?|ttf|png|jpe?g|webp|avif|svg|gif|json|wasm)/g
 
+// A plain asset file name: no folders, no `..`, nothing the live history could use to
+// reach outside dist/assets.
+export const isSafeAssetName = (name) =>
+  typeof name === 'string' && name.length <= 200 && /^[A-Za-z0-9._~-]+$/.test(name) && !name.includes('..') && !name.startsWith('.')
+
+// The resolved write path must stay inside dist/assets.
+const insideAssets = (path) => resolve(path).startsWith(resolve(ASSETS) + sep)
+
 async function get(path, asText = true) {
-  const res = await fetch(new URL(path, SITE), { headers: { 'user-agent': 'asset-carry-over' }, redirect: 'follow' })
+  const ms = Math.max(1, Math.min(FETCH_MS, timeLeft()))
+  const res = await fetch(new URL(path, SITE), { headers: { 'user-agent': 'asset-carry-over' }, redirect: 'follow', signal: AbortSignal.timeout(ms) })
   if (!res.ok) return null
   return asText ? res.text() : Buffer.from(await res.arrayBuffer())
 }
@@ -45,6 +61,10 @@ async function main() {
 
   let history = {}
   try { history = JSON.parse((await get('/asset-history.json')) || '{}') || {} } catch { history = {} }
+  if (typeof history !== 'object' || Array.isArray(history)) history = {}
+  // The live history is input from the network: keep only safe names with a readable date.
+  history = Object.fromEntries(Object.entries(history).filter(([name, at]) =>
+    isSafeAssetName(name) && typeof at === 'string' && !Number.isNaN(new Date(at).getTime())))
 
   const html = await get('/')
   if (!html) { console.log('live site unreachable; deploying the new build as is'); return }
@@ -53,9 +73,11 @@ async function main() {
   const live = new Map() // name -> Buffer
   const queue = [...namesIn(html), ...Object.keys(history)]
   const seen = new Set()
+  let timedOut = false
   while (queue.length && seen.size < MAX_FILES) {
+    if (timeLeft() <= 0) { timedOut = true; break }
     const name = queue.shift()
-    if (seen.has(name)) continue
+    if (!isSafeAssetName(name) || seen.has(name)) continue
     seen.add(name)
     if (fresh.has(name)) continue // the new build already has it
     const buf = await get(`/assets/${name}`, false).catch(() => null)
@@ -71,14 +93,21 @@ async function main() {
     const retiredAt = history[name] ? new Date(history[name]) : now
     const ageDays = (now - retiredAt) / 86_400_000
     if (!(ageDays <= KEEP_DAYS)) { dropped++; continue }
-    writeFileSync(join(ASSETS, name), buf)
+    const target = join(ASSETS, name)
+    if (!isSafeAssetName(name) || !insideAssets(target)) { dropped++; continue }
+    writeFileSync(target, buf)
     kept[name] = retiredAt.toISOString()
     added++
   }
   writeFileSync(join(DIST, 'asset-history.json'), JSON.stringify(kept, null, 0) + '\n')
+  if (timedOut) console.log(`::warning::asset carry-over stopped at its ${DEADLINE_MS / 1000}s deadline; kept what it had fetched`)
   console.log(`✓ kept ${added} retired asset(s) for up to ${KEEP_DAYS} days; dropped ${dropped} older than that; new build has ${fresh.size}`)
 }
 
-main().catch((err) => {
-  console.log(`::warning::asset carry-over skipped: ${err?.message || err}`)
-})
+// Always exit 0: a carry-over problem must never block a deploy. Only when run directly,
+// so a test can import isSafeAssetName without starting the walk.
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main()
+    .catch((err) => { console.log(`::warning::asset carry-over skipped: ${err?.message || err}`) })
+    .finally(() => process.exit(0))
+}
