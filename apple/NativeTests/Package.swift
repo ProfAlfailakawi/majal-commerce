@@ -10,6 +10,7 @@ let package = Package(
     targets: [
         .target(name: "NativeKit", path: "Sources/NativeKit"),
         .target(name: "MajalLogic", path: "Sources/MajalLogic"),
-        .testTarget(name: "NativeCoreTests", dependencies: ["NativeKit", "MajalLogic"], path: "Tests/NativeCoreTests"),
+        .target(name: "MacLogic", path: "Sources/MacLogic"),
+        .testTarget(name: "NativeCoreTests", dependencies: ["NativeKit", "MajalLogic", "MacLogic"], path: "Tests/NativeCoreTests"),
     ]
 )

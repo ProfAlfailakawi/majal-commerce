@@ -1,5 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#endif
 
 // MARK: - غرفة الإطلاق: تنفيذ الطلبات وطاقة التحضير (GET /commerce/host/war-room, /commerce/host/orders, PUT .../stock, POST .../fulfil)
 
@@ -268,7 +270,7 @@ struct MajalWarRoomScreen: View {
                     Text(phone).font(.footnote.monospacedDigit()).environment(\.layoutDirection, .leftToRight).foregroundStyle(KitTheme.textSecondary)
                 }
             }
-            .contextMenu { if let phone = order.phone { Button { UIPasteboard.general.string = phone; KitHaptics.tap() } label: { Label("نسخ الرقم", systemImage: "doc.on.doc") } } }
+            .contextMenu { if let phone = order.phone { Button { MajalClipboard.copy(phone); KitHaptics.tap() } label: { Label("نسخ الرقم", systemImage: "doc.on.doc") } } }
             HStack(spacing: 6) {
                 KitChip(text: order.isDelivery ? "توصيل" : "استلام", tint: order.isDelivery ? KitTheme.info : KitTheme.success)
                 if let b = order.branch, !b.isEmpty { KitChip(text: b, tint: KitTheme.textSecondary) }
@@ -406,7 +408,7 @@ struct MajalWarRoomScreen: View {
                                 Text(reply.titleAr).font(.subheadline.weight(.bold)).foregroundStyle(KitTheme.textPrimary)
                                 Spacer()
                                 Button {
-                                    UIPasteboard.general.string = reply.bodyAr
+                                    MajalClipboard.copy(reply.bodyAr)
                                     KitHaptics.success()
                                     model.flash("تم نسخ الرد.", ok: true)
                                 } label: { Image(systemName: "doc.on.doc").frame(width: 40, height: 40) }
