@@ -298,6 +298,11 @@ export async function buildDomainSnapshot(db: MajalDatabase, user: SnapshotUser)
   // which derives royalties and fees from the accepted offer (HOST_OWNER, HOST_FINANCE). HOST_MARKETING
   // and HOST_SUPPORT have no screen for them, so they get only the public selling price and offer status.
   const canSeeDealTerms = !isHostUser || role !== 'HOST_MARKETING' && role !== 'HOST_SUPPORT';
+  // Contract signature evidence (signer user ids, PACI request ids, per-signature document and evidence
+  // hashes) follows SIGN_CONTRACT: among host roles only HOST_OWNER signs and sees the audit reference in
+  // ContractModal. Every other host role still gets each signature's side and time, which the signing path
+  // shows to anyone who can open the contract.
+  const canSeeSignatureDetails = !isHostUser || role === 'HOST_OWNER';
   let snapshotPhase = 'PRODUCTS';
 
   try {
@@ -370,7 +375,7 @@ export async function buildDomainSnapshot(db: MajalDatabase, user: SnapshotUser)
         objectStorageKey: contractRow.object_storage_key,
         status: contractRow.status,
         createdAt: contractRow.created_at,
-        signatures: signatureRows.map(s => ({
+        signatures: signatureRows.map(s => canSeeSignatureDetails ? {
           id: s.id,
           contractId: s.contract_id,
           signerUserId: s.signer_user_id,
@@ -379,7 +384,11 @@ export async function buildDomainSnapshot(db: MajalDatabase, user: SnapshotUser)
           documentSha256: s.document_sha256,
           signatureEvidenceSha256: s.signature_evidence_sha256,
           signedAt: s.signed_at
-        }))
+        } : {
+          contractId: s.contract_id,
+          signerSide: s.signer_side,
+          signedAt: s.signed_at
+        })
       };
     }
 

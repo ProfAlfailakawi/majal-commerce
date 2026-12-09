@@ -238,3 +238,34 @@ test('offer deal terms reach only host roles with a screen for them; selling pri
     await db.close();
   }
 });
+
+test('contract signature details reach only HOST_OWNER among host roles; side and time reach every host role', async () => {
+  const db = await openMajalDatabase({ filename: ':memory:' });
+  try {
+    await seed(db);
+    const details = ['id', 'signerUserId', 'paciRequestId', 'documentSha256', 'signatureEvidenceSha256'];
+    const roles = ['HOST_OWNER', 'HOST_OPERATIONS', 'HOST_CHEF', 'HOST_FINANCE', 'HOST_MARKETING', 'HOST_SUPPORT'];
+    for (const role of roles) {
+      const snap = await buildDomainSnapshot(db, { role, hostBusinessId: 'org_s' });
+      const contract = (snap.collaborations[0] as any).contract;
+      assert.equal(contract.status, 'FULLY_SIGNED', `${role} keeps the contract status`);
+      assert.equal(contract.signatures.length, 2, `${role} keeps one entry per signature`);
+      const seesDetails = role === 'HOST_OWNER';
+      for (const sig of contract.signatures) {
+        assert.ok(['CREATOR', 'HOST'].includes(sig.signerSide), `${role} keeps the signer side`);
+        assert.ok(sig.signedAt, `${role} keeps the signing time`);
+        for (const key of details) {
+          assert.equal(key in sig, seesDetails, `${role} ${seesDetails ? 'needs' : 'must not receive'} ${key}`);
+        }
+      }
+      if (seesDetails) assert.equal(contract.signatures[0].signatureEvidenceSha256, 'ev');
+    }
+
+    const creatorSig = ((await buildDomainSnapshot(db, { role: 'CREATOR', creatorId: 'cr_s' })).collaborations[0] as any).contract.signatures.find((s: any) => s.signerSide === 'CREATOR');
+    assert.equal(creatorSig.paciRequestId, 'paci_c', 'creator view is unchanged');
+    const adminSig = ((await buildDomainSnapshot(db, { role: 'ADMIN' })).collaborations[0] as any).contract.signatures[0];
+    assert.equal(adminSig.signatureEvidenceSha256, 'ev', 'admin view is unchanged');
+  } finally {
+    await db.close();
+  }
+});
