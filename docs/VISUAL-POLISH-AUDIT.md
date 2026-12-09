@@ -1,6 +1,6 @@
 # Visual polish audit
 
-Scope: visual layer only. The site already follows `DESIGN_SYSTEM.md` closely (stat tiles, journey stepper,
+Scope: visual layer only. The site already follows `DESIGN.md` closely (stat tiles, journey stepper,
 rings and arcs, one gold accent), so changes are deliberately small: shorter microcopy and two structural
 infographic touches built from existing props. No logic, handlers, routes, ids or aria hooks were touched.
 
@@ -32,7 +32,7 @@ infographic touches built from existing props. No logic, handlers, routes, ids o
 - `host/ProductDiscovery.tsx`: two stacked request buttons per card are two different access levels (Recipe Vault flow). Merging would change behavior.
 - Anything touching payments, contracts, settlement, auth, vault access: not opened for edit.
 - Tab bars, hero stat tiles, ledgers, rings: already infographic; adding more would add noise.
-- Large hero glow circles: documented in `DESIGN_SYSTEM.md` as intentionally kept.
+- Large hero glow circles: documented in `DESIGN.md` as intentionally kept.
 
 ## Round 2 - motion layer and wider rendering
 
@@ -63,7 +63,7 @@ Not touched: rings/bars (already `useDrawIn`), stat tiles (already `.majal-stat`
 payment, vault, forms, tables, reading text.
 
 ### Left alone and why
-Hero glow circles (documented in DESIGN_SYSTEM.md), all server and vault/contract/settlement/payment code, the
+Hero glow circles (documented in DESIGN.md), all server and vault/contract/settlement/payment code, the
 round-1 disclosure meter (no motion added on vault surfaces), copy and markup of tested elements.
 
 ### Could not verify
