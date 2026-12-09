@@ -63,3 +63,17 @@ enum MajalLink {
     /// Only destinations this app knows; a link can never name anything else.
     static func allowed(_ id: String, among known: [String]) -> String? { known.contains(id) ? id : nil }
 }
+
+/// https://majal.web.app links (universal links). Same paths the site's apple-app-site-association
+/// claims (hosting/.well-known): home (incl. shared launch links `/?drop=`) and the legal pages.
+/// Payment returns, the API and files never open here: they stay in the browser.
+enum MajalWebLink {
+    static let host = "majal.web.app"
+    static let paths: Set<String> = ["/", "/terms", "/privacy", "/refund", "/compliance"]
+    static func accepts(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "https", url.host?.lowercased() == host else { return false }
+        var path = url.path.isEmpty ? "/" : url.path
+        while path.count > 1 && path.hasSuffix("/") { path.removeLast() }
+        return paths.contains(path)
+    }
+}
