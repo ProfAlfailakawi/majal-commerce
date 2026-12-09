@@ -150,6 +150,12 @@ enum MajalQuickOpen {
 /// event ends or another one takes its place. Remembered per kind. Foundation only, so tests run it.
 enum MajalLiveDismissal {
     static func key(kind: String) -> String { "majal.live.hidden." + kind }
+    static let kinds = ["launch", "fulfil"]
+
+    /// Signed out or another account: nothing hidden by the last person carries over.
+    static func clear(_ defaults: UserDefaults = .standard) {
+        for k in kinds { defaults.removeObject(forKey: key(kind: k)) }
+    }
 
     static func decide(planKey: String?, hidden: String?) -> (show: Bool, hidden: String?) {
         guard let planKey else { return (false, nil) }

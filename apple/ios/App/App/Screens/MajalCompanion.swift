@@ -45,6 +45,7 @@ final class MajalCompanion {
     /// Signed out (or another account): nothing of the last person remains outside the app.
     func forget() {
         MajalLive.shared.forget()
+        MajalLiveDismissal.clear()
         lastBriefing = nil
         MajalShared.clear()
         WidgetCenter.shared.reloadAllTimelines()
