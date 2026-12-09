@@ -245,6 +245,11 @@ final class ShellModel: ObservableObject {
         pushRailMark()
     }
     func pushRailMark() { run(ShellTabRail.markScript(railMark)) }
+    private var railOwner = ShellRailMarkOwner()
+    /// A top-level web tab with this identity is on screen (its rail mark may be empty).
+    func showRail(_ who: String, mark: String) { markRail(railOwner.show(who, mark: mark)) }
+    /// That tab left the screen («المزيد», another tab, a native screen): its mark goes with it.
+    func hideRail(_ who: String) { markRail(railOwner.hide(who)) }
 
     private func run(_ js: String) {
         bridge.webView?.evaluateJavaScript(js, completionHandler: nil)

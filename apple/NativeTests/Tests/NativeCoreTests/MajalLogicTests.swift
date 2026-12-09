@@ -241,4 +241,18 @@ final class MajalLogicTests: XCTestCase {
         XCTAssertFalse(ShellTabRail.showsBar(tabsOnSide: true, drawn: 0))
         XCTAssertFalse(ShellTabRail.showsBar(tabsOnSide: false, drawn: 2))
     }
+
+    func testRailMarkLeavesWithItsTab() {
+        var o = ShellRailMarkOwner()
+        // A top-level web tab with the bar up: the page gets the mark and data-duo-rail.
+        XCTAssertEqual(o.show("home", mark: "search bell"), "search bell")
+        // The same web view pushed in «المزيد» (or under a native screen's titled bar): the tab left, no mark.
+        XCTAssertEqual(o.hide("home"), "")
+        XCTAssertTrue(ShellTabRail.markScript(o.mark).contains("removeAttribute('data-duo-rail')"))
+        // Switching tabs: the new tab may appear before the old one disappears; the old one never clears it.
+        _ = o.show("home", mark: "search")
+        XCTAssertEqual(o.show("courses", mark: "bell"), "bell")
+        XCTAssertEqual(o.hide("home"), "bell")
+        XCTAssertEqual(o.hide("courses"), "")
+    }
 }

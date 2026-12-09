@@ -123,6 +123,8 @@ enum MajalClipboard {
 struct MajalContent: View {
     @ObservedObject var model: ShellModel
     let id: String
+    /// This tab page's identity as the owner of the page's rail mark (ShellRailMarkOwner).
+    @State private var railOwner = UUID().uuidString
     let placement: ShellPlacement
     var stopsAtBottomBar = false
     var ignoredEdges: Edge.Set = [.top, .bottom]
@@ -169,8 +171,9 @@ struct MajalContent: View {
                     .toolbar(railUp ? .visible : .hidden, for: .navigationBar)
                     .toolbarBackground(.hidden, for: .navigationBar)
                     .task(id: ShellRailButtons.railMark(bell: false, ownBell: data.isSignedIn)) {
-                        model.markRail(ShellRailButtons.railMark(bell: false, ownBell: data.isSignedIn))
+                        model.showRail(railOwner, mark: ShellRailButtons.railMark(bell: false, ownBell: data.isSignedIn))
                     }
+                    .onDisappear { model.hideRail(railOwner) }
                     .sheet(isPresented: $showNotifications) {
                         MajalNotificationsSheet(open: { id in
                             let shell = ShellModel.shared

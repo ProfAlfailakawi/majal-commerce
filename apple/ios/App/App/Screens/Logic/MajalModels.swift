@@ -1182,3 +1182,17 @@ enum ShellTabRail {
     static func showsBar(tabsOnSide: Bool, drawn: Int) -> Bool { tabsOnSide && drawn > 0 }
 }
 
+/// Who set the page's rail mark (html[data-native-rail], data-duo-rail). Only a top-level web tab that is on
+/// screen sets it, and it leaves with that tab: the same web view shown in «المزيد» or under a native screen's
+/// titled bar never carries it (it would zero the page's top inset and slide its header under that bar).
+struct ShellRailMarkOwner {
+    private(set) var owner: String?
+    private(set) var mark = ""
+    /// A top-level web tab is on screen, or its mark changed. Returns the mark the page should have now.
+    mutating func show(_ who: String, mark next: String) -> String { owner = who; mark = next; return mark }
+    /// That tab left the screen. Only its own mark is cleared: another tab may already have taken over.
+    mutating func hide(_ who: String) -> String {
+        if owner == who { owner = nil; mark = "" }
+        return mark
+    }
+}
