@@ -107,6 +107,16 @@ export async function applySettlementPaid(
 async function collaboration(db: MajalDatabase, id: string) {
   return db.prepare('SELECT * FROM collaborations WHERE id = ? LIMIT 1').get<CollabRow>(id);
 }
+// Creating, countering and accepting offers mirrors MANAGE_OFFERS in the role matrix
+// (src/lib/permissions.ts): on the host side only HOST_OWNER has it, and the web shows
+// OfferBuilder only with that permission. isHost() also admits HOST_OPERATIONS/HOST_FINANCE
+// for other collaboration work, so the offer routes add this gate for host-side callers.
+// The creator side (and platform admins, via isCreator) is unchanged.
+function canActOnOffers(req: AuthenticatedRequest, col: CollabRow) {
+  return isCreator(req, col.creator_id) || req.auth?.user.role === 'HOST_OWNER';
+}
+const OFFER_PERMISSION_MESSAGE = 'دورك لا يملك صلاحية إدارة العروض التجارية.';
+
 async function ensureCollabParty(db: MajalDatabase, req: AuthenticatedRequest, id: string) {
   const row = await collaboration(db, id);
   if (!row || (!isCreator(req, row.creator_id) && !isHost(req, row.organization_id))) return undefined;
@@ -863,6 +873,7 @@ export function createDomainRouter(db: MajalDatabase, authConfig: AuthConfig) {
 
   router.post('/collaborations/:id/offers', async (req: AuthenticatedRequest,res)=>{
     try { const col=await ensureCollabParty(db,req,req.params.id); if(!col)return jsonError(res,403,'التعاون غير متاح.','FORBIDDEN');
+      if(!canActOnOffers(req,col))return jsonError(res,403,OFFER_PERMISSION_MESSAGE,'FORBIDDEN');
       const price=integer(req.body?.sellingPriceFils,1,50_000_000), royalty=integer(req.body?.creatorRoyaltyBasisPoints,0,10_000), platform=integer(req.body?.platformFeeBasisPoints,0,3_000);
       if(price===undefined||royalty===undefined||platform===undefined||royalty+platform>=10_000)return jsonError(res,400,'شروط العرض غير صالحة.','INVALID_OFFER');
       const result=await withIdempotency(db,req,'OFFER_CREATE',async()=>withTransaction(db,async tx=>{
@@ -883,7 +894,7 @@ export function createDomainRouter(db: MajalDatabase, authConfig: AuthConfig) {
   });
 
   router.post('/collaborations/:collaborationId/offers/:offerId/accept', async (req: AuthenticatedRequest,res)=>{
-    try { const col=await ensureCollabParty(db,req,req.params.collaborationId); if(!col)return jsonError(res,403,'التعاون غير متاح.','FORBIDDEN'); const offer=await db.prepare('SELECT * FROM offer_versions WHERE id=? AND collaboration_id=?').get<OfferRow>(req.params.offerId,col.id); if(!offer||offer.status!=='PENDING')return jsonError(res,409,'العرض غير قابل للقبول.','OFFER_NOT_PENDING');
+    try { const col=await ensureCollabParty(db,req,req.params.collaborationId); if(!col)return jsonError(res,403,'التعاون غير متاح.','FORBIDDEN'); if(!canActOnOffers(req,col))return jsonError(res,403,OFFER_PERMISSION_MESSAGE,'FORBIDDEN'); const offer=await db.prepare('SELECT * FROM offer_versions WHERE id=? AND collaboration_id=?').get<OfferRow>(req.params.offerId,col.id); if(!offer||offer.status!=='PENDING')return jsonError(res,409,'العرض غير قابل للقبول.','OFFER_NOT_PENDING');
       const sender=await db.prepare('SELECT creator_id, host_business_id FROM users WHERE id=?').get<{creator_id:string|null;host_business_id:string|null}>(offer.sender_user_id); const acceptingCreator=isCreator(req,col.creator_id)&&sender?.creator_id!==col.creator_id; const acceptingHost=isHost(req,col.organization_id)&&sender?.host_business_id!==col.organization_id; if(!acceptingCreator&&!acceptingHost)return jsonError(res,403,'المرسل لا يستطيع قبول عرضه بنفسه.','SELF_ACCEPT_FORBIDDEN');
       // A fully-signed contract can't be renegotiated through a plain offer-accept.
       const signed=await db.prepare("SELECT id FROM contract_versions WHERE collaboration_id=? AND status='FULLY_SIGNED' LIMIT 1").get<{id:string}>(col.id); if(signed)return jsonError(res,409,'يوجد عقد موقّع بالكامل لهذا التعاون؛ التعديل يتطلّب مسار تجديد رسمي.','CONTRACT_ALREADY_SIGNED');
