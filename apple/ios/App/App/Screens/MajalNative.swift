@@ -253,6 +253,7 @@ final class MajalNative: ObservableObject {
         outsideTask?.cancel()
         let role = self.role
         outsideTask = Task { @MainActor in
+            await majalRefreshUnread()   // the rail bell's badge
             await MajalMarketModel().load(force: force)
             if Task.isCancelled { return }
             if MRole.isHost(role) { await MajalWarRoomModel().loadRoom(force: force) }

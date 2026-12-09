@@ -118,7 +118,8 @@
     try {
       var h = window.innerHeight || document.documentElement.clientHeight;
       var top = bottomChromeTop(bar);
-      if (top < h) bar.style.bottom = Math.round(h - top + 10) + 'px';
+      // Above a bottom bar while there is one; back to its own place once it is gone.
+      bar.style.bottom = top < h ? Math.round(h - top + 10) + 'px' : 'calc(12px + env(safe-area-inset-bottom, 0px))';
     } catch (e) { /* keep the fallback offset */ }
   }
 

@@ -53,7 +53,7 @@ export function GlassSectionBar({ sections, active, theme, label, onSelect }: {
   // right-to-left page, and the lens sits on the tab it belongs to.
   const ordered = [...sections].reverse();
   return (
-    <Suspense fallback={<div className="majal-glass-pending" aria-hidden="true" />}>
+    <Suspense fallback={null}>
     <TabBar
       dir="ltr"
       data-theme={theme}

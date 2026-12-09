@@ -148,21 +148,29 @@ struct MajalContent: View {
     @ViewBuilder private var webPage: some View {
         #if canImport(UIKit)
         if placement == .tabs {
+            let railUp = ShellTabRail.showsBar(tabsOnSide: model.tabsOnSide, drawn: ShellRailButtons.drawnCount(bell: false, extra: data.isSignedIn ? 1 : 0))
             NavigationStack {
+                // While the rail bar is up the page starts below it (a clear bar still takes taps across its frame).
                 WebSlot(placement: placement, stopsAtBottomBar: stopsAtBottomBar)
-                    .ignoresSafeArea(edges: ignoredEdges)
+                    .ignoresSafeArea(edges: railUp ? ignoredEdges.subtracting(.top) : ignoredEdges)
                     .toolbar {
                         ToolbarItemGroup(placement: .primaryAction) {
                             ShellRailButtons(bell: false)
-                            Button { KitHaptics.select(); showNotifications = true } label: {
-                                Image(systemName: data.unread > 0 ? "bell.badge.fill" : "bell")
-                                    .symbolRenderingMode(data.unread > 0 ? .multicolor : .monochrome)
+                            // The bell is for an account's own notifications: a visitor has none.
+                            if data.isSignedIn {
+                                Button { KitHaptics.select(); showNotifications = true } label: {
+                                    Image(systemName: data.unread > 0 ? "bell.badge.fill" : "bell")
+                                        .symbolRenderingMode(data.unread > 0 ? .multicolor : .monochrome)
+                                }
+                                .accessibilityLabel(data.unread > 0 ? "الإشعارات، \(data.unread) غير مقروءة" : "الإشعارات")
                             }
-                            .accessibilityLabel(data.unread > 0 ? "الإشعارات، \(data.unread) غير مقروءة" : "الإشعارات")
                         }
                     }
-                    .toolbar(model.tabsOnSide ? .visible : .hidden, for: .navigationBar)
+                    .toolbar(railUp ? .visible : .hidden, for: .navigationBar)
                     .toolbarBackground(.hidden, for: .navigationBar)
+                    .task(id: ShellRailButtons.railMark(bell: false, ownBell: data.isSignedIn)) {
+                        model.markRail(ShellRailButtons.railMark(bell: false, ownBell: data.isSignedIn))
+                    }
                     .sheet(isPresented: $showNotifications) {
                         MajalNotificationsSheet(open: { id in
                             let shell = ShellModel.shared
