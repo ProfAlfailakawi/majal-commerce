@@ -43,7 +43,7 @@
     bar.setAttribute('aria-label', 'حمّل التطبيق');
     bar.style.cssText = [
       'position:fixed', 'left:12px', 'right:12px',
-      'bottom:calc(76px + env(safe-area-inset-bottom, 0px))' /* above the section tab bar, never on it */,
+      'bottom:calc(76px + env(safe-area-inset-bottom, 0px))' /* fallback; place() lifts it above whatever bar is really there */,
       'z-index:2147483000', 'display:flex', 'align-items:center', 'gap:10px',
       'padding:10px 12px', 'border-radius:16px', 'background:#ffffff', 'color:#111827',
       'box-shadow:0 10px 30px rgba(0,0,0,.18)', 'border:1px solid rgba(0,0,0,.08)',
@@ -80,6 +80,46 @@
     bar.appendChild(later);
     bar.appendChild(get);
     document.body.appendChild(bar);
+    place(bar);
+    // The tab bar can mount, grow (Duo dock, larger text) or move after the banner: follow it.
+    window.addEventListener('resize', function () { place(bar); });
+    window.addEventListener('orientationchange', function () { place(bar); });
+    var ticks = 0;
+    var timer = setInterval(function () { if (!bar.isConnected || ++ticks > 20) clearInterval(timer); else place(bar); }, 500);
+  }
+
+  // The highest fixed bar along the bottom edge (tab bar, dock, cookie strip): the banner sits 10px above
+  // its top, so it never covers the tabs whatever their height on this device.
+  function bottomChromeTop(self) {
+    var h = window.innerHeight || document.documentElement.clientHeight;
+    var top = h;
+    var xs = [0.15, 0.5, 0.85];
+    for (var i = 0; i < xs.length; i++) {
+      for (var dy = 4; dy <= 140; dy += 24) {
+        var stack = document.elementsFromPoint ? document.elementsFromPoint(window.innerWidth * xs[i], h - dy) : [];
+        for (var j = 0; j < stack.length; j++) {
+          var el = stack[j];
+          if (el === self || self.contains(el)) continue;
+          for (var n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+            var cs = getComputedStyle(n);
+            if (cs.position === 'fixed' || cs.position === 'sticky') {
+              var r = n.getBoundingClientRect();
+              if (r.bottom >= h - 2 - 140 && r.top > h * 0.5 && r.width >= window.innerWidth * 0.4 && r.top < top) top = r.top;
+              break;
+            }
+          }
+        }
+      }
+    }
+    return top;
+  }
+
+  function place(bar) {
+    try {
+      var h = window.innerHeight || document.documentElement.clientHeight;
+      var top = bottomChromeTop(bar);
+      if (top < h) bar.style.bottom = Math.round(h - top + 10) + 'px';
+    } catch (e) { /* keep the fallback offset */ }
   }
 
   // مهلة قصيرة كي لا يقفز الشريط فوق أول رسم للصفحة.

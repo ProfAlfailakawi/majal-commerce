@@ -153,7 +153,14 @@ enum MajalScreen: String, CaseIterable {
     var root: String { rawValue }
 
     /// Only the people the page itself shows this destination to; everyone else (and a visitor) keeps the page.
+    /// Web-first (Dec 9 2026, owner: «كل الويب جميل… التطبيقات تلوث بصري»): every destination shows the
+    /// app's own page inside the native chrome (tab bar, Duo rail, widgets, Live Activities, Siri, share).
+    /// A screen returns here only once it is proven more beautiful than its page; the Swift screens stay
+    /// compiled so that is a one-line change.
+    static let nativeScreens: Set<MajalScreen> = []
+
     func isAvailable(role: String?, accountType: String? = nil, signedIn: Bool, demo: Bool) -> Bool {
+        guard Self.nativeScreens.contains(self) else { return false }
         guard signedIn, !demo else { return false }
         switch self {
         case .market: return true
