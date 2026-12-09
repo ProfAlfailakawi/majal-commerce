@@ -2501,6 +2501,31 @@ header.glass-nav.mj2-nav { background: transparent; border-bottom: 0; box-shadow
   body .majal-duo-toast { bottom: calc(var(--mj-tabbar) + 0.75rem + env(safe-area-inset-bottom, 0px)); }
 }
 
+/* ── 4b · The same bar on one piece of Liquid Glass (glisse TabBar, GlassSectionBar.tsx) ──
+   Navbar marks the rail [data-glass] on portrait phones with up to five sections; the iPhone Duo, the
+   high-contrast theme and six sections keep the bar above. The glass itself is glisse's; this block only
+   places it and hands it the app's tokens. The rail stops painting and only positions. */
+@media screen and (max-width: 767px) and (min-height: 481px) {
+  :root:has(.majal-section-rail[data-glass]) { --mj-tabbar: 4.75rem; } /* 60px of glass + 8px gap, and air */
+  :root header .majal-section-rail[data-glass] {
+    display: flex; justify-content: center; align-items: flex-end; gap: 0;
+    padding: 0 max(12px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+    background: none; border: 0; box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    pointer-events: none; /* only the glass takes presses; the page shows and scrolls beside it */
+  }
+  .majal-section-rail[data-glass] > .dm-ind { display: none; } /* the lens is the indicator */
+  .majal-section-rail[data-glass] .lg-tab-bar[data-icons] {
+    pointer-events: auto;
+    --lg-fill: var(--color-gold-300);
+    --lg-foreground: var(--color-slate-200);
+    --lg-tab-width: min(72px, calc((100vw - 32px) / 5)); /* five tabs fit a 320px screen */
+  }
+  /* glisse draws tab labels at 10px; the family floor is 12px. */
+  .majal-section-rail[data-glass] .lg-tab-bar[data-icons] :is(.lg-tab, .lg-tab-copy) { font-size: 12px; font-weight: 700; }
+  .majal-section-rail[data-glass] .lg-tab:focus-visible { outline: 2px solid var(--color-gold-500); outline-offset: 2px; }
+}
+
 /* ── 2 · Portal tabs: a sticky bar at the top of the content ───────────────────
    The tab set moves above the portal hero (visual order only; DOM and keyboard order unchanged)
    and stays under the header while the page scrolls, so a tab switch always changes what is on

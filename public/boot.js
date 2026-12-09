@@ -27,6 +27,8 @@
     var scheme = document.querySelector('meta[name="color-scheme"]');
     if (scheme) scheme.setAttribute('content', theme === 'light' ? 'light' : 'dark');
   } catch (e) { /* tokens fall back to the stylesheet */ }
+  // Liquid Glass tab bar (glisse): Android Chrome pays most for refraction; it keeps the frost and the tint.
+  try { if (/Android/i.test(navigator.userAgent)) document.documentElement.setAttribute('data-glisse-refraction', 'off'); } catch (e) { /* glass keeps its default */ }
   function wireRetry() {
     var retry = document.getElementById('majal-boot-retry');
     if (retry) retry.addEventListener('click', function () { location.reload(); });

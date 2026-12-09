@@ -38,7 +38,7 @@ test('apiFetch leaves the server\'s own JSON 5xx and successful answers untouche
   assert.deepEqual(await ok.json(), { a: 1 });
 });
 
-test('the notice polls every 3 s and slows to 15 s; the copy has no emoji (DESIGN_SYSTEM.md)', () => {
+test('the notice polls every 3 s and slows to 15 s; the copy has no emoji (DESIGN.md)', () => {
   assert.equal(nextDelay(0), 3000);
   assert.equal(nextDelay(5), 3000);
   assert.ok(nextDelay(8) > 3000);

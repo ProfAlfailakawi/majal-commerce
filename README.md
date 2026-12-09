@@ -179,7 +179,7 @@ npm run dev
 
 ## وثائق مرجعية
 
-- [PRODUCTION_ARCHITECTURE.md](PRODUCTION_ARCHITECTURE.md) · [SECURITY_MODEL.md](SECURITY_MODEL.md) · [SECURITY-TODO.md](SECURITY-TODO.md) · [LEGAL_GATES_KUWAIT.md](LEGAL_GATES_KUWAIT.md) · [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) · [CONNECT.md](CONNECT.md) · [AGENTS.md](AGENTS.md)
+- [PRODUCTION_ARCHITECTURE.md](PRODUCTION_ARCHITECTURE.md) · [SECURITY_MODEL.md](SECURITY_MODEL.md) · [SECURITY-TODO.md](SECURITY-TODO.md) · [LEGAL_GATES_KUWAIT.md](LEGAL_GATES_KUWAIT.md) · [DESIGN.md](DESIGN.md) · [CONNECT.md](CONNECT.md) · [AGENTS.md](AGENTS.md)
 - [docs/showcase-and-ads.md](docs/showcase-and-ads.md) · [docs/demo-sandbox.md](docs/demo-sandbox.md) · [docs/LAUNCH_2026-09-26.md](docs/LAUNCH_2026-09-26.md)
 - [docs/changelog/RELEASE_CHECKLIST.md](docs/changelog/RELEASE_CHECKLIST.md) · [docs/changelog/QA_REPORT.md](docs/changelog/QA_REPORT.md) · [docs/changelog/RELEASE_READINESS_REPORT.md](docs/changelog/RELEASE_READINESS_REPORT.md)
 
