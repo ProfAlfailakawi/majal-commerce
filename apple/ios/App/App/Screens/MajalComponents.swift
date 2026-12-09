@@ -134,11 +134,55 @@ struct MajalContent: View {
                 MajalScreens.view(screen)
             }
         } else {
-            WebSlot(placement: placement, stopsAtBottomBar: stopsAtBottomBar)
-                .ignoresSafeArea(edges: ignoredEdges)
-                // A destination that stays web has no navigation bar of its own in the split view (the sidebar button is the shell's).
-                .modifier(HideSplitBar(hidden: placement == .split))
+            webPage
         }
+    }
+
+    #if canImport(UIKit)
+    @State private var showNotifications = false
+    #endif
+
+    /// The page. On an iPhone tab it also carries the side bar's top capsule (search, then the bell): on
+    /// iPhone Duo closed the system lifts that toolbar group above the side tabs, as it did for the native
+    /// screens, so going web-first keeps the rail. Elsewhere the navigation bar stays hidden: one header only.
+    @ViewBuilder private var webPage: some View {
+        #if canImport(UIKit)
+        if placement == .tabs {
+            NavigationStack {
+                WebSlot(placement: placement, stopsAtBottomBar: stopsAtBottomBar)
+                    .ignoresSafeArea(edges: ignoredEdges)
+                    .toolbar {
+                        ToolbarItemGroup(placement: .primaryAction) {
+                            ShellRailButtons(bell: false)
+                            Button { KitHaptics.select(); showNotifications = true } label: {
+                                Image(systemName: data.unread > 0 ? "bell.badge.fill" : "bell")
+                                    .symbolRenderingMode(data.unread > 0 ? .multicolor : .monochrome)
+                            }
+                            .accessibilityLabel(data.unread > 0 ? "الإشعارات، \(data.unread) غير مقروءة" : "الإشعارات")
+                        }
+                    }
+                    .toolbar(model.tabsOnSide ? .visible : .hidden, for: .navigationBar)
+                    .toolbarBackground(.hidden, for: .navigationBar)
+                    .sheet(isPresented: $showNotifications) {
+                        MajalNotificationsSheet(open: { id in
+                            let shell = ShellModel.shared
+                            if let ok = MajalLink.allowed(id, among: shell.destinations.map(\.id)) { shell.open(ok) }
+                        })
+                    }
+            }
+        } else {
+            plainPage
+        }
+        #else
+        plainPage
+        #endif
+    }
+
+    private var plainPage: some View {
+        WebSlot(placement: placement, stopsAtBottomBar: stopsAtBottomBar)
+            .ignoresSafeArea(edges: ignoredEdges)
+            // A destination that stays web has no navigation bar of its own in the split view (the sidebar button is the shell's).
+            .modifier(HideSplitBar(hidden: placement == .split))
     }
 }
 

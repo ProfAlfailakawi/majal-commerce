@@ -37,7 +37,7 @@ html[data-theme="dark"] .mj2-h1-gold::after,
 html:not([data-theme]) .mj2-h1-gold::after{color:var(--color-gold-300,#e2c27a)}
 html[data-theme="light"] .mj2-h1-gold::after{color:#8a6720}
 @media (prefers-reduced-motion:no-preference){
-  .majal-ready .mj2-h1-gold::after{animation:mj-stamp 620ms cubic-bezier(.2,.9,.25,1.15) 700ms both}
+  .majal-ready .mj2-h1-gold::after{animation:mj-stamp 620ms cubic-bezier(.2,.9,.25,1.15) 700ms backwards}
 }
 @keyframes mj-stamp{
   0%{opacity:0;transform:rotate(-14deg) scale(1.9);filter:blur(1.5px)}
