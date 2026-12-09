@@ -28,6 +28,10 @@ final class MajalRoleTests: XCTestCase {
         XCTAssertEqual(MRoleHome.stage("APPROVED"), "معتمد")
         XCTAssertEqual(MRoleHome.verification("NEEDS_ACTION"), "يحتاج استكمالاً")
         XCTAssertEqual(MRoleHome.verification(nil), "غير موثّق")
-        XCTAssertEqual(MRoleHome.jobStatus("APPROVED"), "منشورة")
+        // The page's words (SupplierPortal.tsx); PENDING_REVIEW used to reach the chip as a raw code.
+        XCTAssertEqual(MRoleHome.jobStatus("APPROVED"), "معتمد")
+        XCTAssertEqual(MRoleHome.jobStatus("PENDING_REVIEW"), "بانتظار الإدارة")
+        XCTAssertEqual(MRoleHome.jobStatus("REJECTED"), "مرفوض")
+        XCTAssertEqual(MRoleHome.jobStatus("CLOSED"), "مغلق")
     }
 }

@@ -63,8 +63,10 @@ export type NativeDataActions = {
   refresh: () => void;
   openDrop: (launchId: string) => void;
   openPassport: (productId: string, launchId?: string) => void;
+  /** يفتح «الاعتمادات» في مركز العمليات على قسم بعينه (حملات الشركات تبقى في الصفحة). */
+  openApprovals: (pane: string) => void;
 };
-export const NATIVE_ACTION_NAMES = ['refresh', 'openDrop', 'openPassport'] as const;
+export const NATIVE_ACTION_NAMES = ['refresh', 'openDrop', 'openPassport', 'openApprovals'] as const;
 export function registerNativeActions(actions: NativeDataActions) {
   if (typeof window === 'undefined') return;
   (window as any).__nativeDataActions = actions;
@@ -80,3 +82,26 @@ export const isNativeId = (value: unknown): value is string => typeof value === 
 
 export const NATIVE_DROP_EVENT = 'majal:native-open-drop';
 export const NATIVE_PASSPORT_EVENT = 'majal:native-open-passport';
+export const NATIVE_APPROVALS_EVENT = 'majal:native-open-approvals';
+
+/** أقسام «الاعتمادات» التي تقبلها الشاشة الأصلية (لا شيء غيرها يصل إلى الصفحة). */
+export const NATIVE_APPROVAL_PANES = ['PRODUCTS', 'ECOSYSTEM', 'DIRECTORY', 'LISTINGS', 'CAMPAIGNS', 'SAFETY'] as const;
+export type NativeApprovalPane = (typeof NATIVE_APPROVAL_PANES)[number];
+export const isNativeApprovalPane = (value: unknown): value is NativeApprovalPane =>
+  typeof value === 'string' && (NATIVE_APPROVAL_PANES as readonly string[]).includes(value);
+
+/**
+ * القسم المطلوب ينتظر هنا حتى يقرأه مركز العمليات: إن كان مركّباً يصله الحدث، وإن كان يُحمَّل لاحقاً (حزمة كسولة)
+ * يأخذه عند التركيب. لا سباق توقيت، ويُستهلك مرة واحدة.
+ */
+let pendingApprovalPane: NativeApprovalPane | null = null;
+export function requestApprovalPane(pane: unknown): boolean {
+  if (!isNativeApprovalPane(pane)) return false;
+  pendingApprovalPane = pane;
+  return true;
+}
+export function takePendingApprovalPane(): NativeApprovalPane | null {
+  const pane = pendingApprovalPane;
+  pendingApprovalPane = null;
+  return pane;
+}

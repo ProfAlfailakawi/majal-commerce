@@ -146,8 +146,8 @@ enum MajalScreen: String, CaseIterable {
     case market = "CONSUMER"
     case warRoom = "HOST:WAR_ROOM"
     case approvals = "ADMIN:APPROVALS"
-    /// The creator's and the supplier's homes (read only; every edit opens the page).
-    case creatorHome = "CREATOR"
+    /// The supplier's home. (The creator's root, «CREATOR», is the page: its home tab holds the passport, the radar,
+    /// recipe access requests and the new-product wizard, which a native earnings card stood in front of.)
     case supplierHome = "SUPPLIER"
 
     var root: String { rawValue }
@@ -159,7 +159,6 @@ enum MajalScreen: String, CaseIterable {
         case .market: return true
         case .warRoom: return MRole.isHost(role)
         case .approvals: return MRole.isAdmin(role)
-        case .creatorHome: return MRoleHome.isCreator(role: role)
         case .supplierHome: return MRoleHome.isSupplier(accountType: accountType) && !MRole.isHost(role) && !MRole.isAdmin(role)
         }
     }
@@ -262,6 +261,12 @@ final class MajalNative: ObservableObject {
     func openPassportInPage(productId: String, launchId: String?) {
         guard MajalIDs.isSafe(productId) else { return }
         page("openPassport", [productId] + (launchId.flatMap { MajalIDs.isSafe($0) ? [$0] : nil } ?? []))
+    }
+
+    /// The administration's approvals on the page, on one of its panes (the campaigns form stays there). Panes are upper-case words only.
+    func openApprovalsInPage(_ pane: String) {
+        guard pane.range(of: "^[A-Z]{3,20}$", options: .regularExpression) != nil else { return }
+        page("openApprovals", [pane])
     }
 
     /// A native write happened: the page and the native screens read again.

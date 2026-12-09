@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import './adminDashboardVisual.css';
 import {
   AlertTriangle,
@@ -38,6 +38,7 @@ import { ProductApprovals } from './ProductApprovals';
 import { SafetyQueues } from './SafetyQueues';
 import { IS_DEMO_MODE } from '../../lib/runtime';
 import { ShowcaseAdmin } from './ShowcaseAdmin';
+import { NATIVE_APPROVALS_EVENT, takePendingApprovalPane } from '../../native/nativeData';
 
 type ApprovalPane = 'PRODUCTS' | 'ECOSYSTEM' | 'DIRECTORY' | 'LISTINGS' | 'CAMPAIGNS' | 'SAFETY';
 import { AudienceDashboard } from './AudienceDashboard';
@@ -50,6 +51,18 @@ export const AdminDashboard: React.FC = () => {
   const [approvalPane, setApprovalPane] = useState<ApprovalPane>('PRODUCTS');
   const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'APPROVALS' | 'COMPLIANCE' | 'ACCESS' | 'AUDIENCE' | 'SETTLEMENTS' | 'RISK' | 'AUDIT'>('OVERVIEW');
   const [notice, setNotice] = useState<string | null>(null);
+  // تطبيق Apple: بطاقة «حملات الشركات» في شاشة الاعتمادات الأصلية تفتح هذا القسم هنا (src/native/nativeData.ts).
+  useEffect(() => {
+    const open = () => {
+      const pane = takePendingApprovalPane();
+      if (!pane) return;
+      setActiveTab('APPROVALS');
+      setApprovalPane(pane);
+    };
+    open(); // طُلب قبل تركيب اللوحة (انتقال السطح أو حزمة كسولة).
+    window.addEventListener(NATIVE_APPROVALS_EVENT, open);
+    return () => window.removeEventListener(NATIVE_APPROVALS_EVENT, open);
+  }, []);
 
   // Platform figures: from the server in real mode (refreshed every minute), from the local data in demo.
   const { metrics, error: metricsError, real: metricsReal } = useAdminMetrics();

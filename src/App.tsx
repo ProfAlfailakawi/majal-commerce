@@ -10,7 +10,7 @@ import { Bot, Sparkles } from 'lucide-react';
 import { AppErrorBoundary } from './components/common/AppErrorBoundary';
 import { AI_ASSISTANT_ENABLED, INTEGRATION_SIMULATORS_ENABLED, IS_DEMO_MODE } from './lib/runtime';
 import { AuthSession, authCsrfToken, logout, restoreAuthSession } from './lib/authClient';
-import { NATIVE_DROP_EVENT, NATIVE_PASSPORT_EVENT, buildNativeData, isNativeId, nativeRequestHeaders, publishNativeData, registerNativeActions, registerNativeAuth } from './native/nativeData';
+import { NATIVE_APPROVALS_EVENT, NATIVE_DROP_EVENT, NATIVE_PASSPORT_EVENT, buildNativeData, isNativeId, requestApprovalPane, nativeRequestHeaders, publishNativeData, registerNativeActions, registerNativeAuth } from './native/nativeData';
 import { SESSION_EXPIRED_EVENT } from './lib/apiFetch';
 import { ExperienceGuide } from './components/common/ExperienceGuide';
 import { ConnectionSentinel } from './components/common/ConnectionSentinel';
@@ -206,6 +206,15 @@ export default function App() {
       refresh: () => { void store.hydrateFromServer(); },
       openDrop: (launchId) => { if (!isNativeId(launchId)) return; handleSurfaceChangeRef.current('CONSUMER'); window.setTimeout(() => window.dispatchEvent(new CustomEvent(NATIVE_DROP_EVENT, { detail: launchId })), 60); },
       openPassport: (productId, launchId) => { if (!isNativeId(productId)) return; handleSurfaceChangeRef.current('CONSUMER'); window.setTimeout(() => window.dispatchEvent(new CustomEvent(NATIVE_PASSPORT_EVENT, { detail: { productId, launchId: isNativeId(launchId) ? launchId : undefined } })), 60); },
+      openApprovals: (pane) => {
+        const role = store.activeUser.role;
+        if (role !== 'ADMIN' && role !== 'SUPER_ADMIN') return;
+        if (!requestApprovalPane(pane)) return;
+        // الاعتمادات في مركز العمليات (ADMIN) فقط؛ السوبر أدمن يملك VIEW_ADMIN_PORTAL، فينتقل إليه هو أيضاً.
+        if (store.activeSurface !== 'ADMIN') handleSurfaceChangeRef.current('ADMIN');
+        // مركّب الآن؟ يصله الحدث. يُحمَّل لاحقاً؟ يقرأ القسم المنتظر عند تركيبه.
+        window.dispatchEvent(new Event(NATIVE_APPROVALS_EVENT));
+      },
     });
   }, []);
 

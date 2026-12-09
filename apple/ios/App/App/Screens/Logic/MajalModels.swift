@@ -186,14 +186,16 @@ struct MCreatorRaw: Codable, Hashable {
     var displayName: String?
     var specialty: String?
     var region: String?
+    /// The creator's own portrait (the page's `Avatar src`); empty or missing: the initial letter is drawn instead.
+    var avatarUrl: String?
 
-    enum CodingKeys: String, CodingKey { case id, displayName, specialty, region }
-    init(id: String, displayName: String? = nil, specialty: String? = nil, region: String? = nil) {
-        self.id = id; self.displayName = displayName; self.specialty = specialty; self.region = region
+    enum CodingKeys: String, CodingKey { case id, displayName, specialty, region, avatarUrl }
+    init(id: String, displayName: String? = nil, specialty: String? = nil, region: String? = nil, avatarUrl: String? = nil) {
+        self.id = id; self.displayName = displayName; self.specialty = specialty; self.region = region; self.avatarUrl = avatarUrl
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        id = c.text(.id) ?? ""; displayName = c.text(.displayName); specialty = c.text(.specialty); region = c.text(.region)
+        id = c.text(.id) ?? ""; displayName = c.text(.displayName); specialty = c.text(.specialty); region = c.text(.region); avatarUrl = c.text(.avatarUrl)
     }
 }
 
@@ -287,6 +289,8 @@ struct MMarketItem: Codable, Identifiable, Hashable {
     var creatorName: String
     var creatorSpecialty: String
     var hostName: String
+    /// The creator's portrait path or address, as the server sent it (nil: none).
+    var creatorAvatar: String? = nil
 
     var startDate: Date? { MDates.parse(startsAt) }
     func isUpcoming(now: Date = Date()) -> Bool { (startDate ?? .distantPast) > now }
@@ -329,7 +333,8 @@ enum MMarket {
                 category: p?.category ?? "", blurb: p?.shortDescription ?? "", story: p?.story ?? "",
                 ingredients: p?.generalIngredients ?? [], allergens: p?.allergens ?? [], dietary: p?.dietaryTags ?? [],
                 serving: p?.servingSize ?? "", shelfLife: p?.shelfLife ?? "",
-                creatorName: c?.displayName ?? "", creatorSpecialty: c?.specialty ?? "", hostName: h?.commercialName ?? "")
+                creatorName: c?.displayName ?? "", creatorSpecialty: c?.specialty ?? "", hostName: h?.commercialName ?? "",
+                creatorAvatar: (c?.avatarUrl).flatMap { $0.isEmpty ? nil : $0 })
         }
         let open = items.filter { !$0.isUpcoming(now: now) }
         let upcoming = items.filter { $0.isUpcoming(now: now) }.sorted { ($0.startDate ?? .distantFuture) < ($1.startDate ?? .distantFuture) }
@@ -841,5 +846,300 @@ enum MCountdown {
         let d = total / 86_400, h = (total % 86_400) / 3600, m = (total % 3600) / 60, s = total % 60
         let clock = String(format: "%02d:%02d:%02d", h, m, s)
         return d > 0 ? "\(d) يوم \(clock)" : clock
+    }
+}
+
+// MARK: - The house art's family (ProductArt.tsx: artFamilyOf + hashOf)
+
+enum MArtFamily: String, Codable, CaseIterable {
+    case sweets, bakery, drinks, meals, sauces, starters, other
+}
+
+extension MDishArt {
+    /// FAMILY_KEYWORDS in ProductArt.tsx, in the same order (the first keyword the name contains wins).
+    static let familyKeywords: [(String, MArtFamily)] = [
+        ("سوبيا", .drinks), ("قهوة", .drinks), ("ليمون", .drinks), ("شراب", .drinks), ("عصير", .drinks), ("شاي", .drinks),
+        ("دقوس", .sauces), ("دقّوس", .sauces), ("شطة", .sauces), ("مخلل", .sauces), ("صلصة", .sauces),
+        ("تنور", .bakery), ("رقاق", .bakery), ("خبز", .bakery), ("فطائر", .bakery), ("فطيرة", .bakery),
+        ("مجبوس", .meals), ("برجر", .meals), ("أرز", .meals), ("كبسة", .meals),
+        ("كبة", .starters), ("سمبوسة", .starters), ("مازة", .starters),
+        ("قرص", .sweets), ("عقيلي", .sweets), ("غريبة", .sweets), ("معمول", .sweets), ("لقيمات", .sweets), ("حلا", .sweets),
+        ("بلاليط", .sweets), ("عصيدة", .sweets), ("كيك", .sweets)
+    ]
+    static let familyByCategory: [String: MArtFamily] = [
+        "حلويات": .sweets, "مخبوزات": .bakery, "مشروبات": .drinks, "وجبات": .meals, "صلصات": .sauces, "مقبلات": .starters
+    ]
+
+    static func family(name: String, category: String) -> MArtFamily {
+        if let hit = familyKeywords.first(where: { name.contains($0.0) }) { return hit.1 }
+        return familyByCategory[category] ?? .other
+    }
+
+    /// `hashOf` in ProductArt.tsx: h starts at 7, h = h*31 + UTF-16 unit (unsigned 32-bit).
+    static func hash(_ key: String) -> UInt32 {
+        var h: UInt32 = 7
+        for unit in key.utf16 { h = h &* 31 &+ UInt32(unit) }
+        return h
+    }
+
+    /// The art's variant 0...5 (`hashOf(name || category || 'majal') % 6`).
+    static func artVariant(name: String, category: String) -> Int {
+        let key = !name.isEmpty ? name : !category.isEmpty ? category : "majal"
+        return Int(hash(key) % 6)
+    }
+}
+
+// MARK: - «خلّوه» on the market's featured launch (ConsumerDashboard.tsx handleKeepVote)
+
+extension MMarket {
+    /// A vote is a review, and a review is accepted only on a paid order of one's own (store.submitReview without an order id).
+    /// The page answers with exactly this line and sends nothing; the native button says the same and sends nothing.
+    static let keepVoteRefusal = "التقييم متاح من صفحة طلب مدفوع يخصّك."
+}
+
+// MARK: - War room: the launch's own numbers (LaunchWarRoom.tsx LaunchWarRoomBody), from GET /api/v1/domain/snapshot
+
+struct MHostLaunchRaw: Codable, Hashable {
+    var id: String
+    var productId: String?
+    var organizationId: String?
+    var status: String?
+    var quantityCap: Int?
+    var unitsSold: Int
+    var grossSalesFils: Int?
+    var branches: [String]
+
+    enum CodingKeys: String, CodingKey { case id, productId, organizationId, status, quantityCap, unitsSold, grossSalesFils, branches }
+    init(id: String, productId: String? = nil, organizationId: String? = nil, status: String? = nil, quantityCap: Int? = nil,
+         unitsSold: Int = 0, grossSalesFils: Int? = nil, branches: [String] = []) {
+        self.id = id; self.productId = productId; self.organizationId = organizationId; self.status = status
+        self.quantityCap = quantityCap; self.unitsSold = unitsSold; self.grossSalesFils = grossSalesFils; self.branches = branches
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.text(.id) ?? ""
+        productId = c.text(.productId); organizationId = c.text(.organizationId); status = c.text(.status)
+        quantityCap = c.flexInt(.quantityCap); unitsSold = c.flexInt(.unitsSold) ?? 0; grossSalesFils = c.flexInt(.grossSalesFils)
+        branches = c.list(.branches)
+    }
+}
+
+struct MCollabRaw: Codable, Hashable {
+    var organizationId: String?
+    var productId: String?
+    var launch: MHostLaunchRaw?
+
+    enum CodingKeys: String, CodingKey { case organizationId, productId, launch }
+    init(organizationId: String? = nil, productId: String? = nil, launch: MHostLaunchRaw? = nil) {
+        self.organizationId = organizationId; self.productId = productId; self.launch = launch
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        organizationId = c.text(.organizationId); productId = c.text(.productId)
+        launch = try? c.decodeIfPresent(MHostLaunchRaw.self, forKey: .launch)
+    }
+}
+
+struct MHostSnapshotRaw: Codable {
+    var products: [MProductRaw]
+    var organizations: [MOrgRaw]
+    var collaborations: [MCollabRaw]
+    var marketLaunches: [MLaunchRaw]
+
+    enum CodingKeys: String, CodingKey { case products, organizations, collaborations, marketLaunches }
+    init(products: [MProductRaw] = [], organizations: [MOrgRaw] = [], collaborations: [MCollabRaw] = [], marketLaunches: [MLaunchRaw] = []) {
+        self.products = products; self.organizations = organizations; self.collaborations = collaborations; self.marketLaunches = marketLaunches
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        products = (try? c.decodeIfPresent([MProductRaw].self, forKey: .products)) ?? []
+        organizations = (try? c.decodeIfPresent([MOrgRaw].self, forKey: .organizations)) ?? []
+        collaborations = (try? c.decodeIfPresent([MCollabRaw].self, forKey: .collaborations)) ?? []
+        marketLaunches = (try? c.decodeIfPresent([MLaunchRaw].self, forKey: .marketLaunches)) ?? []
+    }
+}
+
+/// The live launch of the host's own facility, as the page's war room reads it.
+struct MWarKPI: Codable, Hashable {
+    var launchId: String
+    var status: String
+    var productName: String
+    /// Only when the person may see the facility's money (VIEW_HOST_FINANCE); nil otherwise, and never kept.
+    var gmvFils: Int?
+    var units: Int
+    var cap: Int
+    var sellThrough: Int
+    var branchCount: Int
+}
+
+struct MWarKPIBundle: Codable, Hashable {
+    /// nil: no live launch for this facility now.
+    var launch: MWarKPI?
+}
+
+struct MWarSignal: Hashable {
+    var good: Bool
+    var title: String
+    var text: String
+}
+
+enum MWarRoomKPI {
+    /// The roles that hold VIEW_HOST_FINANCE in src/lib/permissions.ts (a war room is a host's, so SUPER_ADMIN never opens it here).
+    static let financeRoles: Set<String> = ["HOST_OWNER", "HOST_FINANCE"]
+    static func canSeeFinance(_ role: String?) -> Bool { role.map(financeRoles.contains) ?? false }
+
+    static func isLive(_ status: String?) -> Bool { status == "LIVE" || status == "PERMANENT" }
+
+    /// `store.launches.find(l => l.hostBusinessId === hostBusinessId && LIVE/PERMANENT)`: the facility's own collaboration launches
+    /// first (the snapshot sends a host only its own), then the public market's. The money is read only for a finance role.
+    static func build(from snap: MHostSnapshotRaw, role: String?) -> MWarKPIBundle {
+        let own = snap.organizations.first?.id
+        let mine: (String?) -> Bool = { org in own == nil || org == own }
+        let products = Dictionary(snap.products.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let finance = canSeeFinance(role)
+
+        var picked: (id: String, productId: String?, status: String, cap: Int?, units: Int, gross: Int?, branches: Int, title: String?)?
+        if let l = snap.collaborations.compactMap({ c -> MHostLaunchRaw? in
+            guard var l = c.launch else { return nil }
+            if l.organizationId == nil { l.organizationId = c.organizationId }
+            if l.productId == nil { l.productId = c.productId }
+            return l
+        }).first(where: { mine($0.organizationId) && isLive($0.status) }) {
+            picked = (l.id, l.productId, l.status ?? "LIVE", l.quantityCap, l.unitsSold, l.grossSalesFils, l.branches.count, nil)
+        } else if let m = snap.marketLaunches.first(where: { mine($0.organizationId) && isLive($0.status) }) {
+            picked = (m.id, m.productId, m.status ?? "LIVE", m.quantityCap, m.unitsSold, nil, 0, m.title)
+        }
+        guard let p = picked, !p.id.isEmpty else { return MWarKPIBundle(launch: nil) }
+        let units = max(0, p.units)
+        // `quantityCapUnits || Math.max(units, 1)` and `Math.min(100, Math.round(units / cap * 100))`.
+        let cap = (p.cap ?? 0) > 0 ? p.cap! : max(units, 1)
+        let sell = min(100, Int((Double(units) / Double(cap) * 100).rounded()))
+        let name = p.productId.flatMap { products[$0]?.publicName }.flatMap { $0.isEmpty ? nil : $0 } ?? p.title ?? ""
+        return MWarKPIBundle(launch: MWarKPI(launchId: p.id, status: p.status, productName: name,
+                                             gmvFils: finance ? max(0, p.gross ?? 0) : nil,
+                                             units: units, cap: cap, sellThrough: sell, branchCount: p.branches))
+    }
+
+    /// «إشارات التشغيل»: the page's three signals, word for word. `repeatIntent` nil: no reviews to read.
+    static func signals(sellThrough: Int, repeatIntent: Int?) -> [MWarSignal] {
+        [
+            MWarSignal(good: sellThrough >= 50, title: "نسبة البيع", text: "تم بيع \(sellThrough)% من الحد المحدد للإطلاق."),
+            MWarSignal(good: (repeatIntent ?? 0) >= 60 && repeatIntent != nil, title: "نية إعادة الشراء",
+                       text: repeatIntent.map { "\($0)% من التقييمات المسجلة تشير إلى شراء متكرر." } ?? "لا توجد تقييمات كافية لاستخراج إشارة إعادة شراء."),
+            MWarSignal(good: !(sellThrough > 70), title: "المخزون",
+                       text: sellThrough > 70 ? "اقترب الإطلاق من استهلاك غالبية الكمية المتاحة." : "الكمية المتبقية ضمن النطاق الحالي.")
+        ]
+    }
+
+    /// «نسخ رابط الإطلاق»: `${origin}/?drop=<id>&src=HOST`. nil for an id the page would not accept.
+    static func launchLink(base: URL, launchId: String) -> String? {
+        guard MajalIDs.isSafe(launchId), let scheme = base.scheme, let host = base.host else { return nil }
+        let port = base.port.map { ":\($0)" } ?? ""
+        return "\(scheme)://\(host)\(port)/?drop=\(launchId)&src=HOST"
+    }
+
+    /// Share of a branch's units against the busiest branch (the page's bar width, never under 6%).
+    static func branchShare(_ units: Int, of all: [Int]) -> Double {
+        let top = max(1, all.max() ?? 1)
+        return max(0.06, Double(units) / Double(top))
+    }
+}
+
+// MARK: - Approvals: the supplier directory and the businesses for sale (GET /api/v1/showcase/admin/overview)
+
+struct MDirectorySupplier: Codable, Hashable, Identifiable {
+    var id: String
+    var name: String
+    var category: String
+    var region: String
+    var description: String
+    var contactName: String
+    var contactPhone: String
+    var contactPublic: Bool
+    var status: String
+
+    enum CodingKeys: String, CodingKey { case id, name, category, region, description, contactName, contactPhone, contactPublic, status }
+    init(id: String, name: String = "", category: String = "", region: String = "", description: String = "", contactName: String = "",
+         contactPhone: String = "", contactPublic: Bool = false, status: String = "PENDING_REVIEW") {
+        self.id = id; self.name = name; self.category = category; self.region = region; self.description = description
+        self.contactName = contactName; self.contactPhone = contactPhone; self.contactPublic = contactPublic; self.status = status
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.text(.id) ?? ""; name = c.text(.name) ?? ""; category = c.text(.category) ?? ""; region = c.text(.region) ?? ""
+        description = c.text(.description) ?? ""; contactName = c.text(.contactName) ?? ""; contactPhone = c.text(.contactPhone) ?? ""
+        contactPublic = (try? c.decodeIfPresent(Bool.self, forKey: .contactPublic)) ?? false
+        status = c.text(.status) ?? "PENDING_REVIEW"
+    }
+}
+
+struct MBusinessListing: Codable, Hashable, Identifiable {
+    var id: String
+    var title: String
+    var sector: String
+    var city: String
+    var summary: String
+    var sellerName: String
+    var contactPhone: String
+    var contactPublic: Bool
+    var status: String
+
+    enum CodingKeys: String, CodingKey { case id, title, sector, city, summary, sellerName, contactPhone, contactPublic, status }
+    init(id: String, title: String = "", sector: String = "", city: String = "", summary: String = "", sellerName: String = "",
+         contactPhone: String = "", contactPublic: Bool = false, status: String = "PENDING_REVIEW") {
+        self.id = id; self.title = title; self.sector = sector; self.city = city; self.summary = summary
+        self.sellerName = sellerName; self.contactPhone = contactPhone; self.contactPublic = contactPublic; self.status = status
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.text(.id) ?? ""; title = c.text(.title) ?? ""; sector = c.text(.sector) ?? ""; city = c.text(.city) ?? ""
+        summary = c.text(.summary) ?? ""; sellerName = c.text(.sellerName) ?? ""; contactPhone = c.text(.contactPhone) ?? ""
+        contactPublic = (try? c.decodeIfPresent(Bool.self, forKey: .contactPublic)) ?? false
+        status = c.text(.status) ?? "PENDING_REVIEW"
+    }
+}
+
+/// Only the directory and the listings are read; the campaigns (and their billing) stay on the page.
+struct MShowcaseOverview: Codable {
+    var suppliers: [MDirectorySupplier]
+    var listings: [MBusinessListing]
+
+    enum CodingKeys: String, CodingKey { case suppliers, listings }
+    init(suppliers: [MDirectorySupplier] = [], listings: [MBusinessListing] = []) { self.suppliers = suppliers; self.listings = listings }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        suppliers = (try? c.decodeIfPresent([MDirectorySupplier].self, forKey: .suppliers)) ?? []
+        listings = (try? c.decodeIfPresent([MBusinessListing].self, forKey: .listings)) ?? []
+    }
+    var pendingSuppliers: Int { suppliers.filter { $0.status == "PENDING_REVIEW" }.count }
+    var pendingListings: Int { listings.filter { $0.status == "PENDING_REVIEW" }.count }
+}
+
+enum MShowcase {
+    /// ShowcaseAdmin.tsx STATUS.
+    static func status(_ s: String) -> String {
+        ["PENDING_REVIEW": "معلّق", "APPROVED": "معتمد", "PAUSED": "موقوف", "REJECTED": "مرفوض", "SOLD": "تم البيع"][s] ?? s
+    }
+    /// sectors.ts SECTORS labels.
+    static func sector(_ s: String) -> String {
+        ["CAFE": "مقهى وكافيه", "RESTAURANT": "مطعم", "BAKERY": "مخبز وحلويات", "CLOUD_KITCHEN": "مطبخ سحابي", "RETAIL": "محل تجزئة",
+         "ONLINE_STORE": "متجر إلكتروني", "SALON": "صالون وعناية", "SERVICES": "خدمات", "PRODUCTION": "إنتاج وتصنيع", "OTHER": "نشاط آخر"][s] ?? s
+    }
+    /// sectors.ts SUPPLIER_CATEGORIES labels.
+    static func supplierCategory(_ s: String) -> String {
+        ["INGREDIENTS": "مواد غذائية خام", "PRODUCE": "خضار وفواكه", "MEAT": "لحوم ودواجن", "SPICES": "بهارات وتوابل", "PACKAGING": "تغليف وعلب",
+         "PRINTING": "طباعة وملصقات", "EQUIPMENT": "معدات المطابخ", "DELIVERY": "توصيل ولوجستيات", "OTHER": "خدمات أخرى"][s] ?? s
+    }
+    /// The notes the page sends with a refusal (ShowcaseAdmin.tsx).
+    static let supplierRejectNote = "يحتاج تعديلًا قبل النشر."
+    static let listingRejectNote = "الإعلان يحتاج تعديلًا قبل النشر."
+
+    /// `useFolded`: every pending row, then decided ones up to `keep` in all; the rest behind «عرض الكل».
+    static func folded<T>(_ rows: [T], status: (T) -> String, keep: Int = 3, all: Bool) -> (shown: [T], hidden: Int) {
+        if all { return (rows, 0) }
+        let pending = rows.filter { status($0) == "PENDING_REVIEW" }
+        let rest = rows.filter { status($0) != "PENDING_REVIEW" }
+        let shown = pending + rest.prefix(max(0, keep - pending.count))
+        return (shown, rows.count - shown.count)
     }
 }
