@@ -1,5 +1,9 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 
 // MARK: - A native screen laid over the web view that stays underneath it
 
@@ -94,7 +98,24 @@ struct MajalHost<Content: View>: View {
 struct HideSplitBar: ViewModifier {
     let hidden: Bool
     func body(content: Content) -> some View {
+        #if os(iOS)
         if hidden { content.toolbar(.hidden, for: .navigationBar) } else { content }
+        #else
+        // A Mac window keeps its toolbar over a web section: it carries back, reload and search.
+        content
+        #endif
+    }
+}
+
+/// Copies a line of text (a phone number, a ready reply) to the clipboard of whichever system this is.
+enum MajalClipboard {
+    static func copy(_ text: String) {
+        #if canImport(UIKit)
+        UIPasteboard.general.string = text
+        #elseif canImport(AppKit)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        #endif
     }
 }
 

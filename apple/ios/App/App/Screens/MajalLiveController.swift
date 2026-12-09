@@ -1,5 +1,5 @@
 import Foundation
-#if canImport(ActivityKit)
+#if canImport(ActivityKit) && os(iOS)
 import ActivityKit
 #endif
 
@@ -16,7 +16,7 @@ final class MajalLive {
     /// `kind` is the kind of activity this reading is about; a plan of nil means that event is over (or never was).
     /// `final` is the last word to show when it ended on its own (sold out, queue cleared).
     func sync(kind: String, plan: MajalLiveBuild.Plan?, final: (String) -> MajalLiveState?) {
-        #if canImport(ActivityKit)
+        #if canImport(ActivityKit) && os(iOS)
         guard #available(iOS 16.2, *) else { return }
         for gone in Activity<MajalLiveAttributes>.activities where gone.activityState != .active {
             Task { await gone.end(nil, dismissalPolicy: .immediate) }
@@ -46,13 +46,13 @@ final class MajalLive {
 
     /// Signed out or another account: nothing of the last person stays on the Lock Screen.
     func forget() {
-        #if canImport(ActivityKit)
+        #if canImport(ActivityKit) && os(iOS)
         guard #available(iOS 16.2, *) else { return }
         for a in Activity<MajalLiveAttributes>.activities { end(a, final: nil) }
         #endif
     }
 
-    #if canImport(ActivityKit)
+    #if canImport(ActivityKit) && os(iOS)
     @available(iOS 16.2, *)
     private func end(_ a: Activity<MajalLiveAttributes>, final: MajalLiveState?) {
         Task {

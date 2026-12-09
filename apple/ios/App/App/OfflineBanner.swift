@@ -1,7 +1,7 @@
 import UIKit
 
 /// Small floating notice shown while the device has no connection.
-/// Text follows the device language (Arabic or English) and Dynamic Type.
+/// Arabic, like the app (whatever the device language), and follows Dynamic Type.
 final class OfflineBanner: UIView {
     private let label = UILabel()
 
@@ -12,8 +12,7 @@ final class OfflineBanner: UIView {
         layer.cornerCurve = .continuous
         isAccessibilityElement = true
         accessibilityTraits = .staticText
-        let isArabic = Locale.preferredLanguages.first?.hasPrefix("ar") ?? false
-        label.text = isArabic ? "لا يوجد اتصال بالإنترنت — سيُعاد التحميل تلقائياً عند عودته" : "You're offline — the page will reload when the connection returns"
+        label.text = "لا يوجد اتصال بالإنترنت — سيُعاد التحميل تلقائياً عند عودته"
         accessibilityLabel = label.text
         label.textColor = .systemBackground
         label.font = UIFont.preferredFont(forTextStyle: .footnote)

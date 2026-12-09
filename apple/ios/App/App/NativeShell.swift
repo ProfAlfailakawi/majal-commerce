@@ -617,7 +617,14 @@ struct TabsShell: View {
                 morePath = [r.id]
             }
         }
-        .modifier(AppQuickAccessTipModifier())
+        // Above the bar, never on it: an inline tip, not a popover, so it cannot hold back a sheet.
+        .overlay(alignment: .bottom) {
+            if !model.moreItems.isEmpty, selection != ShellScript.moreID {
+                AppQuickAccessTipBanner()
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, AppQuickAccessTipBanner.barClearance)
+            }
+        }
     }
 
     private func choose(_ new: String) {
@@ -627,7 +634,12 @@ struct TabsShell: View {
         }
         selection = new
         selectionHaptic()
-        if new == ShellScript.moreID { morePath = [] } else { model.openDestination(new) }
+        if new == ShellScript.moreID {
+            morePath = []
+            AppQuickAccessTipBanner.hintFollowed()   // the person found «المزيد»: the tip is done
+        } else {
+            model.openDestination(new)
+        }
     }
 
     /// The page moved on its own (a card, a link): the tab follows, without navigating again.
@@ -962,19 +974,30 @@ enum ShellDebug {
 #endif
 
 @available(iOS 17.0, *)
-private struct AppQuickAccessTip: Tip {
+struct AppQuickAccessTip: Tip {
     var title: Text { Text("أقسام إضافية") }
     var message: Text? { Text("استكشف المنتجات والطلبات ومساحة المورد من أقسام التطبيق.") }
     var image: Image? { Image(systemName: "ellipsis.circle") }
+    /// Once, ever: closed, or the hinted «المزيد» opened, it does not come back.
+    var options: [any TipOption] { [Tips.MaxDisplayCount(1)] }
 }
 
-private struct AppQuickAccessTipModifier: ViewModifier {
-    @ViewBuilder
-    func body(content: Content) -> some View {
+/// The quick-access tip, shown inline just above the tab bar (it never covers the bar, and as an
+/// inline view rather than a popover it never stands in the way of a `.sheet`).
+struct AppQuickAccessTipBanner: View {
+    /// The system tab bar's height above the bottom safe area, plus a small gap.
+    static let barClearance: CGFloat = 57
+
+    @MainActor
+    static func hintFollowed() {
+        if #available(iOS 17.0, *) { AppQuickAccessTip().invalidate(reason: .actionPerformed) }
+    }
+
+    var body: some View {
         if #available(iOS 17.0, *) {
-            content.popoverTip(AppQuickAccessTip(), arrowEdge: .bottom)
-        } else {
-            content
+            TipView(AppQuickAccessTip(), arrowEdge: .bottom)
+                .tipBackground(.regularMaterial)
+                .environment(\.layoutDirection, .rightToLeft)
         }
     }
 }
