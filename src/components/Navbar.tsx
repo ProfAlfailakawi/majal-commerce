@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { SurfaceType, User, UserRole } from '../types/majal';
 import { MajalMark } from './brand/MajalMark';
+import { GlassSectionBar, useGlassBarTheme } from './common/GlassSectionBar';
 import { MajalLoader } from './brand/MajalLoader';
 import { store } from '../lib/store';
 import { AI_ASSISTANT_ENABLED, INTEGRATION_SIMULATORS_ENABLED, IS_DEMO_MODE, DEMO_AVAILABLE, enterDemoMode, exitDemoMode, resetDemoData } from '../lib/runtime';
@@ -238,6 +239,11 @@ export const Navbar: React.FC<NavbarProps> = ({
         setServerUnreadCount(0);
       });
   };
+
+  // Portrait phones: up to five sections sit on one piece of glass (GlassSectionBar). Six sections (السوبر أدمن),
+  // the iPhone Duo and the high-contrast theme keep the classic bar.
+  const glassTheme = useGlassBarTheme();
+  const glassBar = glassTheme !== '' && surfaces.length <= 5;
 
   // On phones the section strip scrolls sideways; keep the current section in view.
   const mobileNavRef = useRef<HTMLDivElement>(null);
@@ -527,8 +533,20 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
-        <div ref={mobileNavRef} className="majal-section-rail xl:hidden flex flex-nowrap items-center gap-2 py-2 sm:py-2.5 border-t border-white/10 text-xs overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="أقسام المنصة">
-          {surfaces.map(s => {
+        <div ref={mobileNavRef} className="majal-section-rail xl:hidden flex flex-nowrap items-center gap-2 py-2 sm:py-2.5 border-t border-white/10 text-xs overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="أقسام المنصة" data-glass={glassBar ? '' : undefined}>
+          {glassBar ? (
+            <GlassSectionBar
+              theme={glassTheme}
+              label="أقسام المنصة"
+              active={activeSurface}
+              onSelect={id => onSurfaceChange(id as SurfaceType)}
+              sections={surfaces.map(s => ({
+                id: s.id, long: s.labelAr, short: shortLabels[s.id],
+                // Same icon, without its size classes: the glass sizes it.
+                icon: React.isValidElement<{ className?: string }>(s.icon) ? React.cloneElement(s.icon, { className: undefined }) : s.icon,
+              }))}
+            />
+          ) : surfaces.map(s => {
             const isActive = activeSurface === s.id;
             return (
               <button
