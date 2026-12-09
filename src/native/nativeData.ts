@@ -89,3 +89,19 @@ export const NATIVE_APPROVAL_PANES = ['PRODUCTS', 'ECOSYSTEM', 'DIRECTORY', 'LIS
 export type NativeApprovalPane = (typeof NATIVE_APPROVAL_PANES)[number];
 export const isNativeApprovalPane = (value: unknown): value is NativeApprovalPane =>
   typeof value === 'string' && (NATIVE_APPROVAL_PANES as readonly string[]).includes(value);
+
+/**
+ * القسم المطلوب ينتظر هنا حتى يقرأه مركز العمليات: إن كان مركّباً يصله الحدث، وإن كان يُحمَّل لاحقاً (حزمة كسولة)
+ * يأخذه عند التركيب. لا سباق توقيت، ويُستهلك مرة واحدة.
+ */
+let pendingApprovalPane: NativeApprovalPane | null = null;
+export function requestApprovalPane(pane: unknown): boolean {
+  if (!isNativeApprovalPane(pane)) return false;
+  pendingApprovalPane = pane;
+  return true;
+}
+export function takePendingApprovalPane(): NativeApprovalPane | null {
+  const pane = pendingApprovalPane;
+  pendingApprovalPane = null;
+  return pane;
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildNativeData, isNativeApprovalPane, isNativeId, nativeRequestHeaders, NATIVE_ACTION_NAMES } from '../native/nativeData';
+import { buildNativeData, isNativeApprovalPane, requestApprovalPane, takePendingApprovalPane, isNativeId, nativeRequestHeaders, NATIVE_ACTION_NAMES } from '../native/nativeData';
 
 test('زائر: لا حساب ولا دور ولا تجريبي', () => {
   const d = buildNativeData({ accountId: null, role: 'CONSUMER', authenticated: false, demo: true });
@@ -41,4 +41,13 @@ test('أقسام الاعتمادات التي تفتحها الشاشة الأ�
   assert.equal(isNativeApprovalPane('campaigns'), false);
   assert.equal(isNativeApprovalPane('SETTLEMENTS'), false);
   assert.equal(isNativeApprovalPane(7), false);
+});
+
+test('القسم المطلوب ينتظر حتى تقرأه اللوحة مرة واحدة', () => {
+  assert.equal(takePendingApprovalPane(), null);
+  assert.equal(requestApprovalPane('SETTLEMENTS'), false);
+  assert.equal(takePendingApprovalPane(), null);
+  assert.equal(requestApprovalPane('CAMPAIGNS'), true);
+  assert.equal(takePendingApprovalPane(), 'CAMPAIGNS');
+  assert.equal(takePendingApprovalPane(), null);
 });
