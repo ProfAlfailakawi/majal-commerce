@@ -3,9 +3,16 @@ import SwiftUI
 // MARK: - الموافقات: المنتجات، المنظومة، السلامة (moderation / ecosystem / safety endpoints)
 
 enum MajalApprovalPane: String, CaseIterable, Identifiable {
-    case products, ecosystem, safety
+    case products, ecosystem, showcase, safety
     var id: String { rawValue }
-    var title: String { self == .products ? "المنتجات" : self == .ecosystem ? "المنظومة" : "السلامة" }
+    var title: String {
+        switch self {
+        case .products: return "المنتجات"
+        case .ecosystem: return "المنظومة"
+        case .showcase: return "المعروض"
+        case .safety: return "السلامة"
+        }
+    }
 }
 
 @MainActor
@@ -13,6 +20,8 @@ final class MajalApprovalsModel: ObservableObject {
     let products = KitResource<MApprovalBundle>()
     let queue = KitResource<MReviewQueue>()
     let safety = KitResource<MSafetyQueues>()
+    /// The supplier directory and the businesses for sale (ShowcaseAdmin.tsx DIRECTORY + LISTINGS); the campaigns stay on the page.
+    let showcase = KitResource<MShowcaseOverview>()
     @Published var busy: String?
     @Published var notice: (text: String, ok: Bool)?
     private var native: MajalNative { MajalNative.shared }
@@ -21,7 +30,8 @@ final class MajalApprovalsModel: ObservableObject {
         async let a: Void = loadProducts(force: force)
         async let b: Void = loadQueue(force: force)
         async let c: Void = loadSafety(force: force)
-        _ = await (a, b, c)
+        async let d: Void = loadShowcase(force: force)
+        _ = await (a, b, c, d)
         // What leaves the app: the widget's reading (counts only). Only once every queue has answered, so it is never half a count.
         if let p = products.value, let q = queue.value, let s = safety.value {
             MajalCompanion.shared.update(MajalBriefingBuild.approvals(products: p.pending.count, suppliers: q.suppliers.count, jobs: q.jobs.count,
@@ -47,6 +57,13 @@ final class MajalApprovalsModel: ObservableObject {
         guard native.isSignedIn else { return }
         await safety.load(key: "approvals-safety", store: native.store, force: force) { [native] in
             try await native.api.get("/api/v1/safety/admin/queues")
+        }
+    }
+
+    func loadShowcase(force: Bool = false) async {
+        guard native.isSignedIn else { return }
+        await showcase.load(key: "approvals-showcase", store: native.store, force: force) { [native] in
+            try await native.api.get("/api/v1/showcase/admin/overview")
         }
     }
 
@@ -97,6 +114,24 @@ final class MajalApprovalsModel: ObservableObject {
                                                   json: ["decision": approved ? "APPROVED" : "REJECTED", "adminNote": approved ? "" : MApprovals.jobRejectedNote])
         }, reload: { [self] in await loadQueue(force: true) })
     }
+    /// The directory: «اعتماد ونشر», or «رفض» / «إخفاء» with the page's note (POST /showcase/admin/suppliers/:id/review).
+    func reviewDirectory(_ s: MDirectorySupplier, approve: Bool) async {
+        guard MajalIDs.isSafe(s.id) else { return }
+        _ = await write(s.id, success: approve ? "اعتُمد «\(s.name)» ونُشر في الدليل." : s.status == "APPROVED" ? "أُخفي «\(s.name)» من الدليل." : "رُفض «\(s.name)».", {
+            try await native.api.sendIgnoringBody("POST", "/api/v1/showcase/admin/suppliers/\(s.id)/review",
+                                                  json: ["decision": approve ? "APPROVED" : "REJECTED", "adminNote": approve ? "" : MShowcase.supplierRejectNote])
+        }, reload: { [self] in await loadShowcase(force: true) })
+    }
+    /// A business for sale: approve and publish, mark sold, or refuse / hide (POST /showcase/admin/businesses/:id/review).
+    func reviewListing(_ l: MBusinessListing, decision: String) async {
+        guard MajalIDs.isSafe(l.id), ["APPROVED", "SOLD", "REJECTED"].contains(decision) else { return }
+        let done = decision == "APPROVED" ? "اعتُمد «\(l.title)» ونُشر." : decision == "SOLD" ? "سُجّل «\(l.title)» مبيعًا." : l.status == "APPROVED" ? "أُخفي «\(l.title)»." : "رُفض «\(l.title)»."
+        _ = await write(l.id, success: done, {
+            try await native.api.sendIgnoringBody("POST", "/api/v1/showcase/admin/businesses/\(l.id)/review",
+                                                  json: ["decision": decision, "adminNote": decision == "REJECTED" ? MShowcase.listingRejectNote : ""])
+        }, reload: { [self] in await loadShowcase(force: true) })
+    }
+
     func resolve(_ r: MReviewReport, hide: Bool) async {
         _ = await write(r.id, success: hide ? "أُخفي التقييم." : "أُغلق البلاغ دون إجراء.", {
             try await native.api.sendIgnoringBody("POST", "/api/v1/safety/admin/review-reports/\(r.id)/resolve", json: ["decision": hide ? "HIDE" : "DISMISS"])
@@ -118,6 +153,16 @@ struct MajalApprovalsScreen: View {
     @State private var showNotifications = false
     @State private var approving: MApprovalProduct?
     @State private var rejecting: MApprovalProduct?
+    @State private var refusingSupplier: MDirectorySupplier?
+    @State private var listingDecision: ListingDecision?
+    @State private var allSuppliers = false
+    @State private var allListings = false
+
+    struct ListingDecision: Identifiable {
+        let listing: MBusinessListing
+        let decision: String
+        var id: String { listing.id + decision }
+    }
 
     var body: some View {
         MajalStack {
@@ -139,6 +184,7 @@ struct MajalApprovalsScreen: View {
                         switch pane {
                         case .products: productsPane
                         case .ecosystem: ecosystemPane
+                        case .showcase: showcasePane
                         case .safety: safetyPane
                         }
                     }
@@ -159,10 +205,22 @@ struct MajalApprovalsScreen: View {
             Button("إلغاء", role: .cancel) {}
         } message: { p in Text("«\(p.name)» من \(p.creatorName) يصير ظاهرًا للإطلاق، ويُبلَّغ المبدع.") }
         .sheet(item: $rejecting) { p in RejectSheet(product: p, model: model) }
+        .confirmationDialog(refusingSupplier?.status == "APPROVED" ? "إخفاء المورد من الدليل؟" : "رفض طلب المورد؟",
+                            isPresented: Binding(get: { refusingSupplier != nil }, set: { if !$0 { refusingSupplier = nil } }), titleVisibility: .visible, presenting: refusingSupplier) { s in
+            Button(s.status == "APPROVED" ? "إخفاء" : "رفض", role: .destructive) { Task { await model.reviewDirectory(s, approve: false) } }
+            Button("إلغاء", role: .cancel) {}
+        } message: { s in Text("«\(s.name)» — تصل الملاحظة: \(MShowcase.supplierRejectNote)") }
+        .confirmationDialog(listingDecision.map { $0.decision == "SOLD" ? "تسجيل المشروع مبيعًا؟" : $0.listing.status == "APPROVED" ? "إخفاء المشروع؟" : "رفض المشروع؟" } ?? "",
+                            isPresented: Binding(get: { listingDecision != nil }, set: { if !$0 { listingDecision = nil } }), titleVisibility: .visible, presenting: listingDecision) { d in
+            Button(d.decision == "SOLD" ? "تم البيع" : d.listing.status == "APPROVED" ? "إخفاء" : "رفض", role: d.decision == "SOLD" ? nil : .destructive) {
+                Task { await model.reviewListing(d.listing, decision: d.decision) }
+            }
+            Button("إلغاء", role: .cancel) {}
+        } message: { d in Text(d.decision == "SOLD" ? "«\(d.listing.title)» يختفي من العرض ويُسجَّل مبيعًا." : "«\(d.listing.title)» — تصل الملاحظة: \(MShowcase.listingRejectNote)") }
         .sheet(isPresented: $showNotifications) { MajalNotificationsSheet(open: { actions.go($0) }) }
     }
 
-    private var header: some View { MajalApprovalsHeader(products: model.products, queue: model.queue, safety: model.safety) }
+    private var header: some View { MajalApprovalsHeader(products: model.products, queue: model.queue, safety: model.safety, showcase: model.showcase) }
 
     private func empty(_ symbol: String, _ title: String, _ message: String) -> some View {
         KitEmptyView(symbol: symbol, title: title, message: message).frame(minHeight: 260)
@@ -171,7 +229,7 @@ struct MajalApprovalsScreen: View {
     private var webCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label("بقية أقسام الإدارة", systemImage: "safari").font(.subheadline.weight(.semibold)).foregroundStyle(KitTheme.textPrimary)
-            Text("الدليل والإعلانات والحملات والوظائف والمراجعة التفصيلية تبقى في الموقع.").font(.footnote).foregroundStyle(KitTheme.textSecondary)
+            Text("حملات الشركات (الإنشاء والاستهداف والتقارير) والمراجعة التفصيلية تبقى في الموقع.").font(.footnote).foregroundStyle(KitTheme.textSecondary)
             MajalSecondaryButton(title: "افتح الموافقات في الويب", symbol: "safari") { actions.showPage() }
         }
         .kitCard()
@@ -199,7 +257,7 @@ struct MajalApprovalsScreen: View {
     private func productCard(_ p: MApprovalProduct) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                MajalDishArt(name: p.name, category: p.category).frame(width: 64, height: 64).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                MajalDishArt(name: p.name, category: p.category, scrim: false).frame(width: 64, height: 64).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(p.name).font(.subheadline.weight(.bold)).foregroundStyle(KitTheme.textPrimary)
                     Text("من \(p.creatorName)").font(.footnote).foregroundStyle(KitTheme.textSecondary)
@@ -261,6 +319,136 @@ struct MajalApprovalsScreen: View {
             }
             .refreshable { await model.loadAll(force: true) }
         }
+    }
+
+    // MARK: Directory and businesses for sale (ShowcaseAdmin.tsx DIRECTORY + LISTINGS)
+
+    private var showcasePane: some View {
+        KitResourceView(resource: model.showcase, retry: { Task { await model.loadShowcase(force: true) } }) { o in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: KitTheme.Space.m) {
+                    MajalSectionTitle(title: "دليل الموردين", meta: o.pendingSuppliers > 0 ? "\(o.pendingSuppliers) بانتظار القرار" : nil, symbol: "truck.box")
+                    if o.suppliers.isEmpty { emptyLine("لا توجد طلبات موردين.") }
+                    let sup = MShowcase.folded(o.suppliers, status: \.status, all: allSuppliers)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: KitTheme.Space.m, alignment: .top)], spacing: KitTheme.Space.m) {
+                        ForEach(sup.shown) { s in directoryCard(s) }
+                    }
+                    foldToggle(hidden: sup.hidden, all: $allSuppliers)
+
+                    MajalSectionTitle(title: "مشاريع للبيع", meta: o.pendingListings > 0 ? "\(o.pendingListings) بانتظار القرار" : nil, symbol: "storefront")
+                        .padding(.top, KitTheme.Space.s)
+                    if o.listings.isEmpty { emptyLine("لا توجد مشاريع.") }
+                    let lis = MShowcase.folded(o.listings, status: \.status, all: allListings)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: KitTheme.Space.m, alignment: .top)], spacing: KitTheme.Space.m) {
+                        ForEach(lis.shown) { l in listingCard(l) }
+                    }
+                    foldToggle(hidden: lis.hidden, all: $allListings)
+
+                    campaignsCard
+                }
+                .padding(KitTheme.Space.l).majalReadable(900)
+            }
+            .refreshable { await model.loadAll(force: true) }
+        }
+    }
+
+    private func emptyLine(_ text: String) -> some View {
+        Text(text).font(.footnote).foregroundStyle(KitTheme.textSecondary)
+            .frame(maxWidth: .infinity).padding(20)
+            .background(RoundedRectangle(cornerRadius: KitTheme.Radius.m, style: .continuous).strokeBorder(KitTheme.separator, style: StrokeStyle(lineWidth: 1, dash: [6, 5])))
+    }
+
+    @ViewBuilder
+    private func foldToggle(hidden: Int, all: Binding<Bool>) -> some View {
+        if hidden > 0 || all.wrappedValue {
+            MajalSecondaryButton(title: all.wrappedValue ? "إخفاء المعالَج" : "عرض الكل (\(hidden) أخرى)", tone: KitTheme.textSecondary) {
+                KitHaptics.select(); withAnimation { all.wrappedValue.toggle() }
+            }
+        }
+    }
+
+    private func statusChip(_ status: String) -> some View {
+        KitChip(text: MShowcase.status(status), tint: status == "PENDING_REVIEW" ? KitTheme.warning : status == "REJECTED" ? KitTheme.danger : KitTheme.success)
+    }
+
+    private func contactLine(_ who: String, phone: String, isPublic: Bool, publicWords: String) -> some View {
+        HStack(spacing: 4) {
+            if !who.isEmpty { Text(who) ; Text("·") }
+            if !phone.isEmpty { Text(phone).environment(\.layoutDirection, .leftToRight).monospacedDigit(); Text("·") }
+            Text(isPublic ? publicWords : "الرقم مخفي")
+        }
+        .font(.caption).foregroundStyle(KitTheme.textSecondary).lineLimit(2)
+        .contextMenu { if !phone.isEmpty { Button { MajalClipboard.copy(phone); KitHaptics.tap() } label: { Label("نسخ الرقم", systemImage: "doc.on.doc") } } }
+    }
+
+    private func directoryCard(_ s: MDirectorySupplier) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text([MShowcase.supplierCategory(s.category), s.region].filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(.caption.weight(.heavy)).foregroundStyle(KitTheme.accent)
+                    Text(s.name).font(.subheadline.weight(.bold)).foregroundStyle(KitTheme.textPrimary)
+                }
+                Spacer(minLength: 6)
+                statusChip(s.status)
+            }
+            if !s.description.isEmpty { Text(s.description).font(.footnote).foregroundStyle(KitTheme.textSecondary).lineLimit(2).lineSpacing(3) }
+            contactLine(s.contactName, phone: s.contactPhone, isPublic: s.contactPublic, publicWords: "الرقم يظهر")
+            MajalRow(spacing: 8) {
+                if s.status != "APPROVED" {
+                    MajalPrimaryButton(title: "اعتماد ونشر", symbol: "checkmark", busy: model.busy == s.id, disabled: model.busy != nil, tone: KitTheme.success) {
+                        Task { await model.reviewDirectory(s, approve: true) }
+                    }
+                }
+                MajalSecondaryButton(title: s.status == "APPROVED" ? "إخفاء" : "رفض", symbol: "xmark", disabled: model.busy != nil, tone: KitTheme.danger) { refusingSupplier = s }
+            }
+        }
+        .kitCard()
+        .accessibilityElement(children: .contain)
+    }
+
+    private func listingCard(_ l: MBusinessListing) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text([MShowcase.sector(l.sector), l.city].filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(.caption.weight(.heavy)).foregroundStyle(KitTheme.accent)
+                    Text(l.title).font(.subheadline.weight(.bold)).foregroundStyle(KitTheme.textPrimary)
+                }
+                Spacer(minLength: 6)
+                statusChip(l.status)
+            }
+            if !l.summary.isEmpty { Text(l.summary).font(.footnote).foregroundStyle(KitTheme.textSecondary).lineLimit(3).lineSpacing(3) }
+            contactLine(l.sellerName, phone: l.contactPhone, isPublic: l.contactPublic, publicWords: "الرقم يظهر للجمهور")
+            MajalRow(spacing: 8) {
+                if l.status != "APPROVED" {
+                    MajalPrimaryButton(title: "اعتماد ونشر", symbol: "checkmark", busy: model.busy == l.id, disabled: model.busy != nil, tone: KitTheme.success) {
+                        Task { await model.reviewListing(l, decision: "APPROVED") }
+                    }
+                } else {
+                    MajalSecondaryButton(title: "تم البيع", disabled: model.busy != nil, tone: KitTheme.info) { listingDecision = ListingDecision(listing: l, decision: "SOLD") }
+                }
+                MajalSecondaryButton(title: l.status == "APPROVED" ? "إخفاء" : "رفض", symbol: "xmark", disabled: model.busy != nil, tone: KitTheme.danger) {
+                    listingDecision = ListingDecision(listing: l, decision: "REJECTED")
+                }
+            }
+        }
+        .kitCard()
+        .accessibilityElement(children: .contain)
+    }
+
+    /// The campaigns form (and its ad billing) stays on the page: this opens the approvals there, on «حملات الشركات».
+    private var campaignsCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("حملات الشركات", systemImage: "megaphone").font(.subheadline.weight(.semibold)).foregroundStyle(KitTheme.textPrimary)
+            Text("إنشاء الحملات واستهدافها ونسخ A/B وتقارير الشركات تبقى في الموقع.").font(.footnote).foregroundStyle(KitTheme.textSecondary)
+            MajalSecondaryButton(title: "افتح حملات الشركات في الويب", symbol: "safari") {
+                KitHaptics.select()
+                native.openApprovalsInPage("CAMPAIGNS")
+                actions.showPage()
+            }
+        }
+        .kitCard()
     }
 
     // MARK: Safety
@@ -345,10 +533,12 @@ private struct MajalApprovalsHeader: View {
     @ObservedObject var products: KitResource<MApprovalBundle>
     @ObservedObject var queue: KitResource<MReviewQueue>
     @ObservedObject var safety: KitResource<MSafetyQueues>
+    @ObservedObject var showcase: KitResource<MShowcaseOverview>
     var body: some View {
         MajalStatsRow(spacing: KitTheme.Space.s) {
             MajalStat(value: MMoney.count(products.value?.pending.count ?? 0), label: "منتجات بانتظار القرار", symbol: "shippingbox.fill", tint: KitTheme.warning)
-            MajalStat(value: MMoney.count((queue.value?.suppliers.count ?? 0) + (queue.value?.jobs.count ?? 0)), label: "طلبات المنظومة", symbol: "building.2.fill", tint: KitTheme.info)
+            MajalStat(value: MMoney.count((queue.value?.suppliers.count ?? 0) + (queue.value?.jobs.count ?? 0) + (showcase.value?.pendingSuppliers ?? 0) + (showcase.value?.pendingListings ?? 0)),
+                      label: "طلبات المنظومة والمعروض", symbol: "building.2.fill", tint: KitTheme.info)
             MajalStat(value: MMoney.count(safety.value?.reviewReports.count ?? 0), label: "بلاغات السلامة", symbol: "shield.lefthalf.filled", tint: KitTheme.danger)
         }
         .padding(.horizontal, KitTheme.Space.l).padding(.top, KitTheme.Space.s)

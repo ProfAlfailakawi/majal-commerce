@@ -8,6 +8,8 @@ final class MajalMarketModel: ObservableObject {
     @Published var follows: Set<String> = []
     @Published var summaries: [String: MReviewSummary] = [:]
     @Published var message: (text: String, ok: Bool)?
+    /// The «خلّوه» answer under the featured card (the page's `voteMessage`).
+    @Published var vote: (text: String, ok: Bool)?
     private var asked: Set<String> = []
     /// Creators whose follow / unfollow is on its way: a second tap on the heart does nothing until the first is answered.
     private var followBusy: Set<String> = []
@@ -60,6 +62,15 @@ final class MajalMarketModel: ObservableObject {
         } catch let e as KitError {
             KitHaptics.error(); flash(e.message, ok: false)
         } catch { KitHaptics.error(); flash(KitError.server(0, nil).message, ok: false) }
+    }
+
+    /// «خلّوه»: a vote is a review, and the page takes a review only on a paid order of one's own (store.submitReview), so it
+    /// sends nothing from here and answers with its refusal line. The native button does exactly the same: nothing leaves the app.
+    func keepVote() {
+        KitHaptics.warning()
+        let text = MMarket.keepVoteRefusal
+        withAnimation(.easeOut(duration: 0.2)) { vote = (text, false) }
+        Task { try? await Task.sleep(nanoseconds: 3_200_000_000); if vote?.text == text { withAnimation { vote = nil } } }
     }
 
     private func flash(_ text: String, ok: Bool) {
@@ -163,10 +174,7 @@ struct MajalMarketScreen: View {
     private func creatorStrip(_ item: MMarketItem) -> some View {
         let following = model.follows.contains(item.creatorId)
         return MajalRow(spacing: 12) {
-            Text(String(item.creatorName.prefix(1))).font(.headline.weight(.bold)).foregroundStyle(KitTheme.accent)
-                .frame(width: 44, height: 44)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(KitTheme.accent.opacity(0.16)))
-                .accessibilityHidden(true)
+            MajalAvatar(name: item.creatorName, path: item.creatorAvatar, size: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.creatorName).font(.subheadline.weight(.bold)).foregroundStyle(KitTheme.textPrimary)
                 if !item.creatorSpecialty.isEmpty { Text(item.creatorSpecialty).font(.caption).foregroundStyle(KitTheme.textSecondary) }
@@ -200,9 +208,12 @@ struct MajalMarketScreen: View {
                 }
             }
             VStack(spacing: 14) {
+                // The page's four tiles: taste, «يكرر» (a ring that shows only while there are no reviews to read), «خلّوه» as a ring, what is left.
+                let reviewed = (summary?.count ?? 0) > 0
                 MajalRow(spacing: 8) {
                     MetricTile(symbol: "star.fill", value: summary.map { $0.count > 0 ? String(format: "%.1f", $0.taste) : "—" } ?? "—", label: "الطعم")
-                    MetricTile(symbol: "heart.fill", value: summary.map { $0.count > 0 ? "\($0.keepItPercent)%" : "—" } ?? "—", label: "خلّوه")
+                    if !reviewed { MajalRingTile(percent: nil, label: "يكرر", tint: KitTheme.accent) }
+                    MajalRingTile(percent: reviewed ? summary?.keepItPercent : nil, label: "خلّوه", tint: KitTheme.info)
                     MetricTile(symbol: "shippingbox.fill", value: item.remaining.map { MMoney.count($0) } ?? "∞", label: item.remaining == nil ? "بلا سقف" : "متبقي")
                 }
                 MajalRow(spacing: 10) {
@@ -215,6 +226,19 @@ struct MajalMarketScreen: View {
                     }
                     .buttonStyle(KitPress())
                     .accessibilityLabel("جواز المنتج: \(item.title)")
+                    Button { model.keepVote() } label: {
+                        Label("خلوه", systemImage: "heart")
+                            .font(.subheadline.weight(.heavy)).foregroundStyle(KitTheme.success)
+                            .padding(.horizontal, 14).frame(minHeight: 48)
+                            .background(KitTheme.surfaceRaised.opacity(0.8), in: RoundedRectangle(cornerRadius: KitTheme.Radius.s + 4, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: KitTheme.Radius.s + 4, style: .continuous).strokeBorder(KitTheme.separator, lineWidth: 1))
+                    }
+                    .buttonStyle(KitPress())
+                    .accessibilityLabel("خلوه: صوّت لإبقاء \(item.title)")
+                }
+                if let vote = model.vote {
+                    MajalBanner(message: vote.text, tone: vote.ok ? KitTheme.success : KitTheme.danger, symbol: vote.ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                        .transition(.opacity)
                 }
             }
             .padding(16)
@@ -260,7 +284,7 @@ struct MajalMarketScreen: View {
 
     private var webOnlyCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label("الوظائف الكويتية، الإعلانات، وتصويت «خلّوه»", systemImage: "safari").font(.subheadline.weight(.semibold)).foregroundStyle(KitTheme.textPrimary)
+            Label("الوظائف الكويتية والإعلانات", systemImage: "safari").font(.subheadline.weight(.semibold)).foregroundStyle(KitTheme.textPrimary)
             Text("تبقى هذه الأقسام في الموقع كما هي.").font(.footnote).foregroundStyle(KitTheme.textSecondary)
             MajalSecondaryButton(title: "افتح السوق في الويب", symbol: "safari") { actions.showPage() }
         }
@@ -275,6 +299,40 @@ struct MajalMarketScreen: View {
 }
 
 // MARK: - Pieces
+
+/// The creator's portrait (Avatar.tsx): their own picture when there is one, else the first letter on gold, as a squircle.
+struct MajalAvatar: View {
+    let name: String
+    let path: String?
+    var size: CGFloat = 44
+
+    private var url: URL? {
+        guard let path, !path.isEmpty, let u = URL(string: path, relativeTo: KitConfig.current.baseURL)?.absoluteURL, u.scheme == "https" else { return nil }
+        return u
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
+        Group {
+            if let url {
+                AsyncImage(url: url) { phase in
+                    if let image = phase.image { image.resizable().scaledToFill() } else { initial }
+                }
+            } else { initial }
+        }
+        .frame(width: size, height: size)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(KitTheme.accent.opacity(0.25), lineWidth: 1))
+        .accessibilityHidden(true)
+    }
+
+    private var initial: some View {
+        Text(String(name.trimmingCharacters(in: .whitespaces).prefix(1)).isEmpty ? "؟" : String(name.trimmingCharacters(in: .whitespaces).prefix(1)))
+            .font(.system(size: max(11, size * 0.38), weight: .heavy)).foregroundStyle(KitTheme.accent)
+            .frame(width: size, height: size)
+            .background(KitTheme.accent.opacity(0.16))
+    }
+}
 
 private struct FollowButton: View {
     let following: Bool

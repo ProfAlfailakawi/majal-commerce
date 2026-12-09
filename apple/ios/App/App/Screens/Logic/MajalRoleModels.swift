@@ -93,13 +93,38 @@ enum MRoleHome {
         default: return s ?? ""
         }
     }
+    /// The page's words (SupplierPortal.tsx). The server sends PENDING_REVIEW for a job the administration has not decided:
+    /// the old list missed it, so the raw code showed on the chip.
     static func jobStatus(_ s: String?) -> String {
         switch s ?? "" {
-        case "APPROVED": return "منشورة"
-        case "PENDING", "SUBMITTED": return "قيد المراجعة"
-        case "REJECTED": return "مرفوضة"
-        case "CLOSED": return "مغلقة"
-        default: return s ?? ""
+        case "APPROVED": return "معتمد"
+        case "PENDING_REVIEW", "PENDING", "SUBMITTED": return "بانتظار الإدارة"
+        case "REJECTED": return "مرفوض"
+        default: return "مغلق"
         }
+    }
+
+    enum StepState: String { case done, current, pending, returned, blocked }
+    struct Step: Equatable { let key: String; let label: String; let state: StepState }
+
+    /// «مسار اعتماد المورد» (SupplierPortal.tsx verificationSteps).
+    static func verificationSteps(_ vs: String?) -> [Step] {
+        let v = vs ?? "UNVERIFIED"
+        let reviewLabel = v == "NEEDS_ACTION" ? "يحتاج إجراء" : v == "SUSPENDED" ? "موقوف" : "قيد المراجعة"
+        let reviewState: StepState = v == "VERIFIED" ? .done : v == "NEEDS_ACTION" ? .returned : v == "SUSPENDED" ? .blocked : v == "PENDING" ? .current : .pending
+        return [
+            Step(key: "registered", label: "مسجّل", state: v == "UNVERIFIED" ? .current : .done),
+            Step(key: "review", label: reviewLabel, state: reviewState),
+            Step(key: "verified", label: "معتمد", state: v == "VERIFIED" ? .done : .pending)
+        ]
+    }
+
+    /// The registration number a supplier sends for review: trimmed, and never empty (the page's button stays off until then).
+    static func registrationProblem(_ text: String) -> String? {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // The server takes 3 to 80 characters (server/ecosystem.ts submit-verification).
+        if t.count < 3 { return "أدخل رقم السجل التجاري." }
+        if t.count > 80 { return "رقم السجل أطول من المسموح." }
+        return nil
     }
 }

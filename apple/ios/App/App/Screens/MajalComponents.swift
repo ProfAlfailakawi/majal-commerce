@@ -150,7 +150,6 @@ enum MajalScreens {
         case .market: MajalMarketScreen()
         case .warRoom: MajalWarRoomScreen()
         case .approvals: MajalApprovalsScreen()
-        case .creatorHome: MajalCreatorHomeScreen()
         case .supplierHome: MajalSupplierHomeScreen()
         }
     }
@@ -476,49 +475,380 @@ struct MajalGlow: View {
     }
 }
 
-// MARK: - The house art of a dish (the page draws SVG illustrations; the native screen draws the same idea: kind + a stable variant)
+// MARK: - The house art of a dish (ProductArt.tsx, drawn natively: the same gate arch, dotted ground, Sadu band and line drawing)
 
+/// The page shows MAJAL's own illustration for every product (src/components/common/ProductArt.tsx): a cream (light) or ink (dark)
+/// ground, the brand's gate arch, and a fine gold drawing of what the product is. This is that drawing, path for path, on a Canvas:
+/// the family comes from the name and category, and the same stable variant shifts the texture and ornament.
 struct MajalDishArt: View {
     let name: String
     let category: String
     var cornerRadius: CGFloat = KitTheme.Radius.m
+    /// The warm scrim under a title laid over the art (`.majal-art-scrim`).
+    var scrim = true
     @Environment(\.colorScheme) private var scheme
 
-    private var palette: (Color, Color) {
-        // The site's own hues: gold, steel blue, emerald, rose.
-        switch MDishArt.variant(of: name) {
-        case 0: return (Color(kitHex: "#C7A55B"), Color(kitHex: "#7D612B"))
-        case 1: return (Color(kitHex: "#4B6AA3"), Color(kitHex: "#1D2B44"))
-        case 2: return (Color(kitHex: "#34A88A"), Color(kitHex: "#0F4A3F"))
-        default: return (Color(kitHex: "#D86F7E"), Color(kitHex: "#6B2535"))
+    private struct Palette {
+        let ground, dot, glow, ring, window, windowEdge, line, fill, soft, band: Color
+    }
+
+    private var palette: Palette {
+        func rgb(_ r: Double, _ g: Double, _ b: Double, _ a: Double = 1) -> Color { Color(.sRGB, red: r / 255, green: g / 255, blue: b / 255, opacity: a) }
+        if scheme == .dark {
+            return Palette(ground: Color(kitHex: "#111B2E"), dot: rgb(232, 200, 128, 0.12), glow: rgb(199, 165, 91, 0.22), ring: rgb(232, 200, 128, 0.35),
+                           window: Color(kitHex: "#18243A"), windowEdge: rgb(232, 200, 128, 0.35), line: Color(kitHex: "#E8C880"),
+                           fill: Color(kitHex: "#C7A55B"), soft: rgb(199, 165, 91, 0.18), band: rgb(232, 200, 128, 0.4))
+        }
+        return Palette(ground: Color(kitHex: "#F6EFDF"), dot: rgb(138, 100, 32, 0.16), glow: Color(kitHex: "#FFF9EC"), ring: rgb(183, 131, 44, 0.45),
+                       window: Color(kitHex: "#FFFAF0"), windowEdge: Color(kitHex: "#DCC28A"), line: Color(kitHex: "#8A6420"),
+                       fill: Color(kitHex: "#C7A55B"), soft: rgb(232, 200, 128, 0.42), band: rgb(183, 131, 44, 0.5))
+    }
+
+    var body: some View {
+        let pal = palette
+        let family = MDishArt.family(name: name, category: category)
+        let v = MDishArt.artVariant(name: name, category: category)
+        Canvas { ctx, size in
+            // viewBox 0 0 480 270, preserveAspectRatio xMidYMid slice.
+            let k = max(size.width / 480, size.height / 270)
+            ctx.translateBy(x: (size.width - 480 * k) / 2, y: (size.height - 270 * k) / 2)
+            ctx.scaleBy(x: k, y: k)
+            let frame = CGRect(x: 0, y: 0, width: 480, height: 270)
+            ctx.fill(Path(frame), with: .color(pal.ground))
+            // The dotted ground, turned by the variant.
+            var dots = ctx
+            dots.clip(to: Path(frame))
+            dots.translateBy(x: 240, y: 135)
+            dots.rotate(by: .degrees(Double(v) * 15))
+            var dotPath = Path()
+            for x in stride(from: -360.0, through: 360.0, by: 24) {
+                for y in stride(from: -360.0, through: 360.0, by: 24) {
+                    dotPath.addEllipse(in: CGRect(x: x + 12 - 1.1, y: y + 12 - 1.1, width: 2.2, height: 2.2))
+                }
+            }
+            dots.fill(dotPath, with: .color(pal.dot))
+            ctx.fill(Path(frame), with: .radialGradient(Gradient(colors: [pal.glow, pal.glow.opacity(0)]),
+                                                        center: CGPoint(x: 240, y: 102.6), startRadius: 0, endRadius: 288))
+            // The gate: an outer ring arch and the inner window the product stands in.
+            ctx.stroke(Self.gate(left: 154, right: 326, top: 122, closed: false), with: .color(pal.ring), lineWidth: 1.5)
+            let window = Self.gate(left: 166, right: 314, top: 124, closed: true)
+            ctx.fill(window, with: .color(pal.window))
+            ctx.stroke(window, with: .color(pal.windowEdge), lineWidth: 1.5)
+            ctx.stroke(MajalSVGPath.parse("M120 238 H360"), with: .color(pal.windowEdge), lineWidth: 1.5)
+            // A Sadu-like chevron band on the ground line, shifted per product.
+            var band = ""
+            for i in 0..<10 { band += "M\(100 + i * 30 + (v % 3) * 8) 252 l8 -6 l8 6 " }
+            ctx.stroke(MajalSVGPath.parse(band), with: .color(pal.band), style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
+            for part in Self.glyph(family, v) {
+                var c = ctx
+                c.opacity = part.opacity
+                let path = MajalSVGPath.parse(part.d)
+                switch part.style {
+                case .line: c.stroke(path, with: .color(pal.line), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                case .thin: c.stroke(path, with: .color(pal.line), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                case .fill: c.fill(path, with: .color(pal.fill))
+                case .soft: c.fill(path, with: .color(pal.soft))
+                }
+            }
+        }
+        .overlay {
+            if scrim {
+                LinearGradient(stops: scheme == .dark
+                               ? [.init(color: Color(.sRGB, red: 7 / 255, green: 13 / 255, blue: 24 / 255, opacity: 0.94), location: 0),
+                                  .init(color: Color(.sRGB, red: 7 / 255, green: 13 / 255, blue: 24 / 255, opacity: 0.5), location: 0.4),
+                                  .init(color: .clear, location: 0.72)]
+                               : [.init(color: Color(.sRGB, red: 40 / 255, green: 28 / 255, blue: 8 / 255, opacity: 0.92), location: 0),
+                                  .init(color: Color(.sRGB, red: 40 / 255, green: 28 / 255, blue: 8 / 255, opacity: 0.8), location: 0.34),
+                                  .init(color: Color(.sRGB, red: 40 / 255, green: 28 / 255, blue: 8 / 255, opacity: 0.45), location: 0.52),
+                                  .init(color: .clear, location: 0.78)],
+                               startPoint: .bottom, endPoint: .top)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .accessibilityHidden(true)
+    }
+
+    /// `M left 262 V top A r r 0 0 1 right top V 262` (closed for the window): a round arch over two posts.
+    private static func gate(left: CGFloat, right: CGFloat, top: CGFloat, closed: Bool) -> Path {
+        var p = Path()
+        let r = (right - left) / 2, cx = left + r
+        p.move(to: CGPoint(x: left, y: 262))
+        p.addLine(to: CGPoint(x: left, y: top))
+        for i in 1...48 {
+            let a = Double.pi + Double.pi * Double(i) / 48
+            p.addLine(to: CGPoint(x: cx + r * CGFloat(cos(a)), y: top + r * CGFloat(sin(a))))
+        }
+        p.addLine(to: CGPoint(x: right, y: 262))
+        if closed { p.closeSubpath() }
+        return p
+    }
+
+    enum Stroke { case line, thin, fill, soft }
+    struct Part { let d: String; let style: Stroke; var opacity: Double = 1 }
+
+    private static func circle(_ x: Double, _ y: Double, _ r: Double) -> String {
+        ellipse(x, y, r, r)
+    }
+    /// An ellipse in path words: a 48-sided polygon, indistinguishable from the page's <ellipse> at these sizes.
+    private static func ellipse(_ cx: Double, _ cy: Double, _ rx: Double, _ ry: Double) -> String {
+        func f(_ d: Double) -> String { String(format: "%.2f", d) }
+        var s = ""
+        for i in 0..<48 {
+            let a = Double(i) / 48 * 2 * Double.pi
+            s += (i == 0 ? "M" : "L") + f(cx + rx * cos(a)) + " " + f(cy + ry * sin(a)) + " "
+        }
+        return s + "Z"
+    }
+
+    /// The line drawing for each family, centred on (240,172), roughly 110 wide: ProductArt.tsx `Glyph`, word for word.
+    static func glyph(_ family: MArtFamily, _ v: Int) -> [Part] {
+        switch family {
+        case .sweets:
+            var parts = [Part(d: "M180 214 h120 M196 214 l8 10 h72 l8 -10", style: .line)]
+            var dots: [(Double, Double)] = [(204, 196), (228, 196), (252, 196), (276, 196), (216, 174), (240, 174), (264, 174), (228, 152), (252, 152)]
+            if v % 2 == 1 { dots.append((240, 130)) }
+            for (i, d) in dots.enumerated() { parts.append(Part(d: circle(d.0, d.1, 11.5), style: i % 3 == v % 3 ? .fill : .line)) }
+            parts.append(Part(d: "M226 122 q14 -14 28 0", style: .thin, opacity: v % 2 == 1 ? 0 : 1))
+            return parts
+        case .bakery:
+            let loaf = "M176 206 q-6 -44 64 -50 q70 6 64 50 z"
+            var parts = [Part(d: loaf, style: .soft), Part(d: loaf, style: .line)]
+            for i in 0..<4 { parts.append(Part(d: "M\(206 + i * 22) \(178 - (i == 1 || i == 2 ? 6 : 0)) l12 -12", style: .line)) }
+            parts.append(Part(d: "M170 216 h140", style: .line))
+            let x = v % 2 == 1 ? 300 : 180
+            parts.append(Part(d: "M\(x) 150 q\(v % 2 == 1 ? 10 : -10) -24 0 -44", style: .thin))
+            for i in 0..<3 { parts.append(Part(d: ellipse(Double(x + (v % 2 == 1 ? 6 : -6)), Double(140 - i * 12), 3.5, 6), style: .fill)) }
+            return parts
+        case .drinks:
+            let glass = "M212 112 h56 l-7 104 h-42 z"
+            return [
+                Part(d: glass, style: .soft), Part(d: glass, style: .line),
+                Part(d: "M216 146 h48", style: .thin),
+                Part(d: "M\(250 + (v % 3) * 2) 160 L268 96 l14 -8", style: .line),
+                Part(d: circle(228, 176, 3), style: .fill), Part(d: circle(244, 194, 2.5), style: .fill), Part(d: circle(236, 160, 2), style: .fill),
+                Part(d: "M296 150 q6 10 0 14 q-6 -4 0 -14 z M184 170 q5 8 0 11 q-5 -3 0 -11 z", style: .fill),
+                Part(d: "M196 220 h88", style: .line)
+            ]
+        case .meals:
+            var parts = [
+                Part(d: "M184 176 q10 -38 56 -40 q46 2 56 40", style: .soft),
+                Part(d: "M176 176 h128 q-6 38 -64 40 q-58 -2 -64 -40 z", style: .soft),
+                Part(d: "M176 176 h128 q-6 38 -64 40 q-58 -2 -64 -40 z M184 176 q10 -38 56 -40 q46 2 56 40", style: .line),
+                Part(d: "M220 220 h40", style: .line)
+            ]
+            for i in 0..<3 { parts.append(Part(d: "M\(222 + i * 18) 124 q-8 -10 0 -20 q8 -10 0 -20", style: .thin, opacity: i == v % 3 ? 0.5 : 1)) }
+            parts.append(Part(d: circle(Double(226 + (v % 4) * 8), 160, 4), style: .fill))
+            return parts
+        case .sauces:
+            let jar = "M210 128 h60 v14 q14 8 14 26 v40 q0 10 -10 10 h-68 q-10 0 -10 -10 v-40 q0 -18 14 -26 z"
+            return [
+                Part(d: jar, style: .soft), Part(d: jar, style: .line),
+                Part(d: "M204 128 q36 -16 72 0 M208 120 l-6 -8 M272 120 l6 -8", style: .line),
+                Part(d: "M211 168 h58 q5 0 5 5 v16 q0 5 -5 5 h-58 q-5 0 -5 -5 v-16 q0 -5 5 -5 z", style: .fill, opacity: 0.85),
+                Part(d: "M300 \(196 - (v % 3) * 4) q8 -14 16 0 q-8 10 -16 0 z", style: .fill)
+            ]
+        case .starters:
+            let plate = ellipse(240, 204, 70, 14)
+            var parts = [Part(d: plate, style: .soft), Part(d: plate, style: .line)]
+            for (i, p) in [(208, 196), (240, 186), (272, 196)].enumerated() {
+                parts.append(Part(d: "M\(p.0 - 18) \(p.1) l18 -30 l18 30 z", style: i == v % 3 ? .fill : .line))
+            }
+            parts.append(Part(d: "M226 140 q6 -8 12 0 M248 132 q6 -8 12 0", style: .thin))
+            return parts
+        case .other:
+            return [
+                Part(d: "M184 204 q0 -58 56 -60 q56 2 56 60 z", style: .soft),
+                Part(d: "M184 204 q0 -58 56 -60 q56 2 56 60 z M174 210 h132 M240 144 v-10", style: .line),
+                Part(d: circle(240, 128, 6), style: .fill)
+            ]
+        }
+    }
+}
+
+/// The few SVG path words the house art uses (M L H V Q Z, absolute and relative), read into a SwiftUI path.
+enum MajalSVGPath {
+    static func parse(_ d: String) -> Path {
+        var tokens: [Any] = []
+        var number = ""
+        func flush() { if let n = Double(number) { tokens.append(CGFloat(n)) }; number = "" }
+        for ch in d {
+            if ch.isLetter { flush(); tokens.append(ch) }
+            else if ch == "-" { flush(); number = "-" }
+            else if ch.isNumber || ch == "." { number.append(ch) }
+            else { flush() }
+        }
+        flush()
+        var path = Path()
+        var i = 0, cmd: Character = "M"
+        var cur = CGPoint.zero, start = CGPoint.zero
+        func next() -> CGFloat? {
+            guard i < tokens.count, let n = tokens[i] as? CGFloat else { return nil }
+            i += 1; return n
+        }
+        while i < tokens.count {
+            if let c = tokens[i] as? Character {
+                cmd = c; i += 1
+                if c == "Z" || c == "z" { path.closeSubpath(); cur = start; continue }
+            }
+            let rel = cmd.isLowercase
+            switch cmd {
+            case "M", "m":
+                guard let x = next(), let y = next() else { i += 1; continue }
+                cur = rel ? CGPoint(x: cur.x + x, y: cur.y + y) : CGPoint(x: x, y: y)
+                path.move(to: cur); start = cur
+                cmd = rel ? "l" : "L"
+            case "L", "l":
+                guard let x = next(), let y = next() else { i += 1; continue }
+                cur = rel ? CGPoint(x: cur.x + x, y: cur.y + y) : CGPoint(x: x, y: y)
+                path.addLine(to: cur)
+            case "H", "h":
+                guard let x = next() else { i += 1; continue }
+                cur = CGPoint(x: rel ? cur.x + x : x, y: cur.y); path.addLine(to: cur)
+            case "V", "v":
+                guard let y = next() else { i += 1; continue }
+                cur = CGPoint(x: cur.x, y: rel ? cur.y + y : y); path.addLine(to: cur)
+            case "Q", "q":
+                guard let cx = next(), let cy = next(), let x = next(), let y = next() else { i += 1; continue }
+                let control = rel ? CGPoint(x: cur.x + cx, y: cur.y + cy) : CGPoint(x: cx, y: cy)
+                cur = rel ? CGPoint(x: cur.x + x, y: cur.y + y) : CGPoint(x: x, y: y)
+                path.addQuadCurve(to: cur, control: control)
+            default:
+                i += 1
+            }
+        }
+        return path
+    }
+}
+
+// MARK: - A bar split into parts, with its legend (Viz.tsx SegBar)
+
+struct MajalSeg: Hashable {
+    let value: Int
+    let tint: Color
+    let label: String
+}
+
+struct MajalSegBar: View {
+    let segments: [MajalSeg]
+    var height: CGFloat = 6
+    var legend = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+
+    var body: some View {
+        let total = max(1, segments.reduce(0) { $0 + max(0, $1.value) })
+        VStack(alignment: .leading, spacing: 8) {
+            GeometryReader { g in
+                HStack(spacing: 2) {
+                    let parts = segments.filter { $0.value > 0 }
+                    if parts.isEmpty { Capsule().fill(KitTheme.separator.opacity(0.7)) }
+                    ForEach(parts, id: \.self) { s in
+                        Capsule().fill(s.tint)
+                            .frame(width: max(height, (g.size.width - CGFloat(parts.count - 1) * 2) * CGFloat(s.value) / CGFloat(total) * (shown || reduceMotion ? 1 : 0.02)))
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+            .frame(height: height)
+            if legend {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) { legendItems }
+                    VStack(alignment: .leading, spacing: 4) { legendItems }
+                }
+            }
+        }
+        .onAppear { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.8).delay(0.15)) { shown = true } }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(segments.map { "\($0.label) \($0.value)" }.joined(separator: "، "))
+    }
+
+    @ViewBuilder private var legendItems: some View {
+        ForEach(segments, id: \.self) { s in
+            HStack(spacing: 4) {
+                Circle().fill(s.tint).frame(width: 7, height: 7)
+                Text("\(s.label) \(s.value)").font(.caption2.weight(.semibold).monospacedDigit()).foregroundStyle(KitTheme.textSecondary).lineLimit(1)
+            }
+        }
+    }
+}
+
+// MARK: - A path of steps (DnaKit.tsx DnaStepper)
+
+struct MajalStepper: View {
+    let steps: [MRoleHome.Step]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = 0
+
+    private func tint(_ s: MRoleHome.StepState) -> Color {
+        switch s {
+        case .done: return KitTheme.success
+        case .current: return KitTheme.accent
+        case .returned: return KitTheme.warning
+        case .blocked: return KitTheme.danger
+        case .pending: return KitTheme.textSecondary
+        }
+    }
+    private func symbol(_ s: MRoleHome.StepState) -> String {
+        switch s {
+        case .done: return "checkmark"
+        case .current: return "circle.fill"
+        case .returned: return "arrow.uturn.backward"
+        case .blocked: return "xmark"
+        case .pending: return "circle"
         }
     }
 
     var body: some View {
-        let (a, b) = palette
-        let symbol = MDishArt.symbol(name: name, category: category)
-        GeometryReader { g in
-            ZStack {
-                LinearGradient(colors: [a.opacity(scheme == .dark ? 0.85 : 0.95), b], startPoint: .topLeading, endPoint: .bottomTrailing)
-                // Rings, like steam over a plate.
-                ForEach(0..<3, id: \.self) { i in
-                    Circle().strokeBorder(.white.opacity(0.10 - Double(i) * 0.025), lineWidth: 1.5)
-                        .frame(width: g.size.height * (0.9 + CGFloat(i) * 0.55))
-                        .offset(x: g.size.width * 0.28, y: g.size.height * 0.1)
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                let on = reduceMotion || index < shown
+                VStack(spacing: 6) {
+                    ZStack {
+                        Circle().fill(tint(step.state).opacity(step.state == .pending ? 0.08 : 0.18))
+                        Circle().strokeBorder(tint(step.state).opacity(step.state == .pending ? 0.4 : 0.8), lineWidth: 1.5)
+                        Image(systemName: symbol(step.state)).font(.system(size: step.state == .current ? 9 : 12, weight: .bold)).foregroundStyle(tint(step.state))
+                    }
+                    .frame(width: 30, height: 30)
+                    .scaleEffect(on ? 1 : 0.6).opacity(on ? 1 : 0.3)
+                    Text(step.label).font(.caption.weight(.semibold)).foregroundStyle(step.state == .pending ? KitTheme.textSecondary : KitTheme.textPrimary)
+                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 }
-                RadialGradient(colors: [.white.opacity(0.28), .clear], center: .topLeading, startRadius: 0, endRadius: g.size.width * 0.7)
-                Image(systemName: symbol)
-                    .font(.system(size: min(g.size.height * 0.36, 90), weight: .light))
-                    .offset(y: -g.size.height * 0.14)
-                    .foregroundStyle(.white.opacity(0.92))
-                    .shadow(color: .black.opacity(0.25), radius: 8, y: 4)
-                LinearGradient(colors: [.clear, .black.opacity(0.45)], startPoint: .center, endPoint: .bottom)
+                .frame(maxWidth: .infinity)
+                if index < steps.count - 1 {
+                    Capsule().fill(step.state == .done ? KitTheme.success.opacity(0.7) : KitTheme.separator)
+                        .frame(height: 2).frame(maxWidth: .infinity).padding(.top, 14)
+                }
             }
-            .frame(width: g.size.width, height: g.size.height)
-            .clipped()
         }
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-        .accessibilityHidden(true)
+        .onAppear {
+            guard !reduceMotion else { return }
+            for i in 0..<steps.count {
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.8).delay(Double(i) * 0.45)) { shown = max(shown, i + 1) }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("مسار الاعتماد: " + steps.map(\.label).joined(separator: "، "))
+    }
+}
+
+// MARK: - A ring with its number in the middle (DnaKit.tsx DnaRing)
+
+struct MajalRingTile: View {
+    /// nil: no reading («—», an empty ring).
+    let percent: Int?
+    let label: String
+    var tint: Color = KitTheme.accent
+    var size: CGFloat = 44
+    var body: some View {
+        VStack(spacing: 4) {
+            MajalGauge(fill: Double(percent ?? 0) / 100, tint: tint, lineWidth: 4, label: percent.map { "\($0)%" } ?? "—")
+                .frame(width: size, height: size)
+            Text(label).font(.caption2).foregroundStyle(KitTheme.textSecondary)
+        }
+        .frame(maxWidth: .infinity).padding(.vertical, 10)
+        .background(KitTheme.surfaceRaised.opacity(0.8), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(percent.map { "\(label) \($0)%" } ?? "\(label): لا بيانات بعد")
     }
 }
 

@@ -1,10 +1,10 @@
 import SwiftUI
 
-// MARK: - مساحة المبدع ومساحة المورد: a native home for each (GET only; every edit opens the page)
+// MARK: - مساحة المورد: the supplier's native home
 //
-// The creator reads the earnings statement (GET /api/v1/commerce/creator/statement). The supplier reads the profile,
-// offerings and jobs (GET /api/v1/ecosystem/me). Products, offers, recipes, offerings and jobs are edited on the page,
-// one tap away («افتح في الويب»): these homes write nothing.
+// Reads the profile, offerings and jobs (GET /api/v1/ecosystem/me) and each job's applications; sends the registration number
+// for verification as the page does. The offering form and the job composer are long forms: they open on the page, one tap away.
+// (The creator's home is the page itself: see MajalScreen.)
 
 @MainActor
 final class MajalRoleModel: ObservableObject {
@@ -110,117 +110,315 @@ private struct MajalLine: View {
     }
 }
 
-// MARK: مساحة المبدع
-
-struct MajalCreatorHomeScreen: View {
-    var body: some View {
-        MajalRoleScaffold(title: "مساحة المبدع", key: "creator", path: "/api/v1/commerce/creator/statement") { json in
-            let totals = json["totals"]
-            let lines: [MJSON] = json["lines"].array.filter { $0["stage"].string != "REVERSED" }
-            let paid = totals["paidFils"].int ?? 0, approved = totals["approvedFils"].int ?? 0, pending = totals["pendingFils"].int ?? 0
-            let all = max(1, paid + approved + pending)
-            let shown: [MJSON] = Array(lines[0..<min(12, lines.count)])
-            VStack(alignment: .leading, spacing: KitTheme.Space.m) {
-                MajalSectionTitle(title: "مستحقاتك", meta: lines.isEmpty ? nil : MPlural.count(lines.count, .init(one: "طلب واحد", two: "طلبان", few: "طلبات", many: "طلباً")), symbol: "banknote")
-                MajalStatsRow {
-                    MajalStat(value: MMoney.kwd(fils: paid), label: "مدفوع", symbol: "checkmark.seal.fill", tint: KitTheme.success)
-                    MajalStat(value: MMoney.kwd(fils: approved), label: "معتمد للتسوية", symbol: "clock.badge.checkmark", tint: KitTheme.info)
-                    MajalStat(value: MMoney.kwd(fils: pending), label: "قيد الانتظار", symbol: "hourglass", tint: KitTheme.warning)
-                }
-                // One bar of how the money is split: drawn in, with the numbers above it (no colour-only meaning).
-                MajalBar(fill: Double(paid) / Double(all), tint: KitTheme.success)
-                Text("«مدفوع» يعني خرج التحويل فعلاً وله مرجع من المزوّد؛ والباقي ينتظر دورة التسوية.")
-                    .font(.footnote).foregroundStyle(KitTheme.textSecondary)
-            }
-            .kitCard()
-
-            VStack(alignment: .leading, spacing: KitTheme.Space.m) {
-                MajalSectionTitle(title: "آخر الحركات", symbol: "list.bullet.rectangle")
-                if lines.isEmpty {
-                    KitEmptyView(symbol: "sparkles", title: "لا مستحقات بعد",
-                                 message: "أول ما يُباع منتجك تظهر هنا حصتك وحالتها.")
-                }
-                ForEach(Array(shown.enumerated()), id: \.offset) { _, l in
-                    let stage = l["stage"].string
-                    let payout: Int = l["creatorPayoutFils"].int ?? 0
-                    MajalLine(symbol: stage == "PAID" ? "checkmark.circle.fill" : stage == "APPROVED" ? "clock.badge.checkmark" : "hourglass",
-                              tint: stage == "PAID" ? KitTheme.success : stage == "APPROVED" ? KitTheme.info : KitTheme.warning,
-                              title: l["productName"].string ?? "",
-                              subtitle: [MPlural.count(l["units"].int ?? 0, .init(one: "وحدة", two: "وحدتان", few: "وحدات", many: "وحدة")),
-                                         MDates.display(l["orderedAt"].string, time: false) ?? ""].filter { !$0.isEmpty }.joined(separator: " · "),
-                              trailing: MMoney.kwd(fils: payout) as String,
-                              chip: MRoleHome.stage(stage),
-                              chipTint: stage == "PAID" ? KitTheme.success : stage == "APPROVED" ? KitTheme.info : KitTheme.warning)
-                }
-            }
-            .kitCard()
-
-            MajalOpenWeb(title: "افتح مساحتك في الويب: المنتجات والعروض والوصفات", symbol: "sparkles")
-        }
-    }
-}
-
-// MARK: مساحة المورد
+// MARK: مساحة المورد (SupplierPortal.tsx: hero, verification, the two split bars, the verification path, supply and jobs)
 
 struct MajalSupplierHomeScreen: View {
     var body: some View {
         MajalRoleScaffold(title: "مساحة المورد", key: "supplier", path: "/api/v1/ecosystem/me") { json in
-            let supplier = json["supplier"]
-            let offerings = json["offerings"].array
-            let jobs = json["jobs"].array
-            let status = supplier["verificationStatus"].string
-            let verified = status == "VERIFIED"
-            VStack(alignment: .leading, spacing: KitTheme.Space.m) {
-                HStack(spacing: 10) {
-                    Image(systemName: verified ? "checkmark.seal.fill" : "shippingbox").font(.title2)
-                        .foregroundStyle(verified ? KitTheme.success : KitTheme.accent).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(supplier["commercialName"].string ?? "مورد").font(KitTheme.headline())
-                        Text([supplier["category"].string, supplier["region"].string].compactMap { $0 }.joined(separator: " · "))
-                            .font(.footnote).foregroundStyle(KitTheme.textSecondary)
+            MajalSupplierBody(json: json)
+        }
+    }
+}
+
+private struct MajalSupplierBody: View {
+    let json: MJSON
+    @EnvironmentObject private var actions: MajalHostActions
+    @ObservedObject private var native = MajalNative.shared
+    @State private var registration = ""
+    @State private var busy = false
+    @State private var notice: (text: String, ok: Bool)?
+    @State private var applicationsFor: MajalJobRef?
+    @FocusState private var focused: Bool
+
+    private var supplier: MJSON { json["supplier"] }
+    private var offerings: [MJSON] { json["offerings"].array }
+    private var jobs: [MJSON] { json["jobs"].array }
+    private var status: String? { supplier["verificationStatus"].string }
+    private var verified: Bool { status == "VERIFIED" }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: KitTheme.Space.l) {
+            hero
+            if let n = notice {
+                MajalBanner(message: n.text, tone: n.ok ? KitTheme.success : KitTheme.danger, symbol: n.ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                    .transition(.opacity)
+            }
+            verification
+            numbers
+            supply
+            jobsSection
+            MajalOpenWeb(title: "افتح مساحتك في الويب: إضافة التوريد والإعلانات", symbol: "shippingbox")
+        }
+        .onAppear { if registration.isEmpty { registration = supplier["commercialRegistrationNo"].string ?? "" } }
+        .sheet(item: $applicationsFor) { job in MajalJobApplicationsSheet(job: job) }
+    }
+
+    // MARK: Hero
+
+    private var hero: some View {
+        VStack(alignment: .leading, spacing: KitTheme.Space.m) {
+            HStack(alignment: .top, spacing: 14) {
+                Image(systemName: "box.truck.fill").font(.system(size: 26, weight: .semibold)).foregroundStyle(KitTheme.success)
+                    .frame(width: 60, height: 60)
+                    .background(KitTheme.success.opacity(0.12), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(KitTheme.success.opacity(0.25), lineWidth: 1))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        KitChip(text: verified ? "مورد معتمد" : "ملف المورد قيد التأهيل", tint: verified ? KitTheme.success : KitTheme.warning)
+                        Text("مساحة المورد").font(.caption).foregroundStyle(KitTheme.textSecondary)
                     }
-                    Spacer(minLength: 4)
-                    KitChip(text: MRoleHome.verification(status), tint: verified ? KitTheme.success : status == "NEEDS_ACTION" || status == "SUSPENDED" ? KitTheme.danger : KitTheme.warning)
+                    Text(supplier["commercialName"].string ?? "مورد").font(.system(.title2, design: .rounded).weight(.heavy)).foregroundStyle(KitTheme.textPrimary)
+                    Text("\(supplier["category"].string.map { $0 + " — " } ?? "")مساحة توريد مستقلة، بدون خلطها بهوية المبدع أو المنشأة.")
+                        .font(.footnote).foregroundStyle(KitTheme.textSecondary).fixedSize(horizontal: false, vertical: true)
                 }
-                if let note = supplier["adminNote"].string, status == "NEEDS_ACTION" {
-                    MajalBanner(message: note, tone: KitTheme.warning, symbol: "exclamationmark.circle.fill")
-                }
-                MajalStatsRow {
-                    MajalStat(value: MMoney.count(offerings.filter { $0["status"].string == "ACTIVE" }.count), label: "منتجات فعّالة", symbol: "shippingbox.fill", tint: KitTheme.success)
-                    MajalStat(value: MMoney.count(jobs.count), label: "وظائف", symbol: "briefcase.fill", tint: KitTheme.info)
+                Spacer(minLength: 0)
+            }
+            // The job composer is a long form with its own rules: it opens on the page.
+            MajalPrimaryButton(title: "إعلان وظيفة كويتية", symbol: "briefcase.fill") { KitHaptics.select(); actions.showPage() }
+        }
+        .padding(KitTheme.Space.l)
+        .background(
+            ZStack {
+                RoundedRectangle(cornerRadius: 28, style: .continuous).fill(KitTheme.surface)
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .fill(LinearGradient(colors: [KitTheme.success.opacity(0.14), .clear], startPoint: .leading, endPoint: .trailing))
+            }
+        )
+        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(KitTheme.separator.opacity(0.7), lineWidth: 0.5))
+        .kitReveal()
+    }
+
+    // MARK: Verification
+
+    private var verification: some View {
+        VStack(alignment: .leading, spacing: KitTheme.Space.m) {
+            Label("اعتماد المورد", systemImage: "checkmark.shield.fill").font(KitTheme.headline())
+                .foregroundStyle(KitTheme.textPrimary)
+            Text("لا يظهر المورد ولا عروضه في دليل التوريد العام قبل اعتماد الإدارة. يمكنك تجهيز ملفك وعروضك من الآن.")
+                .font(.footnote).foregroundStyle(KitTheme.textSecondary).fixedSize(horizontal: false, vertical: true)
+            if let note = supplier["adminNote"].string, status == "NEEDS_ACTION" {
+                MajalBanner(message: note, tone: KitTheme.warning, symbol: "exclamationmark.circle.fill")
+            }
+            if verified {
+                Label("مورد معتمد ويمكن أن يظهر في الدليل العام.", systemImage: "checkmark.seal.fill")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(KitTheme.success)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+                    .background(KitTheme.success.opacity(0.1), in: RoundedRectangle(cornerRadius: KitTheme.Radius.m, style: .continuous))
+            } else {
+                MajalRow(spacing: 8) {
+                    TextField("رقم السجل التجاري", text: $registration)
+                        .focused($focused)
+                        .autocorrectionDisabled()
+                        .padding(.horizontal, 14).frame(minHeight: 48)
+                        .background(KitTheme.surfaceRaised.opacity(0.8), in: RoundedRectangle(cornerRadius: KitTheme.Radius.s + 4, style: .continuous))
+                        .accessibilityLabel("رقم السجل التجاري")
+                    MajalPrimaryButton(title: busy ? "جارٍ الإرسال…" : "إرسال للاعتماد", symbol: "paperplane.fill", busy: busy,
+                                       disabled: MRoleHome.registrationProblem(registration) != nil) { Task { await submit() } }
                 }
             }
-            .kitCard()
+            MajalStepper(steps: MRoleHome.verificationSteps(status))
+                .padding(.top, KitTheme.Space.s)
+        }
+        .kitCard()
+    }
 
-            VStack(alignment: .leading, spacing: KitTheme.Space.m) {
-                MajalSectionTitle(title: "منتجاتك وخدماتك", meta: MMoney.count(offerings.count), symbol: "shippingbox")
-                if offerings.isEmpty {
-                    KitEmptyView(symbol: "shippingbox", title: "لا عروض بعد", message: "أضف منتجاتك وخدماتك من الويب لتظهر لأصحاب المنشآت.")
+    /// POST /api/v1/ecosystem/supplier/submit-verification, as the page sends it (the server checks the owner and the number).
+    @MainActor private func submit() async {
+        guard !busy, MRoleHome.registrationProblem(registration) == nil else { return }
+        busy = true; focused = false
+        defer { busy = false }
+        do {
+            try await native.api.sendIgnoringBody("POST", "/api/v1/ecosystem/supplier/submit-verification",
+                                                  json: ["commercialRegistrationNo": registration.trimmingCharacters(in: .whitespacesAndNewlines)])
+            KitHaptics.success()
+            show("تم إرسال ملف المورد للإدارة للمراجعة.", ok: true)
+            native.dataChanged()
+        } catch let e as KitError {
+            KitHaptics.error(); show(e.message, ok: false)
+        } catch { KitHaptics.error(); show("تعذّر الإرسال.", ok: false) }
+    }
+
+    private func show(_ text: String, ok: Bool) {
+        withAnimation { notice = (text, ok) }
+        Task { try? await Task.sleep(nanoseconds: 4_000_000_000); if notice?.text == text { withAnimation { notice = nil } } }
+    }
+
+    // MARK: The two numbers with their split bars
+
+    private var numbers: some View {
+        let active = offerings.filter { $0["status"].string == "ACTIVE" }.count
+        let count = { (s: String) in jobs.filter { $0["status"].string == s }.count }
+        let pending = count("PENDING_REVIEW")
+        return LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: KitTheme.Space.m, alignment: .top)], spacing: KitTheme.Space.m) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    Image(systemName: "shippingbox.fill").foregroundStyle(KitTheme.success).accessibilityHidden(true)
+                    MajalCounter(value: offerings.count, font: KitTheme.number(.largeTitle)).foregroundStyle(KitTheme.textPrimary)
                 }
-                ForEach(Array(offerings.enumerated()), id: \.offset) { _, o in
+                Text("مواد التوريد").font(.caption).foregroundStyle(KitTheme.textSecondary)
+                MajalSegBar(segments: [MajalSeg(value: active, tint: KitTheme.success, label: "نشط"),
+                                       MajalSeg(value: offerings.count - active, tint: KitTheme.textSecondary, label: "متوقف")], height: 5)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).kitCard(padding: KitTheme.Space.m)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    Image(systemName: "clock.fill").foregroundStyle(KitTheme.warning).accessibilityHidden(true)
+                    MajalCounter(value: pending, font: KitTheme.number(.largeTitle)).foregroundStyle(KitTheme.textPrimary)
+                }
+                Text("إعلانات بانتظار الإدارة").font(.caption).foregroundStyle(KitTheme.textSecondary)
+                MajalSegBar(segments: [MajalSeg(value: pending, tint: KitTheme.warning, label: "بانتظار الإدارة"),
+                                       MajalSeg(value: count("APPROVED"), tint: KitTheme.success, label: "معتمد"),
+                                       MajalSeg(value: count("REJECTED"), tint: KitTheme.danger, label: "مرفوض"),
+                                       MajalSeg(value: count("CLOSED"), tint: KitTheme.textSecondary, label: "مغلق")], height: 5)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).kitCard(padding: KitTheme.Space.m)
+        }
+    }
+
+    // MARK: Supply
+
+    private var supply: some View {
+        VStack(alignment: .leading, spacing: KitTheme.Space.m) {
+            HStack {
+                MajalSectionTitle(title: "كتالوج التوريد", meta: MMoney.count(offerings.count), symbol: "shippingbox")
+            }
+            Text("مواد ومكونات وتغليف وخدمات — بلا ازدحام وبملف مستقل لكل عرض.").font(.footnote).foregroundStyle(KitTheme.textSecondary)
+            if offerings.isEmpty {
+                KitEmptyView(symbol: "shippingbox", title: "لا عروض بعد", message: "أضف منتجاتك وخدماتك لتظهر لأصحاب المنشآت.")
+            }
+            ForEach(Array(offerings.enumerated()), id: \.offset) { _, o in
+                VStack(alignment: .leading, spacing: 4) {
                     MajalLine(symbol: "shippingbox", title: o["name"].string ?? "",
-                              subtitle: [o["category"].string, "أقل طلب \(o["minOrderQty"].int ?? 1)", "التوريد \(o["leadTimeDays"].int ?? 0) يوم"].compactMap { $0 }.joined(separator: " · "),
+                              subtitle: [o["category"].string, o["unit"].string, "أقل طلب \(o["minOrderQty"].int ?? 1)", "التوريد \(o["leadTimeDays"].int ?? 0) يوم"].compactMap { $0 }.joined(separator: " · "),
                               trailing: (o["priceFromFils"].int).map { (f: Int) -> String in "من " + MMoney.kwd(fils: f) },
                               chip: MRoleHome.offeringStatus(o["status"].string),
                               chipTint: o["status"].string == "ACTIVE" ? KitTheme.success : KitTheme.textSecondary)
-                }
-            }
-            .kitCard()
-
-            if !jobs.isEmpty {
-                VStack(alignment: .leading, spacing: KitTheme.Space.m) {
-                    MajalSectionTitle(title: "وظائفك", meta: MMoney.count(jobs.count), symbol: "briefcase")
-                    ForEach(Array(jobs.enumerated()), id: \.offset) { _, j in
-                        MajalLine(symbol: "briefcase", tint: KitTheme.info, title: j["title"].string ?? "",
-                                  subtitle: [j["department"].string, j["location"].string].compactMap { $0 }.joined(separator: " · "),
-                                  chip: MRoleHome.jobStatus(j["status"].string),
-                                  chipTint: j["status"].string == "APPROVED" ? KitTheme.success : KitTheme.warning)
+                    if let d = o["description"].string {
+                        Text(d).font(.footnote).foregroundStyle(KitTheme.textSecondary).lineSpacing(3).padding(.leading, 40).fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .kitCard()
             }
-
-            MajalOpenWeb(title: "افتح مساحتك في الويب: التوثيق والعروض والوظائف", symbol: "shippingbox")
+            // The offering form (seven fields) opens on the page's «التوريد» tab.
+            MajalSecondaryButton(title: "إضافة مادة توريد", symbol: "plus") { KitHaptics.select(); actions.showPage() }
         }
+        .kitCard()
+    }
+
+    // MARK: Jobs
+
+    private var jobsSection: some View {
+        VStack(alignment: .leading, spacing: KitTheme.Space.m) {
+            MajalSectionTitle(title: "إعلاناتك الوظيفية", meta: MMoney.count(jobs.count), symbol: "briefcase")
+            Text("كل إعلان يبدأ «بانتظار الإدارة» ولا ينشر مباشرة.").font(.footnote).foregroundStyle(KitTheme.textSecondary)
+            if jobs.isEmpty {
+                KitEmptyView(symbol: "briefcase", title: "لا إعلانات بعد", message: "انشر إعلان وظيفة كويتية من الزر في الأعلى.")
+            }
+            ForEach(Array(jobs.enumerated()), id: \.offset) { _, j in
+                let st = j["status"].string
+                let tint = st == "APPROVED" ? KitTheme.success : st == "REJECTED" ? KitTheme.danger : st == "PENDING_REVIEW" ? KitTheme.warning : KitTheme.textSecondary
+                VStack(alignment: .leading, spacing: 8) {
+                    MajalLine(symbol: "briefcase", tint: KitTheme.info, title: j["title"].string ?? "",
+                              subtitle: [j["location"].string, j["department"].string ?? "عام"].compactMap { $0 }.joined(separator: " · "),
+                              chip: MRoleHome.jobStatus(st), chipTint: tint)
+                    if let note = j["adminNote"].string {
+                        Text("ملاحظة الإدارة: \(note)").font(.footnote).foregroundStyle(KitTheme.warning).fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let id = j["id"].string, MajalIDs.isSafe(id) {
+                        Button { KitHaptics.select(); applicationsFor = MajalJobRef(id: id, title: j["title"].string ?? "") } label: {
+                            Label("طلبات التوظيف", systemImage: "person.crop.rectangle.stack")
+                                .font(.footnote.weight(.bold)).foregroundStyle(KitTheme.textPrimary)
+                                .padding(.horizontal, 12).frame(minHeight: 40)
+                                .background(KitTheme.surfaceRaised.opacity(0.8), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(KitTheme.separator, lineWidth: 0.5))
+                        }
+                        .buttonStyle(KitPress())
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+        }
+        .kitCard()
+    }
+}
+
+// MARK: - طلبات التوظيف (JobApplications.tsx): read only, they reach only the employer who posted the job
+
+struct MajalJobRef: Identifiable, Hashable {
+    let id: String
+    let title: String
+}
+
+private struct MajalJobApplicationsSheet: View {
+    let job: MajalJobRef
+    @Environment(\.dismiss) private var dismiss
+    @State private var state: Loading = .loading
+
+    enum Loading { case loading, failed(String), done([MJSON]) }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: KitTheme.Space.m) {
+                    Text("طلبات تصل فقط إلى الجهة صاحبة الإعلان.").font(.footnote).foregroundStyle(KitTheme.textSecondary)
+                    switch state {
+                    case .loading: KitSkeletonList(rows: 2)
+                    case .failed(let message): MajalBanner(message: message, tone: KitTheme.danger, symbol: "exclamationmark.circle.fill")
+                    case .done(let apps):
+                        if apps.isEmpty { KitEmptyView(symbol: "tray", title: "لا توجد طلبات على هذا الإعلان حتى الآن.") }
+                        ForEach(Array(apps.enumerated()), id: \.offset) { _, a in application(a) }
+                        if !apps.isEmpty {
+                            Text("إقرار المتقدم بأنه كويتي ليس بديلاً عن التحقق الرسمي من الجنسية؛ أي تحقق حكومي يحتاج تكاملًا معتمدًا.")
+                                .font(.caption).foregroundStyle(KitTheme.textSecondary).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .padding(KitTheme.Space.l)
+                .majalReadable(720)
+            }
+            .background(KitBackdrop().ignoresSafeArea())
+            .navigationTitle(job.title)
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { dismiss() } } }
+        }
+        .environment(\.layoutDirection, .rightToLeft)
+        .environment(\.locale, KitConfig.locale(english: false))
+        .task { await load() }
+    }
+
+    @MainActor private func load() async {
+        do {
+            let r: MJSON = try await MajalNative.shared.api.get("/api/v1/ecosystem/jobs/\(job.id)/applications", retries: 1)
+            state = .done(r["applications"].array)
+        } catch let e as KitError { state = .failed(e.message) }
+        catch { state = .failed("تعذّر تحميل طلبات التوظيف.") }
+    }
+
+    private func application(_ a: MJSON) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(a["fullName"].string ?? "").font(.subheadline.weight(.heavy)).foregroundStyle(KitTheme.textPrimary)
+                    Text("خبرة \(a["yearsExperience"].int ?? 0) سنة · إقرار كويتي مقدم").font(.caption).foregroundStyle(KitTheme.textSecondary)
+                }
+                Spacer(minLength: 6)
+                if let d = MDates.display(a["createdAt"].string, time: false) { Text(d).font(.caption).foregroundStyle(KitTheme.textSecondary) }
+            }
+            if let summary = a["summary"].string { Text(summary).font(.footnote).foregroundStyle(KitTheme.textSecondary).lineSpacing(3).fixedSize(horizontal: false, vertical: true) }
+            HStack(spacing: 8) {
+                if let email = a["email"].string, let url = URL(string: "mailto:" + email) {
+                    Link(destination: url) { Label(email, systemImage: "envelope").font(.caption).lineLimit(1) }
+                }
+                if let phone = a["phone"].string, let url = URL(string: "tel:" + phone.filter { $0.isNumber || $0 == "+" }) {
+                    Link(destination: url) { Label(phone, systemImage: "phone").font(.caption.monospacedDigit()).environment(\.layoutDirection, .leftToRight) }
+                }
+            }
+            .tint(KitTheme.accent)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .kitCard(padding: KitTheme.Space.m)
+        .accessibilityElement(children: .contain)
     }
 }

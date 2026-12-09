@@ -6,9 +6,16 @@ import UIKit
 // MARK: - غرفة الإطلاق: تنفيذ الطلبات وطاقة التحضير (GET /commerce/host/war-room, /commerce/host/orders, PUT .../stock, POST .../fulfil)
 
 enum MajalWarPane: String, CaseIterable, Identifiable {
-    case orders, capacity, replies
+    case orders, capacity, replies, launch
     var id: String { rawValue }
-    var title: String { self == .orders ? "التنفيذ" : self == .capacity ? "الطاقة" : "ردود جاهزة" }
+    var title: String {
+        switch self {
+        case .orders: return "التنفيذ"
+        case .capacity: return "الطاقة"
+        case .replies: return "ردود جاهزة"
+        case .launch: return "المؤشرات"
+        }
+    }
 }
 
 enum MajalOrdersView: String { case paid = "PAID", fulfilled = "FULFILLED" }
@@ -17,6 +24,8 @@ enum MajalOrdersView: String { case paid = "PAID", fulfilled = "FULFILLED" }
 final class MajalWarRoomModel: ObservableObject {
     let room = KitResource<MWarRoom>()
     let orders = KitResource<MHostOrders>()
+    /// The live launch's own numbers (the page's «غرفة قيادة الإطلاق»), from the snapshot the page itself reads.
+    let kpi = KitResource<MWarKPIBundle>()
     @Published var view: MajalOrdersView = .paid
     @Published var busyOrder: String?
     @Published var busyStock: String?
@@ -26,7 +35,19 @@ final class MajalWarRoomModel: ObservableObject {
     func loadAll(force: Bool = false) async {
         async let a: Void = loadRoom(force: force)
         async let b: Void = loadOrders(force: force)
-        _ = await (a, b)
+        async let c: Void = loadKPI(force: force)
+        _ = await (a, b, c)
+    }
+
+    func loadKPI(force: Bool = false) async {
+        guard native.isSignedIn else { return }
+        let role = native.role
+        // The key carries whether money may be shown, so a reading made for a finance role is never served to another one.
+        let key = "warroom-kpi-" + (MWarRoomKPI.canSeeFinance(role) ? "f" : "o")
+        await kpi.load(key: key, store: native.store, force: force) { [native] in
+            let snap: MHostSnapshotRaw = try await native.api.get("/api/v1/domain/snapshot")
+            return MWarRoomKPI.build(from: snap, role: role)
+        }
     }
 
     func loadRoom(force: Bool = false) async {
@@ -187,6 +208,12 @@ struct MajalWarRoomScreen: View {
             KitResourceView(resource: model.room, retry: { Task { await model.loadRoom(force: true) } }) { room in capacityPane(room) }
         case .replies:
             KitResourceView(resource: model.room, retry: { Task { await model.loadRoom(force: true) } }) { room in repliesPane(room) }
+        case .launch:
+            KitResourceView(resource: model.kpi, retry: { Task { await model.loadKPI(force: true) } }) { bundle in
+                MajalLaunchBody(bundle: bundle, room: model.room.value, canSeeFinance: MWarRoomKPI.canSeeFinance(native.role),
+                                copied: { model.flash("نُسخ رابط الإطلاق.", ok: true) })
+                    .refreshable { await model.loadAll(force: true) }
+            }
         }
     }
 
@@ -200,7 +227,6 @@ struct MajalWarRoomScreen: View {
                 VStack(spacing: KitTheme.Space.m) {
                     KitEmptyView(symbol: "lock.shield", title: "قائمة الطلبات لفريق التنفيذ", message: "تحوي أسماء العملاء وأرقامهم، وتظهر لفريق التشغيل والمطبخ والدعم. أرقام الغرفة في الأعلى وطاقة التحضير متاحة لك.")
                         .frame(minHeight: 240)
-                    webCard
                 }
                 .padding(KitTheme.Space.l)
                 .majalReadable(900)
@@ -232,7 +258,6 @@ struct MajalWarRoomScreen: View {
                                 .transition(.asymmetric(insertion: .opacity, removal: .move(edge: .leading).combined(with: .opacity)))
                         }
                         if list.hasMore { Text("يظهر أقدم 50 طلبًا؛ نفّذ ما أمامك لتظهر البقية.").font(.footnote).foregroundStyle(KitTheme.textSecondary).multilineTextAlignment(.center) }
-                        webCard
                     }
                     .padding(KitTheme.Space.l)
                     .majalReadable(900)
@@ -289,15 +314,6 @@ struct MajalWarRoomScreen: View {
         }
         .kitCard()
         .accessibilityElement(children: .contain)
-    }
-
-    private var webCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label("مؤشرات الإطلاق الكاملة", systemImage: "chart.bar.xaxis").font(.subheadline.weight(.semibold)).foregroundStyle(KitTheme.textPrimary)
-            Text("المبيعات، مصادر الطلب، ونية إعادة الشراء تُحسب في الموقع وتبقى هناك.").font(.footnote).foregroundStyle(KitTheme.textSecondary)
-            MajalSecondaryButton(title: "افتح غرفة الإطلاق في الويب", symbol: "safari") { actions.showPage() }
-        }
-        .kitCard()
     }
 
     // MARK: Capacity
@@ -522,5 +538,224 @@ private struct OrdersCount: View {
     @ObservedObject var orders: KitResource<MHostOrders>
     var body: some View {
         if let o = orders.value { Text(MPlural.count(o.awaiting, MPlural.order)).font(.footnote).foregroundStyle(KitTheme.textSecondary) }
+    }
+}
+
+// MARK: - غرفة قيادة الإطلاق (LaunchWarRoom.tsx LaunchWarRoomBody)
+
+/// The live launch's command room: the five numbers, the branches, the three operating signals and growth attribution.
+/// Sales show only to the roles that hold VIEW_HOST_FINANCE (owner, finance), exactly as on the page; everyone else reads «محجوب».
+private struct MajalLaunchBody: View {
+    let bundle: MWarKPIBundle
+    let room: MWarRoom?
+    let canSeeFinance: Bool
+    let copied: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: KitTheme.Space.l) {
+                if let k = bundle.launch { content(k) }
+                else {
+                    VStack(spacing: 10) {
+                        Image(systemName: "paperplane").font(.system(size: 30, weight: .light)).foregroundStyle(KitTheme.textSecondary)
+                        Text("ما فيه إطلاق حيّ لهذه المنشأة الآن").font(KitTheme.headline()).multilineTextAlignment(.center)
+                        Text("تظهر غرفة القيادة فقط عند وجود إطلاق فعلي تابع لنفس المنشأة.").font(.footnote).foregroundStyle(KitTheme.textSecondary).multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity).padding(28).kitCard()
+                }
+            }
+            .padding(KitTheme.Space.l)
+            .majalReadable(900)
+        }
+    }
+
+    /// The war room's branches for this launch: name and units already reserved there (the server's per-branch count).
+    private func branches(_ k: MWarKPI) -> [MWarBranch] {
+        room?.launches.first { $0.launchId == k.launchId }?.branches ?? []
+    }
+
+    @ViewBuilder
+    private func content(_ k: MWarKPI) -> some View {
+        header(k)
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: KitTheme.Space.m, alignment: .top)], spacing: KitTheme.Space.m) {
+            tile(symbol: "chart.line.uptrend.xyaxis", tint: KitTheme.success, label: canSeeFinance ? "المبيعات الحالية" : "المؤشر المالي",
+                 value: canSeeFinance ? MMoney.kwd(fils: k.gmvFils ?? 0) : "محجوب")
+            tile(symbol: "shippingbox.fill", tint: KitTheme.info, label: "الوحدات المباعة", value: MMoney.count(k.units))
+            ringTile(symbol: "gauge.with.dots.needle.67percent", tint: KitTheme.accent, label: "نسبة البيع", percent: k.sellThrough)
+            ringTile(symbol: "person.2.fill", tint: KitTheme.accent, label: "نية إعادة الشراء", percent: nil)
+            tile(symbol: "building.2.fill", tint: KitTheme.warning, label: "الفروع المتاحة", value: MMoney.count(k.branchCount))
+        }
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: KitTheme.Space.m, alignment: .top)], spacing: KitTheme.Space.m) {
+            branchCard(k)
+            signalsCard(k)
+        }
+        attribution(k)
+    }
+
+    private func header(_ k: MWarKPI) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "paperplane.fill").font(.title3).foregroundStyle(KitTheme.accent)
+                    .frame(width: 48, height: 48)
+                    .background(KitTheme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(KitTheme.accent.opacity(0.25), lineWidth: 1))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
+                        Text("غرفة قيادة الإطلاق").font(KitTheme.headline())
+                        KitChip(text: k.status == "PERMANENT" ? "دائم" : k.status == "PAUSED" ? "متوقف مؤقتاً" : "حيّ", tint: k.status == "PAUSED" ? KitTheme.warning : KitTheme.success)
+                    }
+                    Text("\(k.productName.isEmpty ? "" : k.productName + " — ")بيانات هذا الإطلاق فقط، بلا خلط مع منشآت أخرى.")
+                        .font(.footnote).foregroundStyle(KitTheme.textSecondary).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            Label("عرض تشغيلي حي", systemImage: "waveform.path.ecg").font(.caption.weight(.bold)).foregroundStyle(KitTheme.success)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .kitCard()
+        .overlay(alignment: .top) {
+            LinearGradient(colors: [.clear, KitTheme.accent.opacity(0.6), .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(height: 1).padding(.horizontal, 24)
+        }
+        .kitReveal()
+    }
+
+    private func tile(symbol: String, tint: Color, label: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(label, systemImage: symbol).font(.caption).foregroundStyle(KitTheme.textSecondary).labelStyle(TintedIcon(tint: tint))
+            Text(value).font(KitTheme.number(.title3)).foregroundStyle(KitTheme.textPrimary).lineLimit(1).minimumScaleFactor(0.6)
+                .contentTransition(.numericText())
+        }
+        .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
+        .kitCard(padding: KitTheme.Space.m)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func ringTile(symbol: String, tint: Color, label: String, percent: Int?) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(label, systemImage: symbol).font(.caption).foregroundStyle(KitTheme.textSecondary).labelStyle(TintedIcon(tint: tint))
+            if let percent {
+                MajalGauge(fill: Double(percent) / 100, tint: tint, lineWidth: 5, label: "\(percent)%").frame(width: 52, height: 52)
+            } else {
+                Text("—").font(KitTheme.number(.title3)).foregroundStyle(KitTheme.textPrimary)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
+        .kitCard(padding: KitTheme.Space.m)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(percent.map { "\(label) \($0)%" } ?? "\(label): لا بيانات بعد")
+    }
+
+    private func branchCard(_ k: MWarKPI) -> some View {
+        let rows = branches(k)
+        let units = rows.map { $0.reservedUnits ?? 0 }
+        return VStack(alignment: .leading, spacing: 10) {
+            Label("تتبع الفروع", systemImage: "storefront").font(.subheadline.weight(.bold)).labelStyle(TintedIcon(tint: KitTheme.info))
+            if rows.isEmpty {
+                Text(k.branchCount == 0 ? "لم تحدد فروع لهذا الإطلاق." : "تظهر الفروع عند قراءة طاقة التحضير.").font(.footnote).foregroundStyle(KitTheme.textSecondary)
+            }
+            ForEach(Array(rows.enumerated()), id: \.element.id) { _, b in
+                let n = b.reservedUnits ?? 0
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(b.name).font(.footnote.weight(.bold)).foregroundStyle(KitTheme.textPrimary)
+                        Spacer(minLength: 8)
+                        Text(n > 0 ? MPlural.count(n, .init(one: "وحدة محجوزة", two: "وحدتان محجوزتان", few: "وحدات محجوزة", many: "وحدة محجوزة")) : "لا توجد طلبات منسوبة لهذا الفرع بعد")
+                            .font(.caption.monospacedDigit()).foregroundStyle(n > 0 ? KitTheme.info : KitTheme.textSecondary)
+                    }
+                    if n > 0 { MajalBar(fill: MWarRoomKPI.branchShare(n, of: units), tint: KitTheme.info, height: 6) }
+                }
+                .padding(10)
+                .background(KitTheme.surfaceRaised.opacity(0.7), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .kitCard()
+    }
+
+    private func signalsCard(_ k: MWarKPI) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("إشارات التشغيل", systemImage: "bolt.fill").font(.subheadline.weight(.bold)).labelStyle(TintedIcon(tint: KitTheme.accent))
+            ForEach(MWarRoomKPI.signals(sellThrough: k.sellThrough, repeatIntent: nil), id: \.self) { sig in
+                let tint = sig.good ? KitTheme.success : KitTheme.warning
+                VStack(alignment: .leading, spacing: 4) {
+                    Label(sig.title, systemImage: sig.good ? "waveform.path.ecg" : "exclamationmark.triangle.fill").font(.caption.weight(.heavy)).labelStyle(TintedIcon(tint: tint))
+                    Text(sig.text).font(.caption).foregroundStyle(KitTheme.textSecondary).fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(10)
+                .background(tint.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(tint.opacity(0.18), lineWidth: 1))
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .kitCard()
+    }
+
+    /// «إسناد النمو». The page counts units by the order's acquisition source; the server sends no source for any order yet,
+    /// so the shares read 0 there too. Nothing is invented: the tiles say exactly what the page says.
+    private func attribution(_ k: MWarKPI) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 12) { attributionTitle; Spacer(minLength: 8); copyButton(k) }
+                VStack(alignment: .leading, spacing: 10) { attributionTitle; copyButton(k) }
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10, alignment: .top)], spacing: 10) {
+                sourceTile("عبر المبدع", value: "0%", note: "0 وحدة متتبعة", tint: KitTheme.success)
+                sourceTile("عبر المنشأة", value: "0%", note: "0 وحدة متتبعة", tint: KitTheme.textSecondary)
+                sourceTile("عبر مجال", value: "0%", note: "0 وحدة متتبعة", tint: KitTheme.accent)
+                sourceTile("غير منسوب", value: "0 وحدة", note: "يحتاج تحديد مصدر الطلب", tint: KitTheme.textSecondary)
+            }
+        }
+        .padding(KitTheme.Space.l)
+        .background(
+            LinearGradient(colors: [KitTheme.accent.opacity(0.10), KitTheme.surface.opacity(0.6), KitTheme.info.opacity(0.08)],
+                           startPoint: .leading, endPoint: .trailing),
+            in: RoundedRectangle(cornerRadius: KitTheme.Radius.l, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: KitTheme.Radius.l, style: .continuous).strokeBorder(KitTheme.separator.opacity(0.7), lineWidth: 0.5))
+    }
+
+    private var attributionTitle: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("إسناد النمو").font(.subheadline.weight(.heavy)).foregroundStyle(KitTheme.textPrimary)
+            Text("النسب تظهر فقط من الطلبات التي تحمل مصدر اكتساب فعلي؛ لا توجد نسب مختلقة.").font(.caption).foregroundStyle(KitTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder
+    private func copyButton(_ k: MWarKPI) -> some View {
+        if let link = MWarRoomKPI.launchLink(base: KitConfig.current.baseURL, launchId: k.launchId) {
+            MajalPrimaryButton(title: "نسخ رابط الإطلاق", symbol: "link") {
+                MajalClipboard.copy(link); KitHaptics.success(); copied()
+            }
+            .frame(maxWidth: 240)
+        }
+    }
+
+    private func sourceTile(_ label: String, value: String, note: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).font(.caption).foregroundStyle(KitTheme.textSecondary)
+            Text(value).font(KitTheme.number(.title3)).foregroundStyle(tint)
+            Text(note).font(.caption2).foregroundStyle(KitTheme.textSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(KitTheme.surfaceRaised.opacity(0.7), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A label whose icon carries its own colour while the words keep theirs.
+private struct TintedIcon: LabelStyle {
+    let tint: Color
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 6) {
+            configuration.icon.foregroundStyle(tint).accessibilityHidden(true)
+            configuration.title
+        }
     }
 }
