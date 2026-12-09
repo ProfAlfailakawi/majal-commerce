@@ -1013,3 +1013,50 @@ struct AppQuickAccessTipRow: View {
         }
     }
 }
+
+// MARK: - The side bar's top capsule (iPhone Duo closed), as in الجدول
+
+/// Search and notifications next to a screen's «المزيد» menu, the way الجدول lays out its
+/// toolbar. On iPhone Duo closed the system sets the tab bar down the trailing side and stacks
+/// this group in its own glass capsule at the top, above the tabs. A button shows only when the
+/// page offers it, and the bell never repeats a tab that is already in the tab bar.
+struct ShellRailButtons: View {
+    /// Off where the screen already has its own bell (مجال).
+    var bell = true
+    @ObservedObject private var shell = ShellModel.shared
+
+    private var alerts: ShellNavItem? {
+        let keys = ["notification", "alert", "inbox", "bell", "إشعار", "تنبيه"]
+        return shell.destinations.first { item in
+            !shell.tabs.contains(where: { $0.id == item.id })
+                && keys.contains { item.id.lowercased().contains($0) || item.label.contains($0) }
+        }
+    }
+
+    var body: some View {
+        if shell.canSearch {
+            Button {
+                UISelectionFeedbackGenerator().selectionChanged()
+                shell.openSearch()
+            } label: { Image(systemName: "magnifyingglass") }
+            .accessibilityLabel("بحث")
+        }
+        if bell, let alerts {
+            Button {
+                UISelectionFeedbackGenerator().selectionChanged()
+                shell.open(alerts.id)
+            } label: { Image(systemName: alerts.badge > 0 ? "bell.badge" : "bell") }
+            .accessibilityLabel(alerts.badge > 0 ? "\(alerts.label)، \(alerts.badge) جديدة" : alerts.label)
+        }
+    }
+}
+
+/// On iOS 26 and later: the options button stands in its own glass circle at the top of the side
+/// bar, with search and alerts in a capsule beneath it, then the tabs. Earlier systems keep one group.
+struct ShellRailSpacer: ToolbarContent {
+    var body: some ToolbarContent {
+        if #available(iOS 26.0, *) {
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+        }
+    }
+}
