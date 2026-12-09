@@ -49,7 +49,19 @@ final class MainViewController: CAPBridgeViewController {
             if online, self.webView?.url?.scheme != "https" { self.reloadPage() }
         }
         network.start()
-        restoreLastPage()
+        if let link = pendingWebLink { pendingWebLink = nil; webView.load(URLRequest(url: link)) } else { restoreLastPage() }
+    }
+
+    /// A universal link that arrived before the web view existed (cold launch from the link).
+    private var pendingWebLink: URL?
+
+    /// Opens a https://majal.web.app link (universal link) in the app's own web view. Only the paths the
+    /// site's apple-app-site-association claims (MajalWebLink); anything else is left to the caller.
+    @discardableResult
+    func openWebLink(_ url: URL) -> Bool {
+        guard MajalWebLink.accepts(url) else { return false }
+        if let webView { webView.load(URLRequest(url: url)) } else { pendingWebLink = url }
+        return true
     }
 
     override func viewDidLayoutSubviews() {

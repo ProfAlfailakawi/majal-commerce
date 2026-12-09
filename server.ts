@@ -347,7 +347,7 @@ async function initializeApplication(app: express.Express) {
       setHeaders(res, filePath) {
         // الغلاف وعامل الخدمة وبصمة البناء لا تُخزَّن: نسخة قديمة منها تُجمّد التبويب
         // على إصدار سابق ولا يرى المتصفح تحديثاً أصلاً.
-        if (filePath.endsWith('.html') || filePath.endsWith('sw.js') || filePath.endsWith('build-id.json')) {
+        if (filePath.endsWith('.html') || filePath.endsWith('sw.js') || filePath.endsWith('build-id.json') || filePath.endsWith('asset-history.json')) {
           res.setHeader('Cache-Control', 'no-cache, must-revalidate');
           if (updatingCsp && filePath === updatingPath) res.setHeader('Content-Security-Policy', updatingCsp);
         } else if (/[-.][A-Za-z0-9_-]{8,}\.[a-z0-9]+$/i.test(filePath)) {

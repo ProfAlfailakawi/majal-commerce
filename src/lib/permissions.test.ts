@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canAccessSurface, canViewFullRecipe, getRolePermissions, hasPermission } from './permissions';
+import { canAccessSurface, canSeeContractSignatureDetails, canViewFullRecipe, getRolePermissions, hasPermission } from './permissions';
 import { SurfaceType, User, UserRole } from '../types/majal';
 
 const roles: UserRole[] = [
@@ -74,4 +74,13 @@ test('supplier surface is account-identity bound without widening RBAC role', ()
   assert.equal(canAccessSurface(supplier, 'SUPPLIER'), true);
   assert.equal(canAccessSurface(userFor('CONSUMER'), 'SUPPLIER'), false);
   assert.equal(hasPermission(supplier, 'VIEW_ADMIN_PORTAL'), false);
+});
+
+test('contract signature evidence: host side only for SIGN_CONTRACT (HOST_OWNER); creators and admins keep it', () => {
+  const sees: Record<UserRole, boolean> = {
+    CONSUMER: true, CREATOR: true, ADMIN: true, SUPER_ADMIN: true,
+    HOST_OWNER: true, HOST_OPERATIONS: false, HOST_CHEF: false, HOST_FINANCE: false, HOST_MARKETING: false, HOST_SUPPORT: false
+  };
+  for (const role of roles) assert.equal(canSeeContractSignatureDetails(userFor(role)), sees[role], role);
+  assert.equal(canSeeContractSignatureDetails(userFor('HOST_OWNER', 'SUSPENDED')), false, 'a suspended owner loses it');
 });

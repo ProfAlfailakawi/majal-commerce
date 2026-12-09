@@ -1,0 +1,48 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "55V8UB9X3H.com.dralfailakawi.majal"
+        ],
+        "components": [
+          {
+            "/": "/payment/*",
+            "exclude": true,
+            "comment": "Payment returns stay in the browser that started the payment"
+          },
+          {
+            "/": "/api/*",
+            "exclude": true
+          },
+          {
+            "/": "/*.*",
+            "exclude": true,
+            "comment": "Files (deck, updating page, images) open as they are"
+          },
+          {
+            "/": "/",
+            "comment": "Home and shared launch links (/?drop=...)"
+          },
+          {
+            "/": "/terms"
+          },
+          {
+            "/": "/privacy"
+          },
+          {
+            "/": "/refund"
+          },
+          {
+            "/": "/compliance"
+          }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": [
+      "55V8UB9X3H.com.dralfailakawi.majal"
+    ]
+  }
+}

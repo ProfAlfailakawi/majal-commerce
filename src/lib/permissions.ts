@@ -83,6 +83,17 @@ export function hasPermission(user: User, action: PermissionAction): boolean {
   return rolePermissions[user.role]?.includes(action) ?? false;
 }
 
+/**
+ * Contract signature evidence (the «Session Audit Ref» hash, signer and PACI ids). On the host side it
+ * follows SIGN_CONTRACT, so only HOST_OWNER sees it; the server omits it for other host roles too
+ * (server/domain.ts). Creators and platform admins keep it. Everyone who can open the contract still
+ * sees who signed and when.
+ */
+export function canSeeContractSignatureDetails(user: User): boolean {
+  if (!user.role.startsWith('HOST_')) return true;
+  return hasPermission(user, 'SIGN_CONTRACT');
+}
+
 export function canViewFullRecipe(user: User, hostBusinessId?: string, productHostId?: string): boolean {
   if (!hasPermission(user, 'VIEW_RECIPE_L3')) return false;
   if (user.role === 'CREATOR') return true;

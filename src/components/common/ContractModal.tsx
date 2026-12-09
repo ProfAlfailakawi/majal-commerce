@@ -8,6 +8,7 @@ import { IS_DEMO_MODE } from '../../lib/runtime';
 import { paciClient } from '../../lib/paciClient';
 import { statusLabel } from '../../lib/statusLabels';
 import { MajalLoader } from '../brand/MajalLoader';
+import { canSeeContractSignatureDetails } from '../../lib/permissions';
 
 /** Two-letter signature stamp from a legal name (first letter of the first two words). */
 const initials = (name: string) =>
@@ -94,8 +95,10 @@ export const ContractModal: React.FC<ContractModalProps> = ({
   const hostSignedAt = hostRecord?.signedAt || contract.hostSignedAt;
   const creatorSigned = fullySigned || !!creatorRecord || !!contract.creatorSignedAt;
   const hostSigned = fullySigned || !!hostRecord || !!contract.hostSignedAt;
-  const creatorAuditRef = creatorRecord ? creatorRecord.signatureEvidenceSha256 : contract.creatorSignedAt ? contract.creatorSignerIp : undefined;
-  const hostAuditRef = hostRecord ? hostRecord.signatureEvidenceSha256 : contract.hostSignedAt ? contract.hostSignerIp : undefined;
+  // The audit reference is signature evidence: host side only for SIGN_CONTRACT (HOST_OWNER).
+  const showAuditRefs = canSeeContractSignatureDetails(store.activeUser);
+  const creatorAuditRef = !showAuditRefs ? undefined : creatorRecord ? creatorRecord.signatureEvidenceSha256 : contract.creatorSignedAt ? contract.creatorSignerIp : undefined;
+  const hostAuditRef = !showAuditRefs ? undefined : hostRecord ? hostRecord.signatureEvidenceSha256 : contract.hostSignedAt ? contract.hostSignerIp : undefined;
   const signedTitle = (name: string, at?: string) => (at ? `${name} — ${new Date(at).toLocaleString('ar-KW-u-nu-latn')}` : name);
 
   const paciBadge = paciStatus ? statusLabel(paciStatus) : undefined;

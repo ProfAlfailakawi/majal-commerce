@@ -22,7 +22,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
         // Launched from a Home Screen quick action or a Spotlight result (see ShellModel).
         if let item = connectionOptions.shortcutItem { _ = ShellModel.handle(shortcut: item) }
-        for activity in connectionOptions.userActivities where !MajalCompanion.shared.handle(activity: activity) { _ = ShellModel.handle(activity: activity) }
+        for activity in connectionOptions.userActivities where !MajalCompanion.shared.handle(activity: activity) && !Self.openWebLink(activity) { _ = ShellModel.handle(activity: activity) }
         // majal://open/<screen> (widgets) is the shell's own; every other URL goes on as before.
         for context in connectionOptions.urlContexts { _ = MajalCompanion.shared.handle(url: context.url) }
     }
@@ -33,8 +33,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
-        if MajalCompanion.shared.handle(activity: userActivity) || ShellModel.handle(activity: userActivity) { return }
+        if MajalCompanion.shared.handle(activity: userActivity) || Self.openWebLink(userActivity) || ShellModel.handle(activity: userActivity) { return }
         SceneDelegateProxy.shared.scene(scene, continue: userActivity)
+    }
+
+    /// A tapped https://majal.web.app link (universal link) opens in the app's web view.
+    private static func openWebLink(_ activity: NSUserActivity) -> Bool {
+        guard activity.activityType == NSUserActivityTypeBrowsingWeb, let url = activity.webpageURL else { return false }
+        return ShellModel.shared.bridge.openWebLink(url)
     }
 
     func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
