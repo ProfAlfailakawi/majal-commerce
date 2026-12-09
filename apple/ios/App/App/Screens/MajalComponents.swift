@@ -164,7 +164,7 @@ struct MajalReadable: ViewModifier {
 }
 extension View { func majalReadable(_ width: CGFloat = 900) -> some View { modifier(MajalReadable(maxWidth: width)) } }
 
-/// A native screen's bar items: the notification bell, then refresh (⌘R on a keyboard) and «open on the web».
+/// A native screen's bar items: refresh (⌘R on a keyboard) and «open on the web», search, then the notification bell.
 struct MajalMenu: ToolbarContent {
     var refresh: (() -> Void)?
     var openWeb: (() -> Void)?
@@ -172,11 +172,6 @@ struct MajalMenu: ToolbarContent {
     @ObservedObject private var native = MajalNative.shared
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
-            Button(action: showNotifications) {
-                Image(systemName: native.unread > 0 ? "bell.badge.fill" : "bell")
-                    .symbolRenderingMode(native.unread > 0 ? .multicolor : .monochrome)
-            }
-            .accessibilityLabel(native.unread > 0 ? "الإشعارات، \(native.unread) غير مقروءة" : "الإشعارات")
             if refresh != nil || openWeb != nil {
                 Menu {
                     if let refresh {
@@ -187,6 +182,13 @@ struct MajalMenu: ToolbarContent {
                 } label: { Image(systemName: "ellipsis.circle") }
                     .accessibilityLabel("المزيد من الخيارات")
             }
+            // As in الجدول: options, search, then the bell.
+            ShellRailButtons(bell: false)
+            Button(action: showNotifications) {
+                Image(systemName: native.unread > 0 ? "bell.badge.fill" : "bell")
+                    .symbolRenderingMode(native.unread > 0 ? .multicolor : .monochrome)
+            }
+            .accessibilityLabel(native.unread > 0 ? "الإشعارات، \(native.unread) غير مقروءة" : "الإشعارات")
         }
     }
 }
