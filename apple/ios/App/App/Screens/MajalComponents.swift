@@ -184,6 +184,7 @@ struct MajalMenu: ToolbarContent {
             }
             // As in الجدول: options, search, then the bell.
         }
+#if canImport(UIKit) // Duo rail: the shell that defines these buttons is iPhone/iPad only
         ShellRailSpacer()
         ToolbarItemGroup(placement: .primaryAction) {
             ShellRailButtons(bell: false)
@@ -193,6 +194,7 @@ struct MajalMenu: ToolbarContent {
             }
             .accessibilityLabel(native.unread > 0 ? "الإشعارات، \(native.unread) غير مقروءة" : "الإشعارات")
         }
+#endif
     }
 }
 
