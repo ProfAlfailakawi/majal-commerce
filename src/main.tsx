@@ -25,12 +25,12 @@ import './design/signature.css'; // «توقيع مجال»: keep last
  *    transition is actually seen, and so a permanently-hidden overlay can never sit on
  *    top of the app swallowing clicks if the transition never fires.
  */
-// The boot animation's own choreography runs to ~1.95s: the gate draws (0-1s), the core
-// appears inside it (0.5-1.5s), the ground line lands (0.95-1.95s), and the wordmark and
-// tagline rise behind them. Lifting at 1.15s cut the sequence off mid-draw, so on a warm
-// cache the brand was gone before it had finished arriving. This holds until the last
-// stroke has landed, plus a beat to read it.
-const MIN_SPLASH_MS = 2_400;
+// The minimum beat only stops a warm cache from flashing the brand for a single frame; it
+// is not an intro to sit through. It used to wait for the whole draw-in choreography
+// (2.4s + the fade ≈ 3s on every open, audit Dec 2026), which made the app feel slow.
+// Now a warm open lifts after 0.7s; a cold open lifts as soon as React has painted,
+// whichever is later. The splash itself (mark, animation, colours) is unchanged.
+const MIN_SPLASH_MS = 700;
 const FADE_MS = 560;
 
 function dismissBootSplash() {
