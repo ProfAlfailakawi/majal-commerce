@@ -200,3 +200,41 @@ test('launch gross sales reach only host roles with VIEW_HOST_FINANCE; units rea
     await db.close();
   }
 });
+
+test('offer deal terms reach only host roles with a screen for them; selling price reaches every host role', async () => {
+  const db = await openMajalDatabase({ filename: ':memory:' });
+  try {
+    await seed(db);
+    // LAB → DealRoom/ContractModal: OWNER, OPERATIONS, CHEF. FINANCE tab (royalty/fee split): OWNER, FINANCE.
+    const expectations: Record<string, boolean> = {
+      HOST_OWNER: true,
+      HOST_OPERATIONS: true,
+      HOST_CHEF: true,
+      HOST_FINANCE: true,
+      HOST_MARKETING: false,
+      HOST_SUPPORT: false
+    };
+    for (const [role, seesTerms] of Object.entries(expectations)) {
+      const snap = await buildDomainSnapshot(db, { role, hostBusinessId: 'org_s' });
+      const offer = (snap.collaborations[0] as any).offers[0];
+      assert.equal(offer.sellingPriceFils, 10000, `${role} keeps the public selling price`);
+      assert.equal(offer.status, 'ACCEPTED', `${role} keeps the offer status`);
+      assert.equal(offer.senderRole, 'HOST', `${role} keeps the offer sender side`);
+      for (const key of ['creatorRoyaltyBasisPoints', 'platformFeeBasisPoints', 'terms', 'notes']) {
+        assert.equal(key in offer, seesTerms, `${role} ${seesTerms ? 'needs' : 'must not receive'} ${key}`);
+      }
+      if (seesTerms) {
+        assert.equal(offer.creatorRoyaltyBasisPoints, 1500);
+        assert.equal(offer.platformFeeBasisPoints, 500);
+        assert.equal(offer.notes, 'ملاحظة العرض');
+      }
+    }
+
+    const creatorOffer = ((await buildDomainSnapshot(db, { role: 'CREATOR', creatorId: 'cr_s' })).collaborations[0] as any).offers[0];
+    assert.equal(creatorOffer.creatorRoyaltyBasisPoints, 1500, 'creator view is unchanged');
+    const adminOffer = ((await buildDomainSnapshot(db, { role: 'ADMIN' })).collaborations[0] as any).offers[0];
+    assert.equal(adminOffer.platformFeeBasisPoints, 500, 'admin view is unchanged');
+  } finally {
+    await db.close();
+  }
+});
