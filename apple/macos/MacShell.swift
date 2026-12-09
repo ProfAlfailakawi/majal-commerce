@@ -427,13 +427,14 @@ struct WebSlot: NSViewRepresentable {
 
 // MARK: - Outside the app's own window
 //
-// On iPhone the companion feeds the widgets, Spotlight and the Live Activity. The Mac target ships
-// none of those, so nothing of the account is written outside the app here.
+// On iPhone the companion feeds the widgets, Spotlight and the Live Activity. On the Mac the reading feeds only the menu
+// bar's status (MacMenuBar.swift), in memory; nothing of the account is written outside the app, and it leaves with the account.
 
 @MainActor
 final class MajalCompanion {
     static let shared = MajalCompanion()
-    func update(_ b: MajalBriefing?) {}
+    /// nil means «nothing to say from this screen»: the reading already there is left alone (as on iPhone).
+    func update(_ b: MajalBriefing?) { if let b { MacMenuStatus.shared.set(b) } }
     func index(_ items: [MajalSpotItem]) {}
-    func forget() {}
+    func forget() { MacMenuStatus.shared.set(nil) }
 }

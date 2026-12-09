@@ -1,0 +1,9 @@
+/* Siri and Shortcuts phrases in Arabic (MajalShortcuts in Intents/MajalIntents.swift). */
+"Open ${applicationName} now" = "افتح ${applicationName} الآن";
+"What's new in ${applicationName}" = "ما الجديد في ${applicationName}";
+"Open ${applicationName} launches" = "افتح إطلاقات ${applicationName}";
+"Launches in ${applicationName}" = "الإطلاقات في ${applicationName}";
+"Orders to fulfil in ${applicationName}" = "الطلبات للتنفيذ في ${applicationName}";
+"Open the launch room in ${applicationName}" = "افتح غرفة الإطلاق في ${applicationName}";
+"Open approvals in ${applicationName}" = "افتح الموافقات في ${applicationName}";
+"Open ${screen} in ${applicationName}" = "افتح ${screen} في ${applicationName}";
