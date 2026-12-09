@@ -13,3 +13,44 @@
 /* Inside the Apple app the sections are a native tab bar / sidebar (NativeShell.swift). */
 html[data-native-shell] .majal-section-rail{display:none!important}
 html[data-native-shell] body:not(#x) main#main-content{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 1.5rem)!important}
+
+/* ── «ختم الجواز» (Dec 9 2026) ───────────────────────────────────────────────
+   Every product on Majal carries a passport through its launch. The hero says
+   «منتج تجاري حقيقي» and, once, a small passport stamp «مجال» presses onto the end
+   of that phrase: a gold double-ruled box, tilted like a real stamp, with a short ink
+   bleed. It is the only motion on the hero; reduced motion shows it already stamped.
+   Decorative (hidden from assistive tech through the alt text of content). */
+.mj2-h1-gold{position:relative}
+.mj2-h1-gold::after{
+  content:"مجال" / "";
+  display:inline-block;vertical-align:.55em;margin-inline-start:.4em;
+  padding:.12rem .45rem .06rem;margin-block:4px;
+  font:800 12px/1.4 "Tajawal",system-ui,sans-serif;letter-spacing:0;
+  color:var(--color-gold-600,#9a7426);
+  border:1.5px solid currentColor;border-radius:6px;
+  outline:1px solid currentColor;outline-offset:2px;
+  transform:rotate(-8deg);
+  opacity:.9;
+  -webkit-text-fill-color:currentColor;background:none;-webkit-background-clip:border-box;background-clip:border-box;
+}
+html[data-theme="dark"] .mj2-h1-gold::after,
+html:not([data-theme]) .mj2-h1-gold::after{color:var(--color-gold-300,#e2c27a)}
+html[data-theme="light"] .mj2-h1-gold::after{color:#8a6720}
+@media (prefers-reduced-motion:no-preference){
+  .majal-ready .mj2-h1-gold::after{animation:mj-stamp 620ms cubic-bezier(.2,.9,.25,1.15) 700ms backwards}
+}
+@keyframes mj-stamp{
+  0%{opacity:0;transform:rotate(-14deg) scale(1.9);filter:blur(1.5px)}
+  55%{opacity:1;transform:rotate(-7deg) scale(.94);filter:blur(0)}
+  75%{transform:rotate(-8deg) scale(1.03)}
+  100%{opacity:.9;transform:rotate(-8deg) scale(1)}
+}
+
+/* ── iPhone Duo closed: the native rail capsule already draws search / the bell (html[data-native-rail],
+   set by the app shell only while the tabs run down the side). The page hides its own copies so they
+   never double; everywhere else (web, Android, Duo open) nothing changes. */
+html[data-native-rail~="search"] [data-rail-dup="search"],
+html[data-native-rail~="bell"] [data-rail-dup="bell"]{display:none!important}
+
+/* Rail bar up (iPhone Duo closed): the web view already starts below it, so the page drops its own top safe gap. */
+html[data-duo-rail="1"]{--duo-native-safe-top:0px!important}

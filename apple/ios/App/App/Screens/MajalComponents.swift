@@ -123,6 +123,8 @@ enum MajalClipboard {
 struct MajalContent: View {
     @ObservedObject var model: ShellModel
     let id: String
+    /// This tab page's identity as the owner of the page's rail mark (ShellRailMarkOwner).
+    @State private var railOwner = UUID().uuidString
     let placement: ShellPlacement
     var stopsAtBottomBar = false
     var ignoredEdges: Edge.Set = [.top, .bottom]
@@ -134,11 +136,64 @@ struct MajalContent: View {
                 MajalScreens.view(screen)
             }
         } else {
-            WebSlot(placement: placement, stopsAtBottomBar: stopsAtBottomBar)
-                .ignoresSafeArea(edges: ignoredEdges)
-                // A destination that stays web has no navigation bar of its own in the split view (the sidebar button is the shell's).
-                .modifier(HideSplitBar(hidden: placement == .split))
+            webPage
         }
+    }
+
+    #if canImport(UIKit)
+    @State private var showNotifications = false
+    #endif
+
+    /// The page. On an iPhone tab it also carries the side bar's top capsule (search, then the bell): on
+    /// iPhone Duo closed the system lifts that toolbar group above the side tabs, as it did for the native
+    /// screens, so going web-first keeps the rail. Elsewhere the navigation bar stays hidden: one header only.
+    @ViewBuilder private var webPage: some View {
+        #if canImport(UIKit)
+        if placement == .tabs {
+            let railUp = ShellTabRail.showsBar(tabsOnSide: model.tabsOnSide, drawn: ShellRailButtons.drawnCount(bell: false, extra: data.isSignedIn ? 1 : 0))
+            NavigationStack {
+                // While the rail bar is up the page starts below it (a clear bar still takes taps across its frame).
+                WebSlot(placement: placement, stopsAtBottomBar: stopsAtBottomBar)
+                    .ignoresSafeArea(edges: railUp ? ignoredEdges.subtracting(.top) : ignoredEdges)
+                    .toolbar {
+                        ToolbarItemGroup(placement: .primaryAction) {
+                            ShellRailButtons(bell: false)
+                            // The bell is for an account's own notifications: a visitor has none.
+                            if data.isSignedIn {
+                                Button { KitHaptics.select(); showNotifications = true } label: {
+                                    Image(systemName: data.unread > 0 ? "bell.badge.fill" : "bell")
+                                        .symbolRenderingMode(data.unread > 0 ? .multicolor : .monochrome)
+                                }
+                                .accessibilityLabel(data.unread > 0 ? "الإشعارات، \(data.unread) غير مقروءة" : "الإشعارات")
+                            }
+                        }
+                    }
+                    .toolbar(railUp ? .visible : .hidden, for: .navigationBar)
+                    .toolbarBackground(.hidden, for: .navigationBar)
+                    .task(id: ShellRailButtons.railMark(bell: false, ownBell: data.isSignedIn)) {
+                        model.showRail(railOwner, mark: ShellRailButtons.railMark(bell: false, ownBell: data.isSignedIn))
+                    }
+                    .onDisappear { model.hideRail(railOwner) }
+                    .sheet(isPresented: $showNotifications) {
+                        MajalNotificationsSheet(open: { id in
+                            let shell = ShellModel.shared
+                            if let ok = MajalLink.allowed(id, among: shell.destinations.map(\.id)) { shell.open(ok) }
+                        })
+                    }
+            }
+        } else {
+            plainPage
+        }
+        #else
+        plainPage
+        #endif
+    }
+
+    private var plainPage: some View {
+        WebSlot(placement: placement, stopsAtBottomBar: stopsAtBottomBar)
+            .ignoresSafeArea(edges: ignoredEdges)
+            // A destination that stays web has no navigation bar of its own in the split view (the sidebar button is the shell's).
+            .modifier(HideSplitBar(hidden: placement == .split))
     }
 }
 

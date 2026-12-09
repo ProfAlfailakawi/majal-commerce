@@ -153,7 +153,14 @@ enum MajalScreen: String, CaseIterable {
     var root: String { rawValue }
 
     /// Only the people the page itself shows this destination to; everyone else (and a visitor) keeps the page.
+    /// Web-first (Dec 9 2026, owner: «كل الويب جميل… التطبيقات تلوث بصري»): every destination shows the
+    /// app's own page inside the native chrome (tab bar, Duo rail, widgets, Live Activities, Siri, share).
+    /// A screen returns here only once it is proven more beautiful than its page; the Swift screens stay
+    /// compiled so that is a one-line change.
+    static let nativeScreens: Set<MajalScreen> = []
+
     func isAvailable(role: String?, accountType: String? = nil, signedIn: Bool, demo: Bool) -> Bool {
+        guard Self.nativeScreens.contains(self) else { return false }
         guard signedIn, !demo else { return false }
         switch self {
         case .market: return true
@@ -207,7 +214,13 @@ final class MajalNative: ObservableObject {
         expiry = NotificationCenter.default.publisher(for: KitSession.didExpire).sink { [weak self] _ in
             Task { @MainActor in self?.refreshPage() }
         }
+        #if canImport(UIKit)
+        comeBack = NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification).sink { [weak self] _ in
+            Task { @MainActor in self?.refreshOutside(force: true) }
+        }
+        #endif
     }
+    private var comeBack: AnyCancellable?
 
     /// Called by the shell every time the page publishes.
     func receive(data: MPageData?) {
@@ -219,6 +232,33 @@ final class MajalNative: ObservableObject {
         if demo != data.demo { demo = data.demo }
         adopt(account: data.authenticated ? data.account : nil)
         if !settled { settled = true }
+        refreshOutside()
+    }
+
+    // MARK: What leaves the app, read by the model (web-first)
+
+    private var outsideKey: String?
+    private var lastOutside = Date.distantPast
+    private var outsideTask: Task<Void, Never>?
+
+    /// Every destination is the page now, so no native screen reads the data that feeds the widget's briefing,
+    /// Spotlight and the Live Activity any more: it is read here, once per person and role, and again when the
+    /// app comes back (at most every 30 seconds). The same readers the screens used, so nothing new leaves the app.
+    func refreshOutside(force: Bool = false) {
+        guard isSignedIn, !demo else { return }
+        let key = [account ?? "", role ?? "", accountType ?? ""].joined(separator: "|")
+        if key == outsideKey, !force || Date().timeIntervalSince(lastOutside) < 30 { return }
+        outsideKey = key
+        lastOutside = Date()
+        outsideTask?.cancel()
+        let role = self.role
+        outsideTask = Task { @MainActor in
+            await majalRefreshUnread()   // the rail bell's badge
+            await MajalMarketModel().load(force: force)
+            if Task.isCancelled { return }
+            if MRole.isHost(role) { await MajalWarRoomModel().loadRoom(force: force) }
+            if MRole.isAdmin(role) { await MajalApprovalsModel().loadAll(force: force) }
+        }
     }
 
     /// A different person than the last one never sees the last one's readings: that folder is erased at once.

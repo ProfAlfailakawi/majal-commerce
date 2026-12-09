@@ -1143,3 +1143,56 @@ enum MShowcase {
         return (shown, rows.count - shown.count)
     }
 }
+
+// MARK: - The web tab's rail capsule (iPhone Duo closed)
+
+/// When a web tab shows its navigation bar, only so the system can lift the rail's top capsule
+/// (search, alerts) above tabs set down the side. Pure, so it is tested without UIKit.
+enum ShellTabRail {
+    /// The tabs sit down the side only on positive evidence: a bar that is visible, in a window,
+    /// and taller than it is wide. Anything unknown (no bar, hidden, not laid out) is «not on the side».
+    static func tabsOnSide(barVisible: Bool, inWindow: Bool, width: Double, height: Double) -> Bool {
+        barVisible && inWindow && width > 0 && height > width
+    }
+    /// The tabs run along the bottom only on the same kind of evidence: visible, in a window, wider than
+    /// tall, and in the lower half of the screen. Never derived as «not on the side».
+    static func tabsAtBottom(barVisible: Bool, inWindow: Bool, width: Double, height: Double,
+                             minY: Double, midY: Double) -> Bool {
+        barVisible && inWindow && height > 0 && width > height && minY > midY
+    }
+    /// How many buttons the capsule draws.
+    static func drawn(search: Bool, alerts: Bool, extra: Int = 0) -> Int {
+        (search ? 1 : 0) + (alerts ? 1 : 0) + max(0, extra)
+    }
+    /// What the capsule draws, as the page reads it on html[data-native-rail] to hide its own copies
+    /// (header search, bell). Empty while the tabs are not on the side: the page keeps its own.
+    static func mark(tabsOnSide: Bool, search: Bool, bell: Bool) -> String {
+        guard tabsOnSide else { return "" }
+        return [search ? "search" : nil, bell ? "bell" : nil].compactMap { $0 }.joined(separator: " ")
+    }
+    /// The script that sets (or clears) that mark on the page. A mark means the rail bar is up: the page
+    /// sits below it (the web view is inset) and drops its own top safe gap under html[data-duo-rail="1"].
+    static func markScript(_ mark: String) -> String {
+        let safe = mark.filter { $0.isLetter || $0 == " " }
+        return safe.isEmpty
+            ? "(function(r){r.removeAttribute('data-native-rail');r.removeAttribute('data-duo-rail')})(document.documentElement)"
+            : "(function(r){r.setAttribute('data-native-rail','\(safe)');r.setAttribute('data-duo-rail','1')})(document.documentElement)"
+    }
+    /// The bar shows only with the tabs on the side AND at least one button to lift: never an empty band.
+    static func showsBar(tabsOnSide: Bool, drawn: Int) -> Bool { tabsOnSide && drawn > 0 }
+}
+
+/// Who set the page's rail mark (html[data-native-rail], data-duo-rail). Only a top-level web tab that is on
+/// screen sets it, and it leaves with that tab: the same web view shown in «المزيد» or under a native screen's
+/// titled bar never carries it (it would zero the page's top inset and slide its header under that bar).
+struct ShellRailMarkOwner {
+    private(set) var owner: String?
+    private(set) var mark = ""
+    /// A top-level web tab is on screen, or its mark changed. Returns the mark the page should have now.
+    mutating func show(_ who: String, mark next: String) -> String { owner = who; mark = next; return mark }
+    /// That tab left the screen. Only its own mark is cleared: another tab may already have taken over.
+    mutating func hide(_ who: String) -> String {
+        if owner == who { owner = nil; mark = "" }
+        return mark
+    }
+}

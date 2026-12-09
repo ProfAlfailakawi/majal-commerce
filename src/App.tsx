@@ -2,7 +2,6 @@ import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { PublicLanding } from './components/public/PublicLanding';
-import { ConsumerDashboard } from './components/consumer/ConsumerDashboard';
 import { store } from './lib/store';
 import { SurfaceType } from './types/majal';
 import { canAccessSurface } from './lib/permissions';
@@ -14,9 +13,12 @@ import { NATIVE_APPROVALS_EVENT, NATIVE_DROP_EVENT, NATIVE_PASSPORT_EVENT, build
 import { SESSION_EXPIRED_EVENT } from './lib/apiFetch';
 import { ExperienceGuide } from './components/common/ExperienceGuide';
 import { ConnectionSentinel } from './components/common/ConnectionSentinel';
-import { OnboardingExperience } from './components/onboarding/OnboardingExperience';
 import { OnboardingIntent, hasSeenOnboarding, markOnboardingSeen } from './lib/onboarding';
 
+// First paint: only the public home and the shell ship in the entry bundle. The market and the onboarding
+// sheet load on demand (code-splitting only — their behaviour, and the order/payment flow inside the market, are unchanged).
+const ConsumerDashboard = lazy(() => import('./components/consumer/ConsumerDashboard').then(module => ({ default: module.ConsumerDashboard })));
+const OnboardingExperience = lazy(() => import('./components/onboarding/OnboardingExperience').then(module => ({ default: module.OnboardingExperience })));
 const PaymentReturnPage = lazy(() => import('./components/consumer/PaymentReturnPage').then(module => ({ default: module.PaymentReturnPage })));
 const CreatorPortal = lazy(() => import('./components/creator/CreatorPortal').then(module => ({ default: module.CreatorPortal })));
 const HostPortal = lazy(() => import('./components/host/HostPortal').then(module => ({ default: module.HostPortal })));
@@ -359,13 +361,15 @@ export default function App() {
         {!IS_DEMO_MODE && authStatus === 'AUTHENTICATED' && showSecurity && <AccountSecurityModal isOpen onClose={() => setShowSecurity(false)} />}
       </Suspense>
 
-      <OnboardingExperience
-        open={showOnboarding}
-        activeUser={store.activeUser}
-        onDismiss={closeOnboarding}
-        onSurfaceChange={handleSurfaceChange}
-        onRequestAuth={IS_DEMO_MODE ? undefined : () => setShowAuth(true)}
-      />
+      {showOnboarding && <Suspense fallback={null}>
+        <OnboardingExperience
+          open={showOnboarding}
+          activeUser={store.activeUser}
+          onDismiss={closeOnboarding}
+          onSurfaceChange={handleSurfaceChange}
+          onRequestAuth={IS_DEMO_MODE ? undefined : () => setShowAuth(true)}
+        />
+      </Suspense>}
 
       <Footer
         onSurfaceChange={handleSurfaceChange}

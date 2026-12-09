@@ -423,13 +423,14 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => window.dispatchEvent(new Event('majal:open-search'))}
               className="majal-header-search grid place-items-center w-11 h-11 rounded-xl text-slate-300 hover:text-slate-100 hover:bg-white/5 transition-colors"
               aria-label="بحث في مجال"
+              data-rail-dup="search"
             >
               <Search className="w-4 h-4" aria-hidden="true" />
             </button>
 
             <ThemeToggle />
 
-            {(IS_DEMO_MODE || authStatus === 'AUTHENTICATED') && <div className="relative" ref={notificationsRef}>
+            {(IS_DEMO_MODE || authStatus === 'AUTHENTICATED') && <div className="relative" ref={notificationsRef} data-rail-dup="bell">
               <button
                 onClick={() => {
                   const next = !showNotifications;

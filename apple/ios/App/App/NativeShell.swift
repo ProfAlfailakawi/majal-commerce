@@ -67,6 +67,10 @@ final class ShellModel: ObservableObject {
 
     let bridge = MainViewController()
 
+    /// The system set the tab bar down the trailing side (iPhone Duo closed). Read by the web tabs,
+    /// which then show the side bar's top capsule (ShellRailButtons) as the native screens did.
+    @Published var tabsOnSide = false
+
     /// Every destination of the teacher's dock, in the web's order, «الرئيسية» first.
     @Published private(set) var destinations: [ShellNavItem] = []
     @Published private(set) var active: String?
@@ -113,6 +117,7 @@ final class ShellModel: ObservableObject {
         guard let dict = body as? [String: Any] else { return }
         if (dict["kind"] as? String) == "ready" {
             if !pageReady { pageReady = true }
+            if !railMark.isEmpty { pushRailMark() }
             #if DEBUG
             ShellDebug.readyHook(signedIn: signedIn)
             #endif
@@ -231,6 +236,20 @@ final class ShellModel: ObservableObject {
     }
 
     func runPage(_ js: String) { run(js) }
+
+    /// What the rail capsule draws on the page's behalf right now (html[data-native-rail]).
+    private(set) var railMark = ""
+    func markRail(_ mark: String) {
+        guard mark != railMark else { return }
+        railMark = mark
+        pushRailMark()
+    }
+    func pushRailMark() { run(ShellTabRail.markScript(railMark)) }
+    private var railOwner = ShellRailMarkOwner()
+    /// A top-level web tab with this identity is on screen (its rail mark may be empty).
+    func showRail(_ who: String, mark: String) { markRail(railOwner.show(who, mark: mark)) }
+    /// That tab left the screen («المزيد», another tab, a native screen): its mark goes with it.
+    func hideRail(_ who: String) { markRail(railOwner.hide(who)) }
 
     private func run(_ js: String) {
         bridge.webView?.evaluateJavaScript(js, completionHandler: nil)
@@ -417,12 +436,24 @@ final class WebSlotController: UIViewController {
     /// The page stops above the tab bar only while that bar runs along the bottom. When the
     /// system sets the tabs down the side (iPhone Duo closed), the page reaches the bottom edge.
     private var bottomOverBar: Bool {
-        guard stopsAtBottomBar, let bar = tabBarController?.tabBar, !bar.isHidden, bar.window != nil else { return false }
+        guard stopsAtBottomBar, let bar = tabBarController?.tabBar else { return false }
         let frame = bar.convert(bar.bounds, to: view)
-        return frame.width > frame.height && frame.minY > view.bounds.midY
+        return ShellTabRail.tabsAtBottom(barVisible: !bar.isHidden && bar.alpha > 0.01, inWindow: bar.window != nil,
+                                         width: Double(frame.width), height: Double(frame.height),
+                                         minY: Double(frame.minY), midY: Double(view.bounds.midY))
     }
 
     private func pinBottom() {
+        // Tabs down the side (iPhone Duo closed): the web tabs show the rail's top capsule then. Positive
+        // evidence only (ShellTabRail.tabsOnSide): a missing, hidden or unplaced bar never counts as «side».
+        if stopsAtBottomBar, view.window != nil {
+            let bar = tabBarController?.tabBar
+            let frame = bar.map { $0.convert($0.bounds, to: view) } ?? .zero
+            let side = ShellTabRail.tabsOnSide(barVisible: bar.map { !$0.isHidden && $0.alpha > 0.01 } ?? false,
+                                               inWindow: bar?.window != nil,
+                                               width: Double(frame.width), height: Double(frame.height))
+            if ShellModel.shared.tabsOnSide != side { DispatchQueue.main.async { ShellModel.shared.tabsOnSide = side } }
+        }
         let web = ShellModel.shared.bridge
         guard web.parent === self, let current = bottom else { return }
         let overBar = bottomOverBar
@@ -1028,12 +1059,24 @@ struct ShellRailButtons: View {
     var bell = true
     @ObservedObject private var shell = ShellModel.shared
 
-    private var alerts: ShellNavItem? {
+    private var alerts: ShellNavItem? { Self.alertsItem(in: shell) }
+
+    static func alertsItem(in shell: ShellModel) -> ShellNavItem? {
         let keys = ["notification", "alert", "inbox", "bell", "إشعار", "تنبيه"]
         return shell.destinations.first { item in
             !shell.tabs.contains(where: { $0.id == item.id })
                 && keys.contains { item.id.lowercased().contains($0) || item.label.contains($0) }
         }
+    }
+
+    /// How many buttons this capsule draws right now (plus any the caller adds next to it).
+    static func drawnCount(bell: Bool = true, extra: Int = 0, shell: ShellModel = .shared) -> Int {
+        ShellTabRail.drawn(search: shell.canSearch, alerts: bell && alertsItem(in: shell) != nil, extra: extra)
+    }
+    /// The page's mark for what the capsule draws (see ShellTabRail.mark). `ownBell`: a bell the caller draws.
+    static func railMark(bell: Bool = true, ownBell: Bool = false, shell: ShellModel = .shared) -> String {
+        ShellTabRail.mark(tabsOnSide: shell.tabsOnSide, search: shell.canSearch,
+                          bell: ownBell || (bell && alertsItem(in: shell) != nil))
     }
 
     var body: some View {

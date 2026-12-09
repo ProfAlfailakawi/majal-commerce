@@ -1,5 +1,8 @@
-import React, { useSyncExternalStore } from 'react';
-import { TabBar } from 'glisse';
+import React, { Suspense, lazy, useSyncExternalStore } from 'react';
+
+// glisse is the largest piece of the entry bundle (~360 KB of source) and only portrait phones draw it.
+// Loaded on demand so the page paints first; the bar itself (look, order, behaviour) is unchanged.
+const TabBar = lazy(() => import('glisse').then(m => ({ default: m.TabBar })));
 
 /** The portrait-phone condition of the bottom tab bar (index.css, «Bottom tab bar»). Keep the two in step. */
 const PHONE_BAR_QUERY = 'screen and (max-width: 767px) and (min-height: 481px)';
@@ -50,6 +53,7 @@ export function GlassSectionBar({ sections, active, theme, label, onSelect }: {
   // right-to-left page, and the lens sits on the tab it belongs to.
   const ordered = [...sections].reverse();
   return (
+    <Suspense fallback={null}>
     <TabBar
       dir="ltr"
       data-theme={theme}
@@ -67,5 +71,6 @@ export function GlassSectionBar({ sections, active, theme, label, onSelect }: {
         ),
       }))}
     />
+    </Suspense>
   );
 }

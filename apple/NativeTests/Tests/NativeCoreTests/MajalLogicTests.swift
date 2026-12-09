@@ -191,4 +191,68 @@ final class MajalLogicTests: XCTestCase {
         XCTAssertEqual(MReviewReport(id: "r", reason: "SPAM").reasonLabel, "محتوى مزعج")
         XCTAssertEqual(MReviewReport(id: "r", reason: "XYZ").reasonLabel, "XYZ")
     }
+
+    func testTabRailNeedsPositiveEvidence() {
+        // Duo closed: a visible bar, in a window, taller than wide.
+        XCTAssertTrue(ShellTabRail.tabsOnSide(barVisible: true, inWindow: true, width: 80, height: 500))
+        // A bottom bar, a hidden bar, a bar out of the window, or no frame yet: never «side» (fails closed).
+        XCTAssertFalse(ShellTabRail.tabsOnSide(barVisible: true, inWindow: true, width: 390, height: 83))
+        XCTAssertFalse(ShellTabRail.tabsOnSide(barVisible: false, inWindow: true, width: 80, height: 500))
+        XCTAssertFalse(ShellTabRail.tabsOnSide(barVisible: true, inWindow: false, width: 80, height: 500))
+        XCTAssertFalse(ShellTabRail.tabsOnSide(barVisible: true, inWindow: true, width: 0, height: 0))
+        XCTAssertFalse(ShellTabRail.tabsOnSide(barVisible: false, inWindow: false, width: 0, height: 0))
+    }
+
+    func testTabsAtBottomNeedsItsOwnEvidence() {
+        XCTAssertTrue(ShellTabRail.tabsAtBottom(barVisible: true, inWindow: true, width: 390, height: 83, minY: 761, midY: 422))
+        // Side bar, top bar, hidden, out of window, unplaced: not «bottom» either (no `!side` shortcut).
+        XCTAssertFalse(ShellTabRail.tabsAtBottom(barVisible: true, inWindow: true, width: 80, height: 500, minY: 0, midY: 290))
+        XCTAssertFalse(ShellTabRail.tabsAtBottom(barVisible: true, inWindow: true, width: 390, height: 50, minY: 0, midY: 422))
+        XCTAssertFalse(ShellTabRail.tabsAtBottom(barVisible: false, inWindow: true, width: 390, height: 83, minY: 761, midY: 422))
+        XCTAssertFalse(ShellTabRail.tabsAtBottom(barVisible: true, inWindow: false, width: 390, height: 83, minY: 761, midY: 422))
+        XCTAssertFalse(ShellTabRail.tabsAtBottom(barVisible: true, inWindow: true, width: 0, height: 0, minY: 0, midY: 0))
+    }
+
+    func testRailMarkTellsThePageWhatTheCapsuleDraws() {
+        XCTAssertEqual(ShellTabRail.mark(tabsOnSide: true, search: true, bell: true), "search bell")
+        XCTAssertEqual(ShellTabRail.mark(tabsOnSide: true, search: false, bell: true), "bell")
+        XCTAssertEqual(ShellTabRail.mark(tabsOnSide: false, search: true, bell: true), "")
+        XCTAssertTrue(ShellTabRail.markScript("").contains("removeAttribute('data-native-rail')"))
+        XCTAssertTrue(ShellTabRail.markScript("search');alert(1)//").contains("setAttribute('data-native-rail','searchalert')"))
+    }
+
+    func testDuoRailAttributeOnlyWhileTheBarIsUp() {
+        // The bar is up exactly when there is a mark: then the page gets data-duo-rail="1" (web view inset, no
+        // double top gap); with the bar hidden the attribute is removed and nothing else changes.
+        for side in [true, false] { for search in [true, false] { for bell in [true, false] {
+            let mark = ShellTabRail.mark(tabsOnSide: side, search: search, bell: bell)
+            let up = ShellTabRail.showsBar(tabsOnSide: side, drawn: ShellTabRail.drawn(search: search, alerts: bell))
+            XCTAssertEqual(!mark.isEmpty, up)
+            XCTAssertEqual(ShellTabRail.markScript(mark).contains("setAttribute('data-duo-rail','1')"), up)
+            XCTAssertEqual(ShellTabRail.markScript(mark).contains("removeAttribute('data-duo-rail')"), !up)
+        } } }
+    }
+
+    func testTabRailBarOnlyWithAButtonToLift() {
+        XCTAssertEqual(ShellTabRail.drawn(search: true, alerts: true), 2)
+        XCTAssertEqual(ShellTabRail.drawn(search: false, alerts: false), 0)
+        XCTAssertEqual(ShellTabRail.drawn(search: false, alerts: false, extra: 1), 1)
+        XCTAssertTrue(ShellTabRail.showsBar(tabsOnSide: true, drawn: 1))
+        XCTAssertFalse(ShellTabRail.showsBar(tabsOnSide: true, drawn: 0))
+        XCTAssertFalse(ShellTabRail.showsBar(tabsOnSide: false, drawn: 2))
+    }
+
+    func testRailMarkLeavesWithItsTab() {
+        var o = ShellRailMarkOwner()
+        // A top-level web tab with the bar up: the page gets the mark and data-duo-rail.
+        XCTAssertEqual(o.show("home", mark: "search bell"), "search bell")
+        // The same web view pushed in «المزيد» (or under a native screen's titled bar): the tab left, no mark.
+        XCTAssertEqual(o.hide("home"), "")
+        XCTAssertTrue(ShellTabRail.markScript(o.mark).contains("removeAttribute('data-duo-rail')"))
+        // Switching tabs: the new tab may appear before the old one disappears; the old one never clears it.
+        _ = o.show("home", mark: "search")
+        XCTAssertEqual(o.show("courses", mark: "bell"), "bell")
+        XCTAssertEqual(o.hide("home"), "bell")
+        XCTAssertEqual(o.hide("courses"), "")
+    }
 }
