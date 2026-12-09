@@ -279,6 +279,10 @@ export async function buildDomainSnapshot(db: MajalDatabase, user: SnapshotUser)
   const isCreatorUser = role === 'CREATOR' && !!user.creatorId;
   const isHostUser = role.startsWith('HOST_') && !!user.hostBusinessId;
   const isConsumerUser = role === 'CONSUMER';
+  // Launch money (gross sales) follows VIEW_HOST_FINANCE in the role matrix (src/lib/permissions.ts):
+  // among host roles only HOST_OWNER and HOST_FINANCE may read it. Other host roles still get unit
+  // counts, which the war room's units tile and sell-through ring show to every host role.
+  const canSeeLaunchMoney = !isHostUser || role === 'HOST_OWNER' || role === 'HOST_FINANCE';
   let snapshotPhase = 'PRODUCTS';
 
   try {
@@ -372,7 +376,7 @@ export async function buildDomainSnapshot(db: MajalDatabase, user: SnapshotUser)
     const launch = launchRow ? {
       branches: branchStockRows.map(r => r.branch_id),
       unitsSold: Number(salesRow?.units ?? 0),
-      grossSalesFils: Number(salesRow?.gross ?? 0),
+      ...(canSeeLaunchMoney ? { grossSalesFils: Number(salesRow?.gross ?? 0) } : {}),
       id: launchRow.id,
       collaborationId: launchRow.collaboration_id,
       productId: launchRow.product_id,

@@ -167,3 +167,36 @@ test('collaboration without a launch returns launch=null rather than a fabricate
     await db.close();
   }
 });
+
+test('launch gross sales reach only host roles with VIEW_HOST_FINANCE; units reach every host role', async () => {
+  const db = await openMajalDatabase({ filename: ':memory:' });
+  try {
+    await seed(db);
+    const now = new Date().toISOString();
+    const buyer = await createUser(db, { name: 'Buyer', email: 'snap-buyer@example.test', password: 'Majal-Buyer-2026!', role: 'CONSUMER' });
+    await db.prepare("INSERT INTO orders(id,launch_id,consumer_user_id,units,unit_price_fils,total_fils,status,created_at,updated_at) VALUES('ord_s1','lch_s',?,3,10000,30000,'PAID',?,?)").run(buyer.id, now, now);
+    await db.prepare("INSERT INTO orders(id,launch_id,consumer_user_id,units,unit_price_fils,total_fils,status,created_at,updated_at) VALUES('ord_s2','lch_s',?,2,10000,20000,'FULFILLED',?,?)").run(buyer.id, now, now);
+
+    const expectations: Record<string, boolean> = {
+      HOST_OWNER: true,
+      HOST_FINANCE: true,
+      HOST_OPERATIONS: false,
+      HOST_CHEF: false,
+      HOST_MARKETING: false,
+      HOST_SUPPORT: false
+    };
+    for (const [role, seesMoney] of Object.entries(expectations)) {
+      const snap = await buildDomainSnapshot(db, { role, hostBusinessId: 'org_s' });
+      const launch = (snap.collaborations[0] as any).launch;
+      assert.equal(launch.unitsSold, 5, `${role} keeps units sold for the sell-through ring`);
+      assert.equal(launch.quantityCap, 100, `${role} keeps the quantity cap`);
+      if (seesMoney) assert.equal(launch.grossSalesFils, 50000, `${role} sees gross sales`);
+      else assert.equal('grossSalesFils' in launch, false, `${role} must not receive gross sales`);
+    }
+
+    const creatorLaunch = ((await buildDomainSnapshot(db, { role: 'CREATOR', creatorId: 'cr_s' })).collaborations[0] as any).launch;
+    assert.equal(creatorLaunch.grossSalesFils, 50000, 'creator view is unchanged');
+  } finally {
+    await db.close();
+  }
+});
