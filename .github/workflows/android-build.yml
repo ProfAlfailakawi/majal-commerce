@@ -1,0 +1,83 @@
+name: Android build
+
+# Compiles the Google Play app (the Capacitor shell in google/) whenever it changes:
+# syncs the web shell, builds the debug APK, runs the unit tests, and builds a release
+# bundle signed with a throwaway key made on the runner. The upload key never comes
+# here, and nothing is uploaded to Google Play: this only proves that the Java code and
+# the manifest build before anyone makes a real bundle (google/google-release.sh bundle).
+on:
+  pull_request:
+    paths:
+      - 'google/**'
+      - 'apple/www/**'
+      - '.github/workflows/android-build.yml'
+  push:
+    branches: [ main ]
+    paths:
+      - 'google/**'
+      - 'apple/www/**'
+      - '.github/workflows/android-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gradle:
+    name: Gradle (debug APK + release bundle)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Use Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Use Node.js 22.x
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22.x'
+          cache: npm
+          cache-dependency-path: google/package-lock.json
+
+      - name: Sync the web shell into the Android project
+        run: bash google/google-release.sh sync
+
+      - name: Throwaway signing key for the release bundle (never the upload key)
+        run: |
+          pass=$(openssl rand -hex 24)
+          echo "::add-mask::$pass"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/ci-throwaway.p12" -storetype PKCS12 \
+            -alias ci -keyalg RSA -keysize 2048 -validity 2 -dname "CN=CI throwaway" \
+            -storepass "$pass" -keypass "$pass" -noprompt
+          {
+            echo "UPLOAD_KEYSTORE=$RUNNER_TEMP/ci-throwaway.p12"
+            echo "UPLOAD_STORE_PASS=$pass"
+            echo "UPLOAD_KEY_PASS=$pass"
+            echo "UPLOAD_KEY_ALIAS=ci"
+          } >> "$GITHUB_ENV"
+
+      - name: Gradle build
+        working-directory: google/android
+        run: ./gradlew assembleDebug testDebugUnitTest lintDebug bundleRelease --no-daemon --stacktrace
+
+      - name: Package and App Links in the built app
+        working-directory: google/android
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          aapt2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"
+          pkg=$(python3 -c 'import json;print(json.load(open("../capacitor.config.json"))["appId"])')
+          "$aapt2" dump badging "$apk" | head -1
+          "$aapt2" dump badging "$apk" | grep -q "package: name='$pkg'" || { echo "::error::The APK package is not $pkg"; exit 1; }
+          "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" \
+            | grep -E 'autoVerify|android:scheme|android:host|android:path|queryPattern|uri-relative-filter-group' \
+            || echo "No App Links intent filter in this app."
+          ls -la app/build/outputs/bundle/release/
