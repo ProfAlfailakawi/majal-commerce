@@ -283,6 +283,11 @@ export async function buildDomainSnapshot(db: MajalDatabase, user: SnapshotUser)
   // among host roles only HOST_OWNER and HOST_FINANCE may read it. Other host roles still get unit
   // counts, which the war room's units tile and sell-through ring show to every host role.
   const canSeeLaunchMoney = !isHostUser || role === 'HOST_OWNER' || role === 'HOST_FINANCE';
+  // Deal terms (royalty / platform-fee basis points, free-form terms and notes) are shown to hosts only
+  // in LAB → DealRoom / ContractModal (HOST_OWNER, HOST_OPERATIONS, HOST_CHEF) and in the FINANCE tab,
+  // which derives royalties and fees from the accepted offer (HOST_OWNER, HOST_FINANCE). HOST_MARKETING
+  // and HOST_SUPPORT have no screen for them, so they get only the public selling price and offer status.
+  const canSeeDealTerms = !isHostUser || role !== 'HOST_MARKETING' && role !== 'HOST_SUPPORT';
   let snapshotPhase = 'PRODUCTS';
 
   try {
@@ -332,11 +337,13 @@ export async function buildDomainSnapshot(db: MajalDatabase, user: SnapshotUser)
         senderUserId: o.sender_user_id,
         senderRole: String(o.sender_role || '').startsWith('HOST_') ? 'HOST' : 'CREATOR',
         sellingPriceFils: Number(o.selling_price_fils),
-        creatorRoyaltyBasisPoints: Number(o.creator_royalty_basis_points),
-        platformFeeBasisPoints: Number(o.platform_fee_basis_points),
+        ...(canSeeDealTerms ? {
+          creatorRoyaltyBasisPoints: Number(o.creator_royalty_basis_points),
+          platformFeeBasisPoints: Number(o.platform_fee_basis_points),
+          notes: terms.notes,
+          terms
+        } : {}),
         status: o.status,
-        notes: terms.notes,
-        terms,
         createdAt: o.created_at
       };
     });
