@@ -2,6 +2,7 @@ import React, { FormEvent, useState } from 'react';
 import { BriefcaseBusiness, CheckCircle2, Send, X } from 'lucide-react';
 import { createKuwaitiJob } from '../../lib/ecosystemClient';
 import { useDialogBehavior } from '../../hooks/useDialogBehavior';
+import { hapticError, hapticSuccess } from '../../lib/nativeHaptics';
 
 interface Props { isOpen: boolean; onClose: () => void; onCreated?: () => void; employerLabel?: string; }
 
@@ -29,9 +30,10 @@ export const JobComposer: React.FC<Props> = ({ isOpen, onClose, onCreated, emplo
         ...(salaryMin ? { salaryMinFils: Math.round(Number(salaryMin) * 1000) } : {}),
         ...(salaryMax ? { salaryMaxFils: Math.round(Number(salaryMax) * 1000) } : {})
       });
+      hapticSuccess();
       setSuccess(result.message);
       onCreated?.();
-    } catch (caught) { setError(caught instanceof Error ? caught.message : 'تعذّر إرسال الإعلان.'); }
+    } catch (caught) { hapticError(); setError(caught instanceof Error ? caught.message : 'تعذّر إرسال الإعلان.'); }
     finally { setBusy(false); }
   };
 

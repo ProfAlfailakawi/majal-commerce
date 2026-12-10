@@ -4,6 +4,7 @@ import { commerceClient, WarRoom } from '../../lib/commerceClient';
 import { DomainApiError } from '../../lib/domainClient';
 import { IS_DEMO_MODE } from '../../lib/runtime';
 import { store } from '../../lib/store';
+import { hapticError, hapticSuccess } from '../../lib/nativeHaptics';
 
 const LEVEL_TONE = { OK: 'bg-emerald-400', WARNING: 'bg-amber-400', CUTOFF: 'bg-rose-500' } as const;
 const CAN_EDIT = ['HOST_OWNER', 'HOST_OPERATIONS', 'HOST_CHEF'];
@@ -36,9 +37,10 @@ export const WarRoomOps: React.FC = () => {
     const capacity = Number(drafts[key] ?? fallback ?? 0);
     try {
       await commerceClient.setBranchStock(launchId, branchId, { capacityUnits: capacity, manualCutoff });
+      hapticSuccess();
       setNotice('تم تحديث طاقة التحضير.');
       load();
-    } catch (err) { setNotice(err instanceof DomainApiError ? err.message : 'تعذّر التحديث.'); }
+    } catch (err) { hapticError(); setNotice(err instanceof DomainApiError ? err.message : 'تعذّر التحديث.'); }
   };
   const copy = async (text: string) => {
     try { await navigator.clipboard.writeText(text); setNotice('تم نسخ الرد.'); } catch { setNotice('انسخ الرد يدويًا.'); }
