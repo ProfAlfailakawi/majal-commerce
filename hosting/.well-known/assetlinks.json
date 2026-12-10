@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "kw.edu.majal.app",
+      "sha256_cert_fingerprints": [
+        "AF:37:DA:CA:FE:8D:54:0E:FA:EC:90:10:92:9E:E6:38:1B:57:BC:8C:05:09:67:11:D9:F0:4A:F6:2E:6D:FD:3A",
+        "31:3C:82:9E:82:9E:6D:91:E2:92:59:81:66:63:77:9C:8C:D4:18:1E:9C:97:C3:0C:89:97:CE:16:4D:FC:F4:AE"
+      ]
+    }
+  }
+]
