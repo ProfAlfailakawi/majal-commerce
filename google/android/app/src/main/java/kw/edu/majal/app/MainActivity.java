@@ -37,7 +37,10 @@ public class MainActivity extends BridgeActivity {
         if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return;
         Uri uri = intent.getData();
         if (uri == null || !"https".equals(uri.getScheme()) || !APP_LINK_HOST.equalsIgnoreCase(uri.getHost())) return;
-        if (staysInBrowser(uri)) {
+        // MainActivity is exported, so another app can send an explicit ACTION_VIEW for any URL on this
+        // host (explicit intents skip the intent filter). Only the paths the manifest's App Links filter
+        // claims open in the signed-in WebView; anything else goes to the browser.
+        if (!AppLinkPaths.allows(uri.getPath(), uri.getPort()) || staysInBrowser(uri)) {
             openInBrowser(uri);
             return;
         }
