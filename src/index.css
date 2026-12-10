@@ -2280,6 +2280,11 @@ html[data-device="duo"][data-shell="app"] { --duo-clock-end: max(244px, calc(var
   }
   html[data-device="duo"][data-shell="app"][data-widget-side="right"] .majal-header-actions .majal-duo-pop { right: calc(var(--duo-col-r) + 0.5rem); left: auto; }
   html[data-device="duo"][data-shell="app"][data-widget-side="left"] .majal-header-actions .majal-duo-pop { left: calc(var(--duo-col-l) + 0.5rem); right: auto; }
+  /* The glass nav pill's backdrop-filter made it the containing block of the fixed capsule, so the capsule sat inside
+     the pill's width and covered the hero cards instead of docking in the clock column. Here the pill drops the blur
+     and goes near-opaque, and the capsule is fixed to the screen again. */
+  html[data-device="duo"][data-shell="app"]:is([data-widget-side="right"], [data-widget-side="left"]) .mj2-nav-pill { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(11 18 32 / 0.96); }
+  html[data-device="duo"][data-shell="app"][data-theme="light"]:is([data-widget-side="right"], [data-widget-side="left"]) .mj2-nav-pill { background: rgb(255 255 255 / 0.96); }
 }
 /* On the outer screen held sideways the section rail docks at the bottom: the signed-in capsule drops the account's
    decorative initial and tightens its gaps, so it ends above the rail. */
