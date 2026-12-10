@@ -51,6 +51,9 @@ html[data-theme="light"] .mj2-h1-gold::after{color:#8a6720}
    never double; everywhere else (web, Android, Duo open) nothing changes. */
 html[data-native-rail~="search"] [data-rail-dup="search"],
 html[data-native-rail~="bell"] [data-rail-dup="bell"]{display:none!important}
+/* Split shell (iPhone Duo open, iPad, Mac): the native sidebar / window toolbar already draws «بحث»
+   (html[data-split-search], set only while it is on screen). The page's header search steps aside then. */
+html[data-native-shell][data-split-search] [data-rail-dup="search"]{display:none!important}
 
 /* Rail bar up (iPhone Duo closed): the web view already starts below it, so the page drops its own top safe gap. */
 html[data-duo-rail="1"]{--duo-native-safe-top:0px!important}

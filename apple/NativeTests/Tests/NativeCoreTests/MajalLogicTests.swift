@@ -242,6 +242,15 @@ final class MajalLogicTests: XCTestCase {
         XCTAssertFalse(ShellTabRail.showsBar(tabsOnSide: false, drawn: 2))
     }
 
+    func testSplitSearchHidesTheHeaderCopyOnlyWhileTheSidebarShowsOne() {
+        XCTAssertTrue(ShellTabRail.splitSearch(sidebarShown: true, canSearch: true, signedIn: true))
+        XCTAssertFalse(ShellTabRail.splitSearch(sidebarShown: false, canSearch: true, signedIn: true), "sidebar slid away: header keeps it")
+        XCTAssertFalse(ShellTabRail.splitSearch(sidebarShown: true, canSearch: false, signedIn: true), "no sidebar search: header keeps it")
+        XCTAssertFalse(ShellTabRail.splitSearch(sidebarShown: true, canSearch: true, signedIn: false), "signed out: bare page")
+        XCTAssertEqual(ShellTabRail.splitSearchScript(true), "document.documentElement.setAttribute('data-split-search','1')")
+        XCTAssertEqual(ShellTabRail.splitSearchScript(false), "document.documentElement.removeAttribute('data-split-search')")
+    }
+
     func testRailMarkLeavesWithItsTab() {
         var o = ShellRailMarkOwner()
         // A top-level web tab with the bar up: the page gets the mark and data-duo-rail.

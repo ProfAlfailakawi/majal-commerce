@@ -100,12 +100,23 @@ final class ShellModel: ObservableObject {
 
     var restores: Bool { UserDefaults.standard.bool(forKey: Self.restoreKey) }
 
+    /// The window toolbar's «بحث سريع» (shown whenever search is offered, beside the signed-in sidebar) stands in
+    /// for the page header's copy: one search per screen (html[data-split-search], ShellTabRail.splitSearch).
+    private var splitSearchApplied = false
+    private func syncSplitSearch(force: Bool = false) {
+        let on = ShellTabRail.splitSearch(sidebarShown: true, canSearch: canSearch, signedIn: signedIn)
+        guard force || on != splitSearchApplied else { return }
+        splitSearchApplied = on
+        run(ShellTabRail.splitSearchScript(on))
+    }
+
     // MARK: Page → native
 
     func receive(_ body: Any) {
         guard let dict = body as? [String: Any] else { return }
         if (dict["kind"] as? String) == "ready" {
             if !pageReady { pageReady = true }
+            syncSplitSearch(force: true)
             return
         }
         let wasSignedIn = signedIn
@@ -128,6 +139,7 @@ final class ShellModel: ObservableObject {
             let passing = lastChoice.map { Date().timeIntervalSince($0.at) < 2 && a != nil && $0.id != a && $0.id.hasPrefix((a ?? "") + ":") } ?? false
             if let a, restoredOnce, !passing { setDetail(a, remember: true) }
         }
+        syncSplitSearch()
         if signedIn { restoreOnce() }
         if !wasSignedIn && signedIn {
             pageReady = true

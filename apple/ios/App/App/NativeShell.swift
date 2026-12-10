@@ -118,6 +118,7 @@ final class ShellModel: ObservableObject {
         if (dict["kind"] as? String) == "ready" {
             if !pageReady { pageReady = true }
             if !railMark.isEmpty { pushRailMark() }
+            if splitSearchActive { run(ShellTabRail.splitSearchScript(true)) }
             #if DEBUG
             ShellDebug.readyHook(signedIn: signedIn)
             #endif
@@ -142,6 +143,7 @@ final class ShellModel: ObservableObject {
         if list != destinations { destinations = list; publishSystemEntries(list) }
         let a = dict["active"] as? String
         if a != active { active = a }
+        syncSplitSearch()  // search offered or withdrawn, signed in or out
         if !wasSignedIn && signedIn {
             pageReady = true
             let queue = pending
@@ -245,6 +247,24 @@ final class ShellModel: ObservableObject {
         pushRailMark()
     }
     func pushRailMark() { run(ShellTabRail.markScript(railMark)) }
+
+    /// The split shell's sidebar (with its own «بحث») is on screen beside the page (set by `SplitShell`).
+    private var splitSidebarShown = false
+    private var splitSearchApplied = false
+    func setSplitSidebar(_ on: Bool) {
+        splitSidebarShown = on
+        syncSplitSearch()
+    }
+    private var splitSearchActive: Bool {
+        ShellTabRail.splitSearch(sidebarShown: splitSidebarShown, canSearch: canSearch, signedIn: signedIn)
+    }
+    /// The single owner of html[data-split-search]: the page's header search hides only while the sidebar's shows.
+    private func syncSplitSearch() {
+        let on = splitSearchActive
+        guard on != splitSearchApplied else { return }
+        splitSearchApplied = on
+        run(ShellTabRail.splitSearchScript(on))
+    }
     private var railOwner = ShellRailMarkOwner()
     /// A top-level web tab with this identity is on screen (its rail mark may be empty).
     func showRail(_ who: String, mark: String) { markRail(railOwner.show(who, mark: mark)) }
@@ -853,6 +873,10 @@ struct SplitShell: View {
                 }
         }
         .navigationSplitViewStyle(.balanced)
+        // The sidebar's «بحث» stands in for the page header's while the sidebar is on screen.
+        .onAppear { model.setSplitSidebar(visibility != .detailOnly) }
+        .onChange(of: visibility) { v in model.setSplitSidebar(v != .detailOnly) }
+        .onDisappear { model.setSplitSidebar(false) }
         .background(HingeReader(sidebarWidth: $hingeSidebarWidth))
         .background(GeometryReader { g in
             Color.clear
