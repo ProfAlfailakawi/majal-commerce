@@ -15,17 +15,22 @@ enum MajalLiveBuild {
 
     /// A consumer: a launch by a creator they FOLLOW that is about to open or is open and still in stock.
     /// Nothing for a host or an administrator, for a permanent menu, or when nobody is followed.
-    static func launch(items: [MMarketItem], follows: Set<String>, role: String?, now: Date = Date()) -> Plan? {
-        guard !MRole.isHost(role), !MRole.isAdmin(role), !follows.isEmpty else { return nil }
-        let mine = items.filter { follows.contains($0.creatorId) && $0.launchType != "PERMANENT_MENU" && $0.status == "LIVE" && !$0.title.isEmpty }
+    /// `running` holds the keys of cards already up: one the server started for a launch the person waits for is kept
+    /// while that launch is still valid, even though its creator is not followed.
+    static func launch(items: [MMarketItem], follows: Set<String>, role: String?, running: Set<String> = [], now: Date = Date()) -> Plan? {
+        guard !MRole.isHost(role), !MRole.isAdmin(role), !(follows.isEmpty && running.isEmpty) else { return nil }
+        let mine = items.filter { (follows.contains($0.creatorId) || running.contains(identity($0).key)) && $0.launchType != "PERMANENT_MENU" && $0.status == "LIVE" && !$0.title.isEmpty }
         let open = mine.filter { item in
             guard !item.isUpcoming(now: now) else { return false }
             if item.isCapped { return (item.remaining ?? 0) > 0 }
             guard let started = item.startDate else { return false }
             return now.timeIntervalSince(started) <= freshWindow
         }
-        // The one nearest to selling out leads; an uncapped one comes after the capped ones.
-        if let pick = open.min(by: { ($0.remaining ?? Int.max) < ($1.remaining ?? Int.max) }) {
+        // The one nearest to selling out leads; an uncapped one comes after the capped ones. A card already up keeps its place on a tie.
+        if let pick = open.min(by: {
+            let a = $0.remaining ?? Int.max, b = $1.remaining ?? Int.max
+            return a != b ? a < b : (running.contains(identity($0).key) && !running.contains(identity($1).key))
+        }) {
             return Plan(identity: identity(pick), state: state(pick, phase: "live"))
         }
         let soon = mine.filter { $0.isUpcoming(now: now) && ($0.startDate ?? .distantFuture).timeIntervalSince(now) <= soonWindow }
@@ -45,13 +50,20 @@ enum MajalLiveBuild {
         guard MRole.isHost(role), room.paidAwaiting > 0 else { return nil }
         return Plan(identity: MajalLiveIdentity(key: "fulfil", kind: "fulfil"),
                     state: MajalLiveState(kind: "fulfil", phase: "queue", title: "", opensAt: nil, sold: 0, cap: 0,
-                                          count: room.paidAwaiting, alerts: room.alerts.count))
+                                          count: room.paidAwaiting, alerts: room.alerts.count, since: room.oldestPaidAwaiting))
     }
 
     /// The queue reached zero: say so for a few minutes.
     static func fulfilFinal(room: MWarRoom, role: String?) -> MajalLiveState? {
         guard MRole.isHost(role), room.paidAwaiting == 0 else { return nil }
         return MajalLiveState(kind: "fulfil", phase: "clear", title: "", opensAt: nil, sold: 0, cap: 0, count: 0, alerts: room.alerts.count)
+    }
+
+    /// Higher wins the Dynamic Island and the top of the Lock Screen when several cards are up. The same table as the server's
+    /// `relevance` (server/live-activity-state.ts), so a card the server updates keeps its place; the contract test pins both.
+    static func relevance(_ s: MajalLiveState) -> Double {
+        if s.kind == "fulfil" { return s.phase == "queue" ? 80 : 40 }
+        return s.phase == "live" ? 90 : s.phase == "soon" ? 50 : 40
     }
 
     private static func identity(_ i: MMarketItem) -> MajalLiveIdentity { MajalLiveIdentity(key: "launch:" + i.id, kind: "launch") }

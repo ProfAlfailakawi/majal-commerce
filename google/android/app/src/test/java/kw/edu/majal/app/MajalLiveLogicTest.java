@@ -1,0 +1,78 @@
+package kw.edu.majal.app;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+public class MajalLiveLogicTest {
+
+    private static MajalLiveLogic.Card launch(String phase, int sold, int cap, long opensAt) {
+        return new MajalLiveLogic.Card("launch:L1", "launch", phase, "مجبوس الدياي", sold, cap, 0, 0, opensAt, 0);
+    }
+
+    private static MajalLiveLogic.Card queue(String phase, int count, int alerts, long since) {
+        return new MajalLiveLogic.Card("fulfil", "fulfil", phase, "", 0, 0, count, alerts, 0, since);
+    }
+
+    @Test
+    public void aLaunchShowsItsNameAndTheStockLeft() {
+        MajalLiveLogic.Card c = launch("live", 31, 40, 0);
+        assertEquals("مجبوس الدياي", MajalLiveLogic.headline(c));
+        assertEquals("المتبقي 9 من 40", MajalLiveLogic.line(c));
+        assertEquals("إطلاق ستتابعه متاح الآن", MajalLiveLogic.eyebrow(c));
+        assertEquals(78, MajalLiveLogic.progress(c));
+    }
+
+    @Test
+    public void anUncappedOrCountingDownLaunchHasNoBar() {
+        assertEquals(-1, MajalLiveLogic.progress(launch("live", 0, 0, 0)));
+        assertEquals("", MajalLiveLogic.line(launch("live", 0, 0, 0)));
+        assertEquals(-1, MajalLiveLogic.progress(launch("soon", 0, 40, 5000)));
+        assertEquals("إطلاق ستتابعه يفتح قريبًا", MajalLiveLogic.eyebrow(launch("soon", 0, 40, 5000)));
+        assertEquals(100, MajalLiveLogic.progress(launch("live", 99, 40, 0)));
+    }
+
+    @Test
+    public void theQueueSaysHowManyWaitInArabicNumberForms() {
+        assertEquals("طلب واحد بانتظار التسليم", MajalLiveLogic.headline(queue("queue", 1, 0, 0)));
+        assertEquals("طلبان بانتظار التسليم", MajalLiveLogic.headline(queue("queue", 2, 0, 0)));
+        assertEquals("7 طلبات بانتظار التسليم", MajalLiveLogic.headline(queue("queue", 7, 0, 0)));
+        assertEquals("14 طلبًا بانتظار التسليم", MajalLiveLogic.headline(queue("queue", 14, 0, 0)));
+        assertEquals("كل الطلبات سُلّمت", MajalLiveLogic.headline(queue("clear", 0, 0, 0)));
+        assertEquals("تنبيه طاقة واحد", MajalLiveLogic.line(queue("queue", 3, 1, 0)));
+        assertEquals("3 تنبيهات طاقة", MajalLiveLogic.line(queue("queue", 3, 3, 0)));
+        assertEquals("", MajalLiveLogic.line(queue("queue", 3, 0, 0)));
+    }
+
+    @Test
+    public void theClockCountsDownToTheOpeningAndUpFromTheOldestWaitingOrder() {
+        long now = 1_000_000;
+        assertEquals(now + 600_000, MajalLiveLogic.clockMs(launch("soon", 0, 40, now + 600_000), now));
+        assertTrue(MajalLiveLogic.countsDown(launch("soon", 0, 40, now + 600_000)));
+        assertEquals("a passed opening has no clock", 0, MajalLiveLogic.clockMs(launch("soon", 0, 40, now - 1), now));
+        assertEquals(now - 90_000, MajalLiveLogic.clockMs(queue("queue", 2, 0, now - 90_000), now));
+        assertFalse(MajalLiveLogic.countsDown(queue("queue", 2, 0, now - 90_000)));
+        assertEquals(0, MajalLiveLogic.clockMs(queue("queue", 2, 0, 0), now));
+        assertEquals(0, MajalLiveLogic.clockMs(launch("live", 3, 40, 0), now));
+    }
+
+    @Test
+    public void soundOnlyWhenTheCountdownBecomesTheOpenSale() {
+        assertTrue(MajalLiveLogic.alerts("soon", "live"));
+        assertFalse(MajalLiveLogic.alerts("live", "live"));
+        assertFalse(MajalLiveLogic.alerts("", "live"));
+        assertFalse(MajalLiveLogic.alerts("soon", "soon"));
+        assertFalse(MajalLiveLogic.alerts("queue", "queue"));
+    }
+
+    @Test
+    public void hidingCoversOneCardOnly() {
+        assertTrue(MajalLiveLogic.hidden("launch:L1", "launch:L1"));
+        assertFalse(MajalLiveLogic.hidden("launch:L2", "launch:L1"));
+        assertFalse(MajalLiveLogic.hidden("fulfil", ""));
+        assertFalse(MajalLiveLogic.hidden("", ""));
+        assertFalse(MajalLiveLogic.hidden(null, "x"));
+    }
+}

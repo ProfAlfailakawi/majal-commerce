@@ -64,4 +64,78 @@ final class MajalLiveTests: XCTestCase {
         XCTAssertEqual(MajalLiveBuild.fulfilFinal(room: try room(waiting: 0, alerts: 0), role: "HOST_OWNER")?.phase, "clear")
         XCTAssertNil(MajalLiveBuild.fulfilFinal(room: try room(waiting: 2, alerts: 0), role: "HOST_OWNER"))
     }
+
+    // MARK: - The server's push, the card the server started, and the queue's age
+
+    private let waitlisted = #"{"id":"W1","productId":"p1","creatorId":"someone-else","launchType":"LIMITED_DROP","quantityCap":10,"unitsSold":2,"startsAt":"2027-01-15T08:30:00Z","status":"LIVE"}"#
+
+    func testACardTheServerStartedForAWaitlistedLaunchIsKeptEvenThoughItsCreatorIsNotFollowed() throws {
+        let list = try items(waitlisted)
+        XCTAssertNil(MajalLiveBuild.launch(items: list, follows: [], role: "CONSUMER", now: now), "nothing running, nothing followed: no card")
+        let plan = try XCTUnwrap(MajalLiveBuild.launch(items: list, follows: [], role: "CONSUMER", running: ["launch:W1"], now: now))
+        XCTAssertEqual(plan.identity.key, "launch:W1"); XCTAssertEqual(plan.state.phase, "soon")
+        // The kept card is still subject to every other rule.
+        XCTAssertNil(MajalLiveBuild.launch(items: list, follows: [], role: "HOST_OWNER", running: ["launch:W1"], now: now))
+        XCTAssertNil(MajalLiveBuild.launch(items: list, follows: [], role: "ADMIN", running: ["launch:W1"], now: now))
+        XCTAssertNil(MajalLiveBuild.launch(items: list, follows: [], role: "CONSUMER", running: ["launch:OTHER"], now: now), "only a launch that is really there")
+    }
+
+    func testWhenTwoLaunchesAreOpenTheOneNearestToSellingOutLeadsAndARunningCardWinsATie() throws {
+        let list = try items("""
+        {"id":"A","productId":"p1","creatorId":"c1","launchType":"LIMITED_DROP","quantityCap":10,"unitsSold":5,"startsAt":"2027-01-15T07:00:00Z","status":"LIVE"},
+        {"id":"B","productId":"p1","creatorId":"c1","launchType":"LIMITED_DROP","quantityCap":10,"unitsSold":5,"startsAt":"2027-01-15T07:00:00Z","status":"LIVE"},
+        {"id":"C","productId":"p1","creatorId":"c1","launchType":"LIMITED_DROP","quantityCap":10,"unitsSold":8,"startsAt":"2027-01-15T07:00:00Z","status":"LIVE"}
+        """)
+        XCTAssertEqual(MajalLiveBuild.launch(items: list, follows: ["c1"], role: nil, now: now)?.identity.key, "launch:C")
+        let tie = list.filter { $0.id != "C" }
+        XCTAssertEqual(MajalLiveBuild.launch(items: tie, follows: ["c1"], role: nil, running: ["launch:B"], now: now)?.identity.key, "launch:B", "a card already up keeps its place on a tie")
+    }
+
+    func testTheQueueCarriesHowLongTheOldestPaidOrderHasWaited() throws {
+        let json = #"{"launches":[{"launchId":"L","title":"t","status":"LIVE","paidAwaitingFulfilment":3,"oldestPaidAt":"2027-01-15T07:20:00.000Z"},{"launchId":"M","title":"u","status":"LIVE","paidAwaitingFulfilment":1,"oldestPaidAt":"2027-01-15T07:50:00.000Z"},{"launchId":"N","title":"v","status":"LIVE","paidAwaitingFulfilment":0,"oldestPaidAt":null}],"alerts":[],"cannedReplies":[]}"#
+        let r = try JSONDecoder().decode(MWarRoom.self, from: Data(json.utf8))
+        XCTAssertEqual(r.oldestPaidAwaiting, Date(timeIntervalSince1970: 1_800_000_000 - 40 * 60), "the oldest across launches that still have orders waiting")
+        XCTAssertEqual(MajalLiveBuild.fulfil(room: r, role: "HOST_OWNER")?.state.since, r.oldestPaidAwaiting)
+        // An older server sends no age: the card simply has no timer.
+        let old = try room(waiting: 2, alerts: 0)
+        XCTAssertNil(MajalLiveBuild.fulfil(room: old, role: "HOST_OWNER")?.state.since)
+        let text = String(decoding: try JSONEncoder().encode(try XCTUnwrap(MajalLiveBuild.fulfil(room: r, role: "HOST_OWNER")?.state)), as: UTF8.self)
+        for secret in ["phone", "customer", "total", "price"] { XCTAssertFalse(text.contains(secret), secret) }
+    }
+
+    /// The same JSON file the server's test pins (server/live-activity.test.ts): what the server pushes decodes here.
+    func testWhatTheServerPushesDecodesAndRanksTheSameWay() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("majal-live-contract.json")
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let cases = try XCTUnwrap(root["cases"] as? [[String: Any]])
+        XCTAssertEqual(cases.count, 5)
+        for c in cases {
+            let name = c["name"] as? String ?? "?"
+            let data = try JSONSerialization.data(withJSONObject: try XCTUnwrap(c["state"]))
+            let state = try JSONDecoder().decode(MajalLiveState.self, from: data)   // the same decoder ActivityKit uses: dates are seconds since 2001
+            XCTAssertEqual(MajalLiveBuild.relevance(state), (c["relevance"] as? NSNumber)?.doubleValue, name)
+            switch state.phase {
+            case "soon": XCTAssertEqual(state.opensAt, Date(timeIntervalSince1970: 1_797_001_200), name)
+            case "queue": XCTAssertEqual(state.since, Date(timeIntervalSince1970: 1_796_999_400), name); XCTAssertEqual(state.count, 4)
+            default: XCTAssertNil(state.opensAt, name)
+            }
+        }
+        let start = try XCTUnwrap(root["start"] as? [String: Any])
+        let attrs = try XCTUnwrap(start["attributes"] as? [String: Any])
+        let identity = try JSONDecoder().decode(MajalLiveIdentity.self, from: JSONSerialization.data(withJSONObject: try XCTUnwrap(attrs["identity"])))
+        XCTAssertEqual(identity.key, "launch:lch_l"); XCTAssertEqual(identity.kind, "launch"); XCTAssertEqual(identity.ticket, "TICKET-TICKET-TICKET-TICKET-1")
+        // A card the app started itself has no ticket and still decodes (and encodes without one).
+        let own = try JSONDecoder().decode(MajalLiveIdentity.self, from: Data(#"{"key":"fulfil","kind":"fulfil"}"#.utf8))
+        XCTAssertNil(own.ticket)
+    }
+
+    func testTheHiddenChoiceIsPerKindAndEndsWithTheEvent() {
+        let suite = UserDefaults(suiteName: "majal.live.test.\(UUID().uuidString)")!
+        suite.set("launch:W1", forKey: MajalLiveDismissal.key(kind: "launch"))
+        XCTAssertFalse(MajalLiveDismissal.decide(planKey: "launch:W1", hidden: "launch:W1").show)
+        XCTAssertTrue(MajalLiveDismissal.decide(planKey: "launch:W2", hidden: "launch:W1").show, "another launch shows again")
+        XCTAssertNil(MajalLiveDismissal.decide(planKey: nil, hidden: "launch:W1").hidden, "the event is over: forgotten")
+        MajalLiveDismissal.clear(suite)
+        XCTAssertNil(suite.string(forKey: MajalLiveDismissal.key(kind: "launch")))
+    }
 }

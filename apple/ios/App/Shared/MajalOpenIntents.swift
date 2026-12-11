@@ -102,11 +102,18 @@ struct HideMajalLiveCardIntent: LiveActivityIntent {
     init(key: String) { self.key = key }
 
     func perform() async throws -> some IntentResult {
+        // The app's own controller does the work (it also tells the server to stop pushing to the card's token).
+        if let run = MajalLiveHideHook.run { await run(key); return .result() }
         for activity in Activity<MajalLiveAttributes>.activities where key == nil || activity.attributes.identity.key == key {
             UserDefaults.standard.set(activity.attributes.identity.key, forKey: MajalLiveDismissal.key(kind: activity.attributes.identity.kind))
             await activity.end(nil, dismissalPolicy: .immediate)
         }
         return .result()
     }
+}
+
+/// Installed by the app at launch (`MajalLive.start()`); empty in the widget extension, where the intent only ends the card.
+enum MajalLiveHideHook {
+    nonisolated(unsafe) static var run: (@Sendable (String?) async -> Void)?
 }
 #endif

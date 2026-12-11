@@ -485,18 +485,21 @@ struct MWarLaunch: Codable, Hashable, Identifiable {
     var status: String
     var pendingPaymentOrders: Int
     var paidAwaitingFulfilment: Int
+    /// When the oldest paid order still waiting was created (ISO text); nil when none waits or from an older server.
+    var oldestPaidAt: String?
     var branches: [MWarBranch]
     var id: String { launchId }
 
-    enum CodingKeys: String, CodingKey { case launchId, title, status, pendingPaymentOrders, paidAwaitingFulfilment, branches }
-    init(launchId: String, title: String, status: String = "LIVE", pendingPaymentOrders: Int = 0, paidAwaitingFulfilment: Int = 0, branches: [MWarBranch] = []) {
+    enum CodingKeys: String, CodingKey { case launchId, title, status, pendingPaymentOrders, paidAwaitingFulfilment, oldestPaidAt, branches }
+    init(launchId: String, title: String, status: String = "LIVE", pendingPaymentOrders: Int = 0, paidAwaitingFulfilment: Int = 0, oldestPaidAt: String? = nil, branches: [MWarBranch] = []) {
         self.launchId = launchId; self.title = title; self.status = status; self.pendingPaymentOrders = pendingPaymentOrders
-        self.paidAwaitingFulfilment = paidAwaitingFulfilment; self.branches = branches
+        self.paidAwaitingFulfilment = paidAwaitingFulfilment; self.oldestPaidAt = oldestPaidAt; self.branches = branches
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         launchId = c.text(.launchId) ?? ""; title = c.text(.title) ?? ""; status = c.text(.status) ?? ""
         pendingPaymentOrders = c.flexInt(.pendingPaymentOrders) ?? 0; paidAwaitingFulfilment = c.flexInt(.paidAwaitingFulfilment) ?? 0
+        oldestPaidAt = c.text(.oldestPaidAt)
         branches = (try? c.decodeIfPresent([MWarBranch].self, forKey: .branches)) ?? []
     }
 }
@@ -546,6 +549,8 @@ struct MWarRoom: Codable {
 
     var paidAwaiting: Int { launches.reduce(0) { $0 + $1.paidAwaitingFulfilment } }
     var pendingPayment: Int { launches.reduce(0) { $0 + $1.pendingPaymentOrders } }
+    /// The oldest paid order still waiting, across launches.
+    var oldestPaidAwaiting: Date? { launches.filter { $0.paidAwaitingFulfilment > 0 }.compactMap { MDates.parse($0.oldestPaidAt) }.min() }
 }
 
 // MARK: Orders to fulfil (GET /api/v1/commerce/host/orders)

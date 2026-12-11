@@ -1829,6 +1829,57 @@ const migrations = [
       );
       CREATE INDEX IF NOT EXISTS idx_identity_link_events_user ON identity_link_events(user_id, created_at DESC);
     `
+  },
+  {
+    /*
+     * Live Activity (Lock Screen / Dynamic Island), additive only. It holds push tokens and the bookkeeping of what was
+     * sent; it stores no name, phone, address or amount, and nothing here is read by payment, cart or checkout code.
+     *  - live_activity_tokens: one row per running card (the update token Apple gave the app). card_key is
+     *    'launch:<id>' or 'fulfil'; org_id is set for the staff card. last_hash / last_phase / last_push_at decide
+     *    whether the next run sends anything.
+     *  - live_activity_start_tokens: the push-to-start token of a device (iOS 17.2+), so the server can open a card.
+     *  - live_activity_starts: one remote start per device and card (the primary key is the claim). ticket_hash is the
+     *    hash of a one-time-minted secret placed in that card's attributes: it lets the app register the card's update
+     *    token from a background launch, for that card only, until expires_at.
+     */
+    version: 35,
+    sql: `
+      CREATE TABLE IF NOT EXISTS live_activity_tokens (
+        activity_id TEXT PRIMARY KEY,
+        token TEXT NOT NULL,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        card_key TEXT NOT NULL,
+        org_id TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        last_hash TEXT,
+        last_phase TEXT,
+        last_push_at TEXT
+      );
+      CREATE INDEX IF NOT EXISTS idx_live_activity_tokens_user ON live_activity_tokens(user_id, card_key);
+      CREATE INDEX IF NOT EXISTS idx_live_activity_tokens_key ON live_activity_tokens(card_key);
+
+      CREATE TABLE IF NOT EXISTS live_activity_start_tokens (
+        token TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        device_id TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_live_activity_start_tokens_user ON live_activity_start_tokens(user_id);
+      CREATE INDEX IF NOT EXISTS idx_live_activity_start_tokens_device ON live_activity_start_tokens(device_id);
+
+      CREATE TABLE IF NOT EXISTS live_activity_starts (
+        device_id TEXT NOT NULL,
+        card_key TEXT NOT NULL,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        ticket_hash TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        PRIMARY KEY(device_id, card_key)
+      );
+      CREATE INDEX IF NOT EXISTS idx_live_activity_starts_ticket ON live_activity_starts(ticket_hash);
+    `
   }
 ] as const;
 
