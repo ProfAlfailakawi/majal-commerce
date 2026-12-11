@@ -1180,6 +1180,16 @@ enum ShellTabRail {
     }
     /// The bar shows only with the tabs on the side AND at least one button to lift: never an empty band.
     static func showsBar(tabsOnSide: Bool, drawn: Int) -> Bool { tabsOnSide && drawn > 0 }
+
+    /// Split shell (iPhone Duo open, iPad): the sidebar's own «بحث» stands beside the page's header search.
+    /// One search per screen: while the sidebar shows it, the page hides its copy under html[data-split-search].
+    static func splitSearch(sidebarShown: Bool, canSearch: Bool, signedIn: Bool) -> Bool {
+        sidebarShown && canSearch && signedIn
+    }
+    static func splitSearchScript(_ on: Bool) -> String {
+        on ? "document.documentElement.setAttribute('data-split-search','1')"
+           : "document.documentElement.removeAttribute('data-split-search')"
+    }
 }
 
 /// Who set the page's rail mark (html[data-native-rail], data-duo-rail). Only a top-level web tab that is on

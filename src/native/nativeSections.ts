@@ -15,7 +15,7 @@ let pending: { surface: string; tab: string } | null = null;
 
 const SYMBOLS: Record<string, string> = {
   HOME: 'house', OVERVIEW: 'rectangle.grid.2x2', RADAR: 'dot.radiowaves.left.and.right', PRODUCTS: 'shippingbox', DEALS: 'person.2',
-  EARNINGS: 'banknote', DISCOVERY: 'magnifyingglass', CHALLENGES: 'flag', LAB: 'flask', WAR_ROOM: 'bolt', FINANCE: 'chart.pie',
+  EARNINGS: 'banknote', DISCOVERY: 'scope', CHALLENGES: 'flag', LAB: 'flask', WAR_ROOM: 'bolt', FINANCE: 'chart.pie',
   TEAM: 'person.3', SUPPLY: 'shippingbox', JOBS: 'briefcase', APPROVALS: 'checkmark.seal', AUDIENCE: 'person.2.wave.2',
   COMPLIANCE: 'checkmark.shield', ACCESS: 'key', SETTLEMENTS: 'banknote', RISK: 'exclamationmark.shield', AUDIT: 'doc.text',
   COMMAND: 'crown', PERMISSIONS: 'person.badge.key', LIQUIDITY: 'scalemass', TRUST: 'exclamationmark.shield', SYSTEM: 'gearshape'
