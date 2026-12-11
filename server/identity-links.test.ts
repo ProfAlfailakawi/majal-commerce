@@ -487,3 +487,45 @@ test('promote then demote (direct role writes): enforcement drops links; HOST_OW
   await h.db.prepare("UPDATE users SET role = 'CONSUMER' WHERE id = ?").run(user.id);
   assert.match((await h.signin('sub-direct')).redirect, /idp=not-linked/);
 }));
+
+/* ── The return page's own script must follow the native hand-off (absolute, same origin) ── */
+async function runReturnScript(redirect: unknown, origin = 'https://majal.web.app') {
+  const { runInNewContext } = await import('node:vm');
+  let replaced = '';
+  let done!: () => void;
+  const finished = new Promise<void>((resolve) => { done = resolve; });
+  const location = {
+    origin,
+    hash: '#state=s&id_token=t',
+    pathname: '/api/v1/auth/identity/google/return',
+    replace: (to: string) => { replaced = to; done(); },
+  };
+  const store = new Map<string, string>();
+  runInNewContext(identity.RETURN_SCRIPT, {
+    location,
+    history: { replaceState() {} },
+    URLSearchParams,
+    JSON,
+    sessionStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) },
+    fetch: async () => ({ json: async () => ({ redirect }) }),
+  });
+  await finished;
+  return replaced;
+}
+
+test('return script: follows the same-origin native hand-off and relative paths, refuses everything else', async () => {
+  const handoff = 'https://majal.web.app/app-handoff/done#code=' + 'a'.repeat(43);
+  assert.equal(await runReturnScript(handoff), handoff);
+  assert.equal(await runReturnScript('/?idp=linked'), '/?idp=linked');
+  for (const bad of [
+    'https://evil.example/app-handoff/done#code=x',
+    'https://majal.web.app.evil.example/app-handoff/done#code=x',
+    'https://majal.web.app/somewhere-else',
+    '//evil.example/x',
+    '/\\evil.example/x',
+    'javascript:alert(1)',
+    42,
+  ]) {
+    assert.match(await runReturnScript(bad), /^\/\?idp=failed&provider=google$/, String(bad));
+  }
+});
