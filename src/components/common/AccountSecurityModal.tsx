@@ -5,6 +5,7 @@ import { SESSION_EXPIRED_EVENT } from '../../lib/apiFetch';
 import { DELETION_NOTICE, DELETION_NOTICE_EN, MODERATION_EMAIL, safetyClient } from '../../lib/safetyClient';
 import { useDialogBehavior } from '../../hooks/useDialogBehavior';
 import { MajalLoader } from '../brand/MajalLoader';
+import { LinkedAccountsSection } from './LinkedSignIn';
 
 export const AccountSecurityModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
   const dialogRef = useDialogBehavior<HTMLDivElement>(isOpen, onClose);
@@ -86,6 +87,8 @@ export const AccountSecurityModal: React.FC<{ isOpen: boolean; onClose: () => vo
           <button onClick={confirm} disabled={status === 'LOADING' || code.length !== 6} aria-busy={status === 'LOADING'} className="w-full py-3.5 rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm disabled:opacity-50 flex items-center justify-center gap-2">{status === 'LOADING' ? <><MajalLoader size={16} label="جارٍ التحقق من الرمز…" /><span>جارٍ التحقق…</span></> : 'فعّل المصادقة الثنائية'}</button>
         </div>}
         {notice && <div role="alert" className="rounded-xl bg-rose-500/10 border border-rose-400/20 px-4 py-3 text-xs text-rose-200 leading-6">{notice}</div>}
+
+        <LinkedAccountsSection />
 
         <div className="border-t border-white/10 pt-5 space-y-3">
           {deletion === 'DONE' ? <div role="status" className="rounded-2xl p-4 bg-white/[0.04] border border-white/10 space-y-3">

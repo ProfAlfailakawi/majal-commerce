@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { Response, Router } from 'express';
 import { AuthConfig, AuthRole, AuthenticatedRequest, requireAuth, requireCsrf, requireRoles } from './auth';
 import { MajalDatabase, withTransaction } from './database';
+import { enforceIdentityEligibility } from './identity-store';
 import { syncRoleClaim } from './firebase-mirror';
 import { ASSIGNABLE_ROLES } from '../src/lib/assignableRoles';
 import { SURFACE, creatorUserId, notify } from './notify';
@@ -79,6 +80,7 @@ export function createModerationRouter(db: MajalDatabase, authConfig: AuthConfig
      */
     await withTransaction(db, async tx => {
       await tx.prepare('UPDATE users SET role = ?, updated_at = ? WHERE id = ?').run(role, now(), userId);
+      await enforceIdentityEligibility(tx, userId); // «حسابٌ واحد»: a role off the allowlist drops every link
       await tx.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
     });
     await recordModeration(db, req, 'USER', userId, 'ROLE_CHANGED', target.role, role, reason);
@@ -105,6 +107,7 @@ export function createModerationRouter(db: MajalDatabase, authConfig: AuthConfig
 
     await withTransaction(db, async tx => {
       await tx.prepare('UPDATE users SET status = ?, updated_at = ? WHERE id = ?').run(status, now(), userId);
+      await enforceIdentityEligibility(tx, userId);
       if (status !== 'ACTIVE') await tx.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
     });
     await recordModeration(db, req, 'USER', userId, 'USER_STATUS_CHANGED', target.status, status, reason);

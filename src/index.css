@@ -94,6 +94,13 @@
   --majal-gold: var(--gold-500);
   --majal-gold-soft: var(--gold-300);
 
+  /* «حسابٌ واحد»: the Google mark's own colours, as Google's branding guidelines require.
+     Used only by the mark in src/components/common/LinkedSignIn.tsx; never as Majal colours. */
+  --idp-google-blue: #4285f4;
+  --idp-google-red: #ea4335;
+  --idp-google-yellow: #fbbc05;
+  --idp-google-green: #34a853;
+
   /* Elevation. Dark UIs read depth from a light top edge, not just a drop shadow —
      the highlight is what makes a panel feel like a physical sheet rather than a
      lighter rectangle, so every level carries both. */
@@ -2707,6 +2714,12 @@ header.glass-nav.mj2-nav { background: transparent; border-bottom: 0; box-shadow
   header .majal-section-rail[data-dm-ready] { --dm-ind-bg: rgb(199 165 91 / 0.18); --dm-ind-radius: 14px; }
   :root[data-theme='light'] header .majal-section-rail[data-dm-ready] { --dm-ind-bg: rgb(199 165 91 / 0.22); }
   :root[data-theme='contrast'] header .majal-section-rail[data-dm-ready] { --dm-ind-bg: transparent; --dm-ind-ring: #ffd98a; }
+}
+
+/* «حسابٌ واحد»: on short screens (iPhone Duo closed, 466×678) the sign-in dialog keeps the
+   provider buttons and drops their one-line hint, so it does not scroll. */
+@media screen and (max-height: 760px) {
+  .linked-signin-hint { display: none; }
 }
 
 /* ── Form fields (DateField + grouped forms) ───────────────────────────────── */
