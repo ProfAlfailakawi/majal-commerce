@@ -69,7 +69,7 @@ html[data-duo-rules][data-device="duo"][data-native-shell="split"]{--duo-sticky-
 /* The demo keeps its identity switcher and sample notifications (they have no native copy); the rest is native. */
 html[data-duo-rules][data-device="duo"][data-native-shell]:is([data-native-rail],[data-native-shell="split"],[data-native-shell="stack"]) header.mj2-nav[data-keep] :is([data-rail-dup="search"], .majal-header-brand-button, .majal-theme-toggle){display:none!important}
 /* The split title bar / sidebar draw the account's bell (outside the demo). */
-html[data-duo-rules][data-device="duo"][data-native-shell="split"] header.mj2-nav:not([data-keep]) [data-rail-dup="bell"]{display:none!important}
+html[data-duo-rules][data-native-shell="split"] header.mj2-nav:not([data-keep]) [data-rail-dup="bell"]{display:none!important}
 
 /* The landing's three figures on the closed Duo: one per line, so no label can run into its neighbour. */
 @media screen and (max-width:599px){
