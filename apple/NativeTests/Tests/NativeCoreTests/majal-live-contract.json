@@ -1,0 +1,82 @@
+{
+ "_about": "Pinned by server/live-activity.test.ts (what the server pushes) and MajalLiveTests.swift (what the app decodes). Dates are seconds since 2001-01-01 UTC, Swift's default.",
+ "cases": [
+  {
+   "name": "soon",
+   "state": {
+    "kind": "launch",
+    "phase": "soon",
+    "title": "مجبوس الدياي",
+    "opensAt": 818694000,
+    "sold": 0,
+    "cap": 40,
+    "count": 0,
+    "alerts": 0
+   },
+   "relevance": 50
+  },
+  {
+   "name": "live",
+   "state": {
+    "kind": "launch",
+    "phase": "live",
+    "title": "مجبوس الدياي",
+    "sold": 12,
+    "cap": 40,
+    "count": 0,
+    "alerts": 0
+   },
+   "relevance": 90
+  },
+  {
+   "name": "soldout",
+   "state": {
+    "kind": "launch",
+    "phase": "soldout",
+    "title": "مجبوس الدياي",
+    "sold": 40,
+    "cap": 40,
+    "count": 0,
+    "alerts": 0
+   },
+   "relevance": 40
+  },
+  {
+   "name": "queue",
+   "state": {
+    "kind": "fulfil",
+    "phase": "queue",
+    "title": "",
+    "sold": 0,
+    "cap": 0,
+    "count": 4,
+    "alerts": 1,
+    "since": 818692200
+   },
+   "relevance": 80
+  },
+  {
+   "name": "clear",
+   "state": {
+    "kind": "fulfil",
+    "phase": "clear",
+    "title": "",
+    "sold": 0,
+    "cap": 0,
+    "count": 0,
+    "alerts": 0
+   },
+   "relevance": 40
+  }
+ ],
+ "start": {
+  "attributes": {
+   "identity": {
+    "key": "launch:lch_l",
+    "kind": "launch",
+    "ticket": "TICKET-TICKET-TICKET-TICKET-1"
+   }
+  },
+  "opensAtUnix": 1797001200
+ }
+}

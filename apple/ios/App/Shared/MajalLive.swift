@@ -4,7 +4,7 @@ import Foundation
 //
 // Written by the app and drawn by the widget extension. Foundation only, so the unit tests run it.
 // It holds NO customer, phone, address or amount: a launch's public name, counts and times only.
-// The activity is started, updated and ended locally by the app (no push token, no server, no App Group).
+// The app starts, updates and ends the activity while it runs; the server updates it between runs and may start it (push-to-start).
 
 struct MajalLiveState: Codable, Hashable {
     /// launch: a launch by a creator the person follows, about to open or open now (a consumer).
@@ -22,6 +22,8 @@ struct MajalLiveState: Codable, Hashable {
     /// fulfil: orders waiting, and the capacity alerts.
     var count: Int
     var alerts: Int
+    /// fulfil: when the oldest paid order still waiting was paid for (a count-up on the card). Nil from an older server.
+    var since: Date?
 
     var remaining: Int? { cap > 0 ? max(0, cap - sold) : nil }
     /// 0...1 of the cap sold; 0 without a cap.
@@ -32,4 +34,7 @@ struct MajalLiveState: Codable, Hashable {
 struct MajalLiveIdentity: Codable, Hashable {
     var key: String
     var kind: String
+    /// Set only on a card the server started: lets the app register that card's update token from a background launch
+    /// (no signed-in page). It proves one thing, that this device was sent this card; the server checks it.
+    var ticket: String?
 }

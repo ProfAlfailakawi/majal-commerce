@@ -58,6 +58,12 @@
 		EC0B35BCDBFCA46C2829059A /* MajalWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7F911148DDEDC70D0B6CBB19 /* MajalWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		FA73F036F01A690A473F7D4D /* MajalLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06C78F047B6BB3971A81DE09 /* MajalLive.swift */; };
 		FEE8F3861611657E74D34FCA /* MajalWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72A8A3361701FCA563C0C237 /* MajalWidgets.swift */; };
+		4F2D56485540DABDEFE14E68 /* LiveKitCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0E5FF208962447ECFFEF0A4 /* LiveKitCore.swift */; };
+		A4DFF027B87F4E753DB70B9F /* LiveKitCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0E5FF208962447ECFFEF0A4 /* LiveKitCore.swift */; };
+		C82CE4E756B4D1CF65BDF4E4 /* LiveKitViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAFD7CC3A3CEF6E467980D82 /* LiveKitViews.swift */; };
+		1C4AB11514BAD0B4E24042E3 /* LiveKitViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAFD7CC3A3CEF6E467980D82 /* LiveKitViews.swift */; };
+		1D87991DB6F1B99C18FE4904 /* LiveKitOutbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0770B97D5EA72C99B0C6D7D4 /* LiveKitOutbox.swift */; };
+		3A60140CDC4FF0D712C2FB9E /* LiveKitCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A86FDBD1EA14BD535BFB7B89 /* LiveKitCoordinator.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -136,6 +142,10 @@
 		DCFD4DC1A81108CC5A7C5E46 /* KitAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitAPI.swift; sourceTree = "<group>"; };
 		ED5A47FDEF47B52864C45F2B /* MajalWidgets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = MajalWidgets.entitlements; sourceTree = "<group>"; };
 		F64D7F2E861EA1615F34101E /* KitSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitSession.swift; sourceTree = "<group>"; };
+		E0E5FF208962447ECFFEF0A4 /* LiveKitCore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitCore.swift; sourceTree = "<group>"; };
+		AAFD7CC3A3CEF6E467980D82 /* LiveKitViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitViews.swift; sourceTree = "<group>"; };
+		0770B97D5EA72C99B0C6D7D4 /* LiveKitOutbox.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitOutbox.swift; sourceTree = "<group>"; };
+		A86FDBD1EA14BD535BFB7B89 /* LiveKitCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitCoordinator.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -173,6 +183,7 @@
 			isa = PBXGroup;
 			children = (
 				8CA256F9A612FFE1DE3F1D11 /* Shared */,
+				779AD3676C71145967A60689 /* LiveActivityKit */,
 				A4DE3E3B159AEE32BF0BE910 /* MajalWidgets */,
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
@@ -270,6 +281,18 @@
 				0E4CD13E3F6DFE12DE6CFCBA /* KitTheme.swift */,
 			);
 			path = NativeKit;
+			sourceTree = "<group>";
+		};
+		779AD3676C71145967A60689 /* LiveActivityKit */ = {
+			isa = PBXGroup;
+			children = (
+				E0E5FF208962447ECFFEF0A4 /* LiveKitCore.swift */,
+				AAFD7CC3A3CEF6E467980D82 /* LiveKitViews.swift */,
+				0770B97D5EA72C99B0C6D7D4 /* LiveKitOutbox.swift */,
+				A86FDBD1EA14BD535BFB7B89 /* LiveKitCoordinator.swift */,
+			);
+			name = LiveActivityKit;
+			path = ../../LiveActivityKit/Sources;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -417,6 +440,10 @@
 				2AA5E6C7CC81627EB2F34BC2 /* MajalLiveAttributes.swift in Sources */,
 				924FEA055C68A3BCC2D3F259 /* MajalLiveBuild.swift in Sources */,
 				888D76096B5A8625ECB8CB42 /* MajalLiveController.swift in Sources */,
+				4F2D56485540DABDEFE14E68 /* LiveKitCore.swift in Sources */,
+				C82CE4E756B4D1CF65BDF4E4 /* LiveKitViews.swift in Sources */,
+				1D87991DB6F1B99C18FE4904 /* LiveKitOutbox.swift in Sources */,
+				3A60140CDC4FF0D712C2FB9E /* LiveKitCoordinator.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -431,6 +458,8 @@
 				FA73F036F01A690A473F7D4D /* MajalLive.swift in Sources */,
 				C81CC46AEABD4EE22281A7B7 /* MajalLiveAttributes.swift in Sources */,
 				D27BB4B060FE77169D59045B /* MajalLiveActivity.swift in Sources */,
+				A4DFF027B87F4E753DB70B9F /* LiveKitCore.swift in Sources */,
+				1C4AB11514BAD0B4E24042E3 /* LiveKitViews.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -589,7 +618,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = 55V8UB9X3H;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -615,7 +644,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = 55V8UB9X3H;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -641,7 +670,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = MajalWidgets/MajalWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = 55V8UB9X3H;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MajalWidgets/Info.plist;
@@ -669,7 +698,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = MajalWidgets/MajalWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = 55V8UB9X3H;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MajalWidgets/Info.plist;

@@ -1,10 +1,15 @@
 package kw.edu.majal.app;
 
+import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.webkit.WebView;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -12,10 +17,57 @@ public class MainActivity extends BridgeActivity {
     /** Android App Links: the host verified by https://majal.web.app/.well-known/assetlinks.json */
     static final String APP_LINK_HOST = "majal.web.app";
 
+    private static final int NOTIFICATIONS_REQUEST = 71;
+    private boolean resumed;
+    private boolean askingNotifications;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (savedInstanceState == null) openAppLink(getIntent());
+    }
+
+    /** The followed launch's (or the queue's) ongoing notification is refreshed on the way in and on the way out. */
+    @Override
+    public void onResume() {
+        super.onResume();
+        resumed = true;
+        refreshLiveNotice();
+    }
+
+    @Override
+    public void onPause() {
+        resumed = false;
+        refreshLiveNotice();
+        super.onPause();
+    }
+
+    /** Reads the person's own card with the page's session; no page is changed and no payment screen is touched. */
+    private void refreshLiveNotice() {
+        android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            boolean shown = MajalLiveNotice.refresh(app);
+            // Android 13+: asked only once there is a card to show, and only while on screen so the prompt can really appear.
+            if (shown && Build.VERSION.SDK_INT >= 33) runOnUiThread(this::askForNotifications);
+        }).start();
+    }
+
+    private void askForNotifications() {
+        if (!resumed || askingNotifications
+            || ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            || getPreferences(MODE_PRIVATE).getBoolean("askedNotifications", false)) return;
+        askingNotifications = true;
+        ActivityCompat.requestPermissions(this, new String[] { Manifest.permission.POST_NOTIFICATIONS }, NOTIFICATIONS_REQUEST);
+    }
+
+    /** «Asked» is remembered only once the prompt was answered; an interrupted one returns no results. */
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != NOTIFICATIONS_REQUEST || grantResults.length == 0) return;
+        askingNotifications = false;
+        getPreferences(MODE_PRIVATE).edit().putBoolean("askedNotifications", true).apply();
+        if (grantResults[0] == PackageManager.PERMISSION_GRANTED) refreshLiveNotice();
     }
 
     @Override

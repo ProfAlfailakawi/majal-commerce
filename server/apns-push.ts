@@ -22,6 +22,8 @@ export const APNS_EXPECTED_TOPIC = 'com.dralfailakawi.majal';
 export const APNS_TTL_SECONDS = 24 * 60 * 60;
 export const APNS_JWT_REFRESH_SECONDS = 40 * 60;
 export const APNS_TOKEN_PATTERN = /^[0-9a-fA-F]{64,200}$/;
+/** Live Activity update and push-to-start tokens are longer than device tokens; Apple documents no fixed length. */
+export const LIVE_TOKEN_PATTERN = /^[0-9a-fA-F]{64,512}$/;
 const APNS_TIMEOUT_MS = 10_000;
 const MAX_DEVICES_PER_USER = 10;
 
@@ -29,6 +31,8 @@ export interface ApnsConfig { key: string; keyId: string; teamId: string; topic:
 /** category: فئة أزرار الإجراءات التي يسجّلها التطبيق (اختيارية؛ التطبيقات الأقدم تتجاهلها فلا تظهر أزرار). */
 export interface ApnsMessage { title: string; body?: string; url?: string; tag?: string; category?: string }
 export interface ApnsResult { ok: boolean; gone: boolean; status: number; skipped?: boolean; error?: string }
+/** A Live Activity push: the `aps` dictionary only (the app reads nothing else), at priority 5 or 10. */
+export interface LiveActivityPush { aps: Record<string, unknown>; priority: 5 | 10; expirationSeconds: number }
 type Env = Record<string, string | undefined>;
 
 export function apnsConfigFromEnv(env: Env = process.env): ApnsConfig | null {
@@ -89,57 +93,73 @@ export function createApnsSender(options: { env?: () => Env; connect?: ApnsConne
     return jwt;
   };
 
+  const deliver = (token: string, pattern: RegExp, spec: {
+    pushType: string; topic: (config: ApnsConfig) => string; priority: string; expiration: (nowSeconds: number) => number; collapseId?: string; body: string;
+  }): Promise<ApnsResult> => {
+    const config = apnsConfigFromEnv(readEnv());
+    if (!config) return Promise.resolve({ ok: false, gone: false, status: 0, skipped: true });
+    if (!pattern.test(token)) return Promise.resolve({ ok: false, gone: true, status: 0, error: 'bad token' });
+    let jwt: string;
+    try { jwt = providerToken(config); } catch { return Promise.resolve({ ok: false, gone: false, status: 0, error: 'key' }); }
+    const nowSeconds = Math.floor(clock() / 1000);
+    return new Promise<ApnsResult>(resolve => {
+      let settled = false;
+      let client: ApnsClientLike | null = null;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const finish = (result: ApnsResult) => {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        try { client?.close(); } catch { /* already closed */ }
+        resolve(result);
+      };
+      try {
+        client = connect(APNS_ORIGIN);
+        client.on('error', () => finish({ ok: false, gone: false, status: 0, error: 'conn' }));
+        timer = setTimeout(() => finish({ ok: false, gone: false, status: 0, error: 'timeout' }), timeoutMs);
+        const request = client.request({
+          ':method': 'POST',
+          ':path': `/3/device/${token.toLowerCase()}`,
+          authorization: `bearer ${jwt}`,
+          'apns-topic': spec.topic(config),
+          'apns-push-type': spec.pushType,
+          'apns-priority': spec.priority,
+          'apns-expiration': String(spec.expiration(nowSeconds)),
+          ...(spec.collapseId ? { 'apns-collapse-id': spec.collapseId.slice(0, 64) } : {}),
+          'content-type': 'application/json'
+        });
+        let status = 0;
+        let text = '';
+        request.on('response', (headers: Record<string, unknown>) => { status = Number(headers?.[':status'] || 0); });
+        request.setEncoding?.('utf8');
+        request.on('data', (chunk: string) => { text += chunk; });
+        request.on('end', () => {
+          if (status === 200) return finish({ ok: true, gone: false, status });
+          let reason = '';
+          try { reason = String(JSON.parse(text).reason || ''); } catch { reason = text.slice(0, 80); }
+          finish({ ok: false, gone: status === 410 || DEAD_REASONS.test(reason), status, error: reason || undefined });
+        });
+        request.on('error', () => finish({ ok: false, gone: false, status: 0, error: 'req' }));
+        request.end(spec.body);
+      } catch {
+        finish({ ok: false, gone: false, status: 0, error: 'send' });
+      }
+    });
+  };
+
   return {
     configured: () => apnsConfigFromEnv(readEnv()) !== null,
     send(token: string, message: ApnsMessage, extra: { collapseId?: string } = {}): Promise<ApnsResult> {
-      const config = apnsConfigFromEnv(readEnv());
-      if (!config) return Promise.resolve({ ok: false, gone: false, status: 0, skipped: true });
-      if (!APNS_TOKEN_PATTERN.test(token)) return Promise.resolve({ ok: false, gone: true, status: 0, error: 'bad token' });
-      let jwt: string;
-      try { jwt = providerToken(config); } catch { return Promise.resolve({ ok: false, gone: false, status: 0, error: 'key' }); }
-      const nowSeconds = Math.floor(clock() / 1000);
-      return new Promise<ApnsResult>(resolve => {
-        let settled = false;
-        let client: ApnsClientLike | null = null;
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        const finish = (result: ApnsResult) => {
-          if (settled) return;
-          settled = true;
-          if (timer) clearTimeout(timer);
-          try { client?.close(); } catch { /* already closed */ }
-          resolve(result);
-        };
-        try {
-          client = connect(APNS_ORIGIN);
-          client.on('error', () => finish({ ok: false, gone: false, status: 0, error: 'conn' }));
-          timer = setTimeout(() => finish({ ok: false, gone: false, status: 0, error: 'timeout' }), timeoutMs);
-          const request = client.request({
-            ':method': 'POST',
-            ':path': `/3/device/${token.toLowerCase()}`,
-            authorization: `bearer ${jwt}`,
-            'apns-topic': config.topic,
-            'apns-push-type': 'alert',
-            'apns-priority': '10',
-            'apns-expiration': String(nowSeconds + APNS_TTL_SECONDS),
-            ...(extra.collapseId ? { 'apns-collapse-id': extra.collapseId.slice(0, 64) } : {}),
-            'content-type': 'application/json'
-          });
-          let status = 0;
-          let text = '';
-          request.on('response', (headers: Record<string, unknown>) => { status = Number(headers?.[':status'] || 0); });
-          request.setEncoding?.('utf8');
-          request.on('data', (chunk: string) => { text += chunk; });
-          request.on('end', () => {
-            if (status === 200) return finish({ ok: true, gone: false, status });
-            let reason = '';
-            try { reason = String(JSON.parse(text).reason || ''); } catch { reason = text.slice(0, 80); }
-            finish({ ok: false, gone: status === 410 || DEAD_REASONS.test(reason), status, error: reason || undefined });
-          });
-          request.on('error', () => finish({ ok: false, gone: false, status: 0, error: 'req' }));
-          request.end(apnsPayload(message));
-        } catch {
-          finish({ ok: false, gone: false, status: 0, error: 'send' });
-        }
+      return deliver(token, APNS_TOKEN_PATTERN, {
+        pushType: 'alert', topic: config => config.topic, priority: '10',
+        expiration: nowSeconds => nowSeconds + APNS_TTL_SECONDS, collapseId: extra.collapseId, body: apnsPayload(message)
+      });
+    },
+    /** Live Activity update, end or push-to-start. The topic is the bundle id plus `.push-type.liveactivity`. */
+    sendLiveActivity(token: string, push: LiveActivityPush): Promise<ApnsResult> {
+      return deliver(token, LIVE_TOKEN_PATTERN, {
+        pushType: 'liveactivity', topic: config => `${config.topic}.push-type.liveactivity`, priority: String(push.priority),
+        expiration: nowSeconds => push.expirationSeconds === 0 ? 0 : nowSeconds + push.expirationSeconds, body: JSON.stringify({ aps: push.aps })
       });
     }
   };

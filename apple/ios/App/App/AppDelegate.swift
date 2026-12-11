@@ -11,6 +11,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         if #available(iOS 17.0, *) { try? Tips.configure() }
         // Widget buttons, Control Center controls and Siri open sections through the same validated link as a widget tap.
         MajalIntentRouter.handler = { id in _ = MajalCompanion.shared.handle(url: MajalLink.url(id)) }
+        // The Live Activity listens from the first moment: a push-to-start or a token update can launch the app in the background.
+        MajalLive.shared.start()
         return true
     }
 

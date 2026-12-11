@@ -28,9 +28,9 @@ final class MajalMarketModel: ObservableObject {
         }
         await loadFollows()
         if let items = resource.value?.items {
-            // The Lock Screen's Live Activity: a launch by a creator the person follows, about to open or selling now.
+            // The Lock Screen's Live Activity: a launch by a creator the person follows (or waits for), about to open or selling now.
             let role = native.role
-            MajalLive.shared.sync(kind: "launch", plan: MajalLiveBuild.launch(items: items, follows: follows, role: role)) { key in MajalLiveBuild.launchFinal(key: key, items: items) }
+            MajalLive.shared.sync(kind: "launch", plan: MajalLiveBuild.launch(items: items, follows: follows, role: role, running: MajalLive.shared.runningKeys(kind: "launch"))) { key in MajalLiveBuild.launchFinal(key: key, items: items) }
         }
         if let items = resource.value?.items { for item in items.prefix(12) { await loadSummary(item.id) } }
     }

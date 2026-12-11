@@ -3,50 +3,63 @@ import SwiftUI
 #if canImport(ActivityKit)
 import ActivityKit
 
-// MARK: - Live Activity: a followed launch, or the orders waiting to be handed over (Lock Screen + Dynamic Island)
+// MARK: - Live Activity: a followed launch, or the orders waiting to be handed over (Lock Screen + Dynamic Island + Watch Smart Stack)
 //
 // Drawn from `MajalLiveState` only: a launch's public name, counts and times. No customer, phone, address or amount ever reaches
 // the Lock Screen. Colours are the app's own midnight navy and brass (MajalPalette); no logo is drawn. Digits are Latin; Arabic, RTL.
+// Helpers (numeric transition, type cap, direction, VoiceOver sentence, Always-On colours, small family) come from apple/LiveActivityKit.
 
 @available(iOS 16.2, *)
 struct MajalLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: MajalLiveAttributes.self) { context in
-            MajalLockScreen(state: context.state, stale: context.isStale, key: context.attributes.identity.key)
-                .activityBackgroundTint(MajalPalette.deep)
-                .activitySystemActionForegroundColor(MajalPalette.tint)
-                .widgetURL(MajalLink.url(MajalLiveLink.destination(context.state)))
+            LiveFamily {
+                MajalSmall(state: context.state, stale: context.isStale)
+            } full: {
+                MajalLockScreen(state: context.state, stale: context.isStale, key: context.attributes.identity.key)
+            }
+            .widgetURL(MajalLink.url(MajalLiveLink.destination(context.state)))
         } dynamicIsland: { context in
             let s = context.state
+            let stale = context.isStale
+            let destination = MajalLink.url(MajalLiveLink.destination(s))
             return DynamicIsland {
+                // Every expanded region opens the screen the card is about (the launch, or the war room).
                 DynamicIslandExpandedRegion(.leading) {
-                    MajalGlyph(state: s).font(.title2).padding(.leading, 4)
+                    Link(destination: destination) { MajalGlyph(state: s).font(.title2).padding(.leading, 4) }
+                        .liveDirection(english: false).accessibilityLabel(Text(verbatim: MajalLiveText.openLabel(s)))
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    MajalBigValue(state: s, stale: context.isStale).font(.system(.title3, design: .rounded).weight(.heavy)).padding(.trailing, 4)
+                    Link(destination: destination) { MajalBigValue(state: s, stale: stale).font(.system(.title3, design: .rounded).weight(.heavy)).padding(.trailing, 4) }
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Text(MajalLiveText.headline(s)).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                    Link(destination: destination) {
+                        Text(MajalLiveText.headline(s)).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .liveDirection(english: false).liveTypeCap()
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    HStack(spacing: 8) {
-                        MajalMeter(state: s, compact: true)
+                    VStack(spacing: 6) {
+                        MajalMeter(state: s, compact: true, reduced: false)
+                        MajalWaiting(state: s, reduced: false)
+                        if stale { MajalStaleLine(state: s, reduced: false) }
                         if #available(iOS 17.0, *) { MajalLiveHideButton(key: context.attributes.identity.key) }
                     }
-                    .environment(\.layoutDirection, .rightToLeft)
+                    .liveDirection(english: false).liveTypeCap()
                 }
             } compactLeading: {
-                MajalGlyph(state: s)
+                MajalGlyph(state: s).accessibilityLabel(Text(verbatim: MajalLiveText.spoken(s, stale: stale)))
             } compactTrailing: {
-                MajalBigValue(state: s, stale: context.isStale)
+                MajalBigValue(state: s, stale: stale)
                     .font(.system(.caption, design: .rounded).weight(.bold))
                     .frame(maxWidth: 52)
             } minimal: {
-                MajalGlyph(state: s)
+                MajalGlyph(state: s).accessibilityLabel(Text(verbatim: MajalLiveText.spoken(s, stale: stale)))
             }
             .keylineTint(MajalPalette.tint)
             .widgetURL(MajalLink.url(MajalLiveLink.destination(s)))
         }
+        .liveSmallFamily()
     }
 }
 
@@ -81,8 +94,6 @@ enum MajalLiveText {
             case 3...10: return "\(s.count) طلبات بانتظار التسليم"
             default: return "\(s.count) طلبًا بانتظار التسليم"
             }
-        case (_, "soon"): return s.title
-        case (_, "soldout"): return s.title
         default: return s.title
         }
     }
@@ -94,13 +105,30 @@ enum MajalLiveText {
         default: return "إطلاق ستتابعه متاح الآن"
         }
     }
+    /// What a tap on the card does, for VoiceOver.
+    static func openLabel(_ s: MajalLiveState) -> String { s.kind == "fulfil" ? "افتح غرفة العمليات" : "افتح الإطلاق" }
+    /// The line shown when the card may be out of date.
+    static func staleLine(_ s: MajalLiveState) -> String {
+        s.phase == "soon" ? "حان موعد الفتح. افتح التطبيق لتراه." : "قد لا تكون الأرقام محدّثة. افتح التطبيق لتحديثها."
+    }
+    /// One sentence for VoiceOver: the whole card, not its pieces. Words and counts only.
+    static func spoken(_ s: MajalLiveState, stale: Bool) -> String {
+        var parts = [eyebrow(s), headline(s)]
+        if s.kind == "launch", s.cap > 0 {
+            parts.append(s.phase == "soldout" ? "نفدت الكمية" : "المتبقي \(s.remaining ?? 0) من \(s.cap)")
+        }
+        if s.kind == "fulfil", s.alerts > 0 { parts.append(s.alerts == 1 ? "تنبيه طاقة واحد" : "\(s.alerts) تنبيهات طاقة") }
+        if stale { parts.append(staleLine(s)) }
+        return LiveSentence.join(parts, english: false)
+    }
 }
 
 @available(iOS 16.2, *)
 private struct MajalGlyph: View {
     let state: MajalLiveState
+    var reduced = false
     var body: some View {
-        Image(systemName: symbol).foregroundStyle(MajalPalette.tint)
+        Image(systemName: symbol).foregroundStyle(LiveDim.color(MajalPalette.tint, reduced))
     }
     private var symbol: String {
         switch (state.kind, state.phase) {
@@ -118,11 +146,12 @@ private struct MajalGlyph: View {
 private struct MajalBigValue: View {
     let state: MajalLiveState
     let stale: Bool
+    var reduced = false
     var body: some View {
         Group {
             switch (state.kind, state.phase) {
             case ("fulfil", "clear"): Text(verbatim: "0")
-            case ("fulfil", _): Text(verbatim: String(state.count))
+            case ("fulfil", _): Text(verbatim: String(state.count)).privacySensitive()
             case (_, "soon"):
                 if let opens = state.opensAt, opens > Date(), !stale { Text(timerInterval: Date()...opens, countsDown: true).multilineTextAlignment(.trailing) }
                 else { Text(verbatim: "—") }
@@ -130,8 +159,8 @@ private struct MajalBigValue: View {
             default: if let r = state.remaining { Text(verbatim: String(r)) } else { Image(systemName: "bolt.fill") }
             }
         }
-        .monospacedDigit()
-        .foregroundStyle(MajalPalette.tint)
+        .liveNumeric()
+        .foregroundStyle(LiveDim.color(MajalPalette.tint, reduced))
         .environment(\.layoutDirection, .leftToRight)
         .environment(\.locale, Locale(identifier: "en"))
     }
@@ -142,57 +171,113 @@ private struct MajalBigValue: View {
 private struct MajalMeter: View {
     let state: MajalLiveState
     var compact = false
+    var reduced = false
     var body: some View {
         if state.kind == "launch", state.cap > 0 {
             VStack(alignment: .leading, spacing: 4) {
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(Color.white.opacity(0.22))
-                        Capsule().fill(MajalPalette.tint).frame(width: max(6, g.size.width * state.soldShare))
+                        Capsule().fill(Color.white.opacity(reduced ? 0.12 : 0.22))
+                        Capsule().fill(LiveDim.color(MajalPalette.tint, reduced)).frame(width: max(6, g.size.width * state.soldShare))
                     }
                 }
                 .frame(height: compact ? 5 : 7)
-                .accessibilityElement()
-                .accessibilityLabel(Text(verbatim: "بِيع \(state.sold) من \(state.cap)"))
+                .accessibilityHidden(true)
                 Text(verbatim: state.phase == "soldout" ? "نفدت الكمية" : "المتبقي \(state.remaining ?? 0) من \(state.cap)")
-                    .font(.caption2.weight(.medium)).foregroundStyle(.white.opacity(0.85))
+                    .font(.caption2.weight(.medium)).foregroundStyle(.white.opacity(reduced ? 0.6 : 0.85))
             }
         } else if state.kind == "fulfil", state.alerts > 0 {
             Label { Text(verbatim: state.alerts == 1 ? "تنبيه طاقة واحد" : "\(state.alerts) تنبيهات طاقة") } icon: { Image(systemName: "exclamationmark.triangle.fill") }
-                .font(.caption.weight(.medium)).foregroundStyle(.white.opacity(0.9))
+                .font(.caption.weight(.medium)).foregroundStyle(.white.opacity(reduced ? 0.6 : 0.9))
+        }
+    }
+}
+
+/// Staff: how long the oldest paid order has been waiting, counting up on its own (no push needed to keep it moving).
+@available(iOS 16.2, *)
+private struct MajalWaiting: View {
+    let state: MajalLiveState
+    var reduced = false
+    var body: some View {
+        if state.kind == "fulfil", state.phase == "queue", let since = state.since, since <= Date() {
+            HStack(spacing: 6) {
+                Image(systemName: "hourglass")
+                Text(verbatim: "أقدم طلب ينتظر منذ")
+                Text(since, style: .timer).liveNumeric().environment(\.layoutDirection, .leftToRight).environment(\.locale, Locale(identifier: "en"))
+            }
+            .font(.caption.weight(.medium)).foregroundStyle(.white.opacity(reduced ? 0.6 : 0.9))
+            .privacySensitive()
         }
     }
 }
 
 @available(iOS 16.2, *)
+private struct MajalStaleLine: View {
+    let state: MajalLiveState
+    var reduced = false
+    var body: some View {
+        Text(MajalLiveText.staleLine(state)).font(.caption2).foregroundStyle(.white.opacity(reduced ? 0.55 : 0.75)).lineLimit(2)
+    }
+}
+
+/// The Lock Screen card. The Always-On display gets quieter colours and no saturated fill.
+@available(iOS 16.2, *)
 private struct MajalLockScreen: View {
     let state: MajalLiveState
     let stale: Bool
     let key: String
+    @Environment(\.isLuminanceReduced) private var reduced
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Label(MajalLiveText.eyebrow(state), systemImage: state.kind == "fulfil" ? "storefront" : "sparkles")
-                    .font(.system(.footnote, design: .rounded).weight(.bold)).foregroundStyle(MajalPalette.tint).lineLimit(1)
+                    .font(.system(.footnote, design: .rounded).weight(.bold)).foregroundStyle(LiveDim.color(MajalPalette.tint, reduced)).lineLimit(1)
                 Spacer(minLength: 0)
-                if #available(iOS 17.0, *) { MajalLiveHideButton(key: key) }
+                if #available(iOS 17.0, *), !reduced { MajalLiveHideButton(key: key) }
             }
-            HStack(alignment: .center, spacing: 12) {
-                MajalGlyph(state: state).font(.title)
-                Text(MajalLiveText.headline(state))
-                    .font(.system(.title3, design: .rounded).weight(.bold)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
-                Spacer(minLength: 0)
-                MajalBigValue(state: state, stale: stale).font(.system(size: 30, weight: .heavy, design: .rounded)).frame(maxWidth: 120)
+            // One sentence for VoiceOver covers the content; the hide button above stays its own control.
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .center, spacing: 12) {
+                    MajalGlyph(state: state, reduced: reduced).font(.title)
+                    Text(MajalLiveText.headline(state))
+                        .font(.system(.title3, design: .rounded).weight(.bold)).foregroundStyle(LiveDim.color(.white, reduced)).lineLimit(2).minimumScaleFactor(0.8)
+                    Spacer(minLength: 0)
+                    MajalBigValue(state: state, stale: stale, reduced: reduced).font(.system(size: 30, weight: .heavy, design: .rounded)).frame(maxWidth: 120)
+                }
+                MajalMeter(state: state, reduced: reduced)
+                MajalWaiting(state: state, reduced: reduced)
+                if stale { MajalStaleLine(state: state, reduced: reduced) }
             }
-            MajalMeter(state: state)
-            if stale {
-                Text(state.phase == "soon" ? "حان موعد الفتح. افتح التطبيق لتراه." : "قد لا تكون الأرقام محدّثة. افتح التطبيق لتحديثها.")
-                    .font(.caption2).foregroundStyle(.white.opacity(0.75)).lineLimit(2)
-            }
+            .liveSpoken(MajalLiveText.spoken(state, stale: stale))
         }
         .padding(16)
-        .environment(\.layoutDirection, .rightToLeft)
+        .liveDirection(english: false)
+        .liveTypeCap()
+        .activityBackgroundTint(LiveDim.background(MajalPalette.deep, reduced))
+        .activitySystemActionForegroundColor(LiveDim.color(MajalPalette.tint, reduced))
+    }
+}
+
+/// The designed small view (Apple Watch Smart Stack, CarPlay): the glyph, the one number, a few words.
+@available(iOS 16.2, *)
+private struct MajalSmall: View {
+    let state: MajalLiveState
+    let stale: Bool
+    @Environment(\.isLuminanceReduced) private var reduced
+
+    var body: some View {
+        HStack(spacing: 8) {
+            MajalGlyph(state: state, reduced: reduced).font(.title3)
+            Text(MajalLiveText.headline(state)).font(.footnote.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.7)
+                .foregroundStyle(LiveDim.color(.white, reduced))
+            Spacer(minLength: 0)
+            MajalBigValue(state: state, stale: stale, reduced: reduced).font(.system(.title3, design: .rounded).weight(.heavy))
+        }
+        .padding(8)
+        .liveDirection(english: false)
+        .liveSpoken(MajalLiveText.spoken(state, stale: stale))
+        .activityBackgroundTint(LiveDim.background(MajalPalette.deep, reduced))
     }
 }
 #endif

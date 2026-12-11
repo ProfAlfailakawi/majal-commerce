@@ -11,6 +11,6 @@ let package = Package(
         .target(name: "NativeKit", path: "Sources/NativeKit"),
         .target(name: "MajalLogic", path: "Sources/MajalLogic"),
         .target(name: "MacLogic", path: "Sources/MacLogic"),
-        .testTarget(name: "NativeCoreTests", dependencies: ["NativeKit", "MajalLogic", "MacLogic"], path: "Tests/NativeCoreTests"),
+        .testTarget(name: "NativeCoreTests", dependencies: ["NativeKit", "MajalLogic", "MacLogic"], path: "Tests/NativeCoreTests", exclude: ["majal-live-contract.json"]),
     ]
 )

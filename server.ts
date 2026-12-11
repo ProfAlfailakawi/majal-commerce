@@ -31,7 +31,9 @@ import { createSafetyRouter } from './server/safety';
 import { createCommercePublicRouter, createCommerceRouter } from './server/commerce-ops';
 import { expireStaleHolds } from './server/checkout';
 import { deliveryReadiness, startNotificationDeliveryWorker } from './server/delivery';
-import { apnsReadiness } from './server/apns-push';
+import { apnsReadiness, createApnsSender } from './server/apns-push';
+import { createLiveActivityRouter, dispatchLiveActivities } from './server/live-activity';
+import { createGoogleIdTokenVerifier, createWakeBooker, liveWakeAuth, spacedRunner } from './server/live-activity-wake';
 import { installProcessSafetyHandlers, reportError, reportSweeperError, requestTelemetry, resolveTrustProxyHops, structuredLog } from './server/observability';
 import { secureStorageReadiness } from './server/secure-storage';
 import { closeRateLimitStore, initRateLimitStore, rateLimitBackend, rateLimitStore } from './server/rate-limit-store';
@@ -227,6 +229,36 @@ async function initializeApplication(app: express.Express) {
   app.use('/api/v1/public', createCommercePublicRouter(db));
   app.use('/api/v1/commerce', createCommerceRouter(db, authConfig));
 
+  // Live Activity (Lock Screen / Dynamic Island): it only reads launches, orders and stock and talks to Apple. No payment,
+  // cart or checkout code calls it or waits on it. Cloud Run gives CPU only during requests, so Cloud Tasks (signed with the
+  // one trigger account) wakes it when something is due; scripts/setup-live-activity-events.sh creates the queue.
+  const liveSender = createApnsSender();
+  const bookLiveWake = createWakeBooker(() => {
+    const queue = process.env.LIVE_TASKS_QUEUE || '', url = process.env.LIVE_WAKE_URL || '', serviceAccount = process.env.LIVE_TRIGGER_SA || '';
+    return queue && url && serviceAccount ? { queue, url, serviceAccount } : null;
+  });
+  const runLiveDispatch = spacedRunner(async () => {
+    const result = await dispatchLiveActivities({ db: realDb, sender: liveSender });
+    if (result.nextWakeAt !== null) await bookLiveWake(result.nextWakeAt);
+  }, 5_000);
+  const liveVerifier = createGoogleIdTokenVerifier();
+  const liveWakeLimiter = expressRateLimit({ ...limitOptions(30, 10 * 60_000, 'live-wake-refused'), skip: () => false });
+  app.use('/api/v1/live-activity', createLiveActivityRouter(db, authConfig, {
+    limits: {
+      register: expressRateLimit(limitOptions(60, 10 * 60_000, 'live-register')),
+      unregister: expressRateLimit(limitOptions(120, 10 * 60_000, 'live-unregister')),
+      state: expressRateLimit(limitOptions(120, 10 * 60_000, 'live-state'))
+    },
+    wakeAuth: liveWakeAuth({
+      serviceAccount: () => process.env.LIVE_TRIGGER_SA || '',
+      audienceHosts: () => process.env.LIVE_EVENTS_HOSTS || '',
+      verify: liveVerifier,
+      // Only refused calls spend the limit: a verified wake-up never meets it, so strangers cannot lock the real one out.
+      refused: (req, res, status) => liveWakeLimiter(req, res, () => res.status(status).end())
+    }),
+    wake: runLiveDispatch
+  }));
+
   const authenticated = requireAuth(db, authConfig);
   const csrfProtected = requireCsrf(authConfig);
   const requireAiAccess = (_req: Request, res: Response, next: NextFunction) => {
@@ -395,10 +427,12 @@ async function initializeApplication(app: express.Express) {
     () => sweepLaunchSchedule(db).catch(error => reportSweeperError('launch_schedule_sweeper_failed', error, {})),
     { activeMs: 60_000, wakeInMs: () => msUntilNextLaunchEvent(db) }
   );
+  // A safety net for when no wake-up is booked (queue not set up): runs while the instance is serving people, never alone.
+  const stopLive = startAdaptiveLoop(() => runLiveDispatch().catch(error => reportSweeperError('live_activity_sweeper_failed', error, {})), { activeMs: 60_000 });
   return {
     db,
     shutdown: async () => {
-      stopDeliveryWorker(); stopCleanup(); stopHolds(); stopLaunches(); clearInterval(stopDemoSweep); await demoRegistry.closeAll(); await closeRateLimitStore(); await realDb.close();
+      stopLive(); stopDeliveryWorker(); stopCleanup(); stopHolds(); stopLaunches(); clearInterval(stopDemoSweep); await demoRegistry.closeAll(); await closeRateLimitStore(); await realDb.close();
     }
   };
 }

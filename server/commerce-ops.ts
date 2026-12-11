@@ -381,10 +381,10 @@ export function createCommerceRouter(db: MajalDatabase, authConfig: AuthConfig) 
     for (const l of launches) {
       const stock = await stockRows(db, l.id);
       const pending = await db.prepare("SELECT COUNT(*) AS c FROM orders WHERE launch_id = ? AND status = 'PENDING_PAYMENT'").get<{ c: number | string }>(l.id);
-      const paid = await db.prepare("SELECT COUNT(*) AS c FROM orders WHERE launch_id = ? AND status = 'PAID'").get<{ c: number | string }>(l.id);
+      const paid = await db.prepare("SELECT COUNT(*) AS c, MIN(created_at) AS oldest FROM orders WHERE launch_id = ? AND status = 'PAID'").get<{ c: number | string; oldest: string | null }>(l.id);
       out.push({
         launchId: l.id, title: l.public_name, status: l.status,
-        pendingPaymentOrders: Number(pending?.c ?? 0), paidAwaitingFulfilment: Number(paid?.c ?? 0),
+        pendingPaymentOrders: Number(pending?.c ?? 0), paidAwaitingFulfilment: Number(paid?.c ?? 0), oldestPaidAt: paid?.oldest ?? null,
         branches: branches.map(b => {
           const s = stock.find(x => x.branch_id === b.id);
           return { branchId: b.id, name: b.name, configured: Boolean(s), ...(s ? stockAlert(s) : {}) };
