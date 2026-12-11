@@ -14,6 +14,7 @@ import { SESSION_EXPIRED_EVENT } from './lib/apiFetch';
 import { ExperienceGuide } from './components/common/ExperienceGuide';
 import { ConnectionSentinel } from './components/common/ConnectionSentinel';
 import { OnboardingIntent, hasSeenOnboarding, markOnboardingSeen } from './lib/onboarding';
+import { parseIdentityReturn, stripIdentityReturn } from './lib/linkedSignInClient';
 
 // First paint: only the public home and the shell ship in the entry bundle. The market and the onboarding
 // sheet load on demand (code-splitting only — their behaviour, and the order/payment flow inside the market, are unchanged).
@@ -173,6 +174,17 @@ export default function App() {
     setActiveSurface(surface);
     store.setSurface(surface);
     window.history.replaceState(null, '', '/');
+  }, [authStatus]);
+
+  // «حسابٌ واحد»: back from Apple/Google (`/?idp=…`), open the dialog that finishes the step:
+  // the sign-in dialog for a sign-in, «أمان الحساب» for a link. The dialog reads the result itself.
+  useEffect(() => {
+    if (authStatus === 'LOADING' || IS_DEMO_MODE) return;
+    const back = parseIdentityReturn(window.location.search);
+    if (!back) return;
+    if (back.kind === 'link' && authStatus === 'AUTHENTICATED') setShowSecurity(true);
+    else if (back.kind === 'signin' && authStatus !== 'AUTHENTICATED') setShowAuth(true);
+    else stripIdentityReturn(window.location, window.history);
   }, [authStatus]);
 
   // Any authenticated API call that answers 401 ends the signed-in state here.

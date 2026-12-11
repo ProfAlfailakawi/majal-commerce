@@ -21,6 +21,8 @@ final class MainViewController: CAPBridgeViewController {
         NativePrint.install(on: webView, host: self)
         NativeBridge.install(on: webView, host: self)
         ShellScript.install(on: webView)
+        // «حسابٌ واحد»: Apple/Google sign-in sheet for linked accounts (iOS 17.4+ only; older iOS: the page hides the buttons).
+        if #available(iOS 17.4, *) { IdentitySheetHandler.install(on: webView) }
 
         view.backgroundColor = UIColor(named: "ShellBackground") ?? .systemBackground
         webView.isOpaque = false

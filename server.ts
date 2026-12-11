@@ -9,6 +9,8 @@ import { generateProductCopyPolish, explainHostMatch } from './server/gemini';
 import { dealRoomCopilot, enrichSemanticMatch, groundOpportunityRadar, launchMarketReadout, defaultAiDeps, type AiAuditEvent } from './server/ai-intelligence';
 import { AuthenticatedRequest, createAuthConfig, createAuthRouter, purgeExpiredSessions, requireAuth, requireCsrf } from './server/auth';
 import { createCatalogRouter } from './server/catalog';
+import { createIdentityRouter, identityAppDoneHandler } from './server/identity-links';
+import { IDENTITY_APP_DONE_PATH } from './src/lib/linkedSignIn';
 import { databaseHealth, MajalDatabase, openMajalDatabase } from './server/database';
 import { createDemoAwareDb, createDemoRegistry, createDemoRouter, demoContext, demoGuard } from './server/demo-sandbox';
 import { createNotificationRouter } from './server/notifications';
@@ -196,6 +198,12 @@ async function initializeApplication(app: express.Express) {
   app.use('/api/v1/auth', expressRateLimit({ ...limitOptions(60, 15 * 60_000, 'auth'), skip: req => isSessionProbe(req) || isRegister(req), skipSuccessfulRequests: true }));
   app.use('/api/v1/auth', expressRateLimit({ ...limitOptions(60, 15 * 60_000, 'auth-register'), skip: req => !isRegister(req) }));
   app.use('/api/v1/auth', expressRateLimit({ ...limitOptions(1500, 15 * 60_000, 'auth-session'), skip: req => !isSessionProbe(req) }), createAuthRouter(db, authConfig));
+  // «حسابٌ واحد»: linked Apple/Google sign-in (server/identity-links.ts). Off until IDENTITY_* is set.
+  app.use('/api/v1/auth/identity', createIdentityRouter(db, authConfig, {
+    production: isProduction,
+    limiter: (scope, limit, options) => expressRateLimit({ ...limitOptions(limit, 60_000, scope), skipSuccessfulRequests: options?.failuresOnly === true })
+  }).router);
+  app.get(IDENTITY_APP_DONE_PATH, expressRateLimit(limitOptions(120, 60_000, 'identity-app-done')), identityAppDoneHandler());
   app.use('/api/v1/catalog', createCatalogRouter(db, authConfig));
   app.use('/api/v1/notifications', createNotificationRouter(db, authConfig));
   app.use('/api/v1/payments', createPaymentRouter(db, authConfig, paymentRegistry));

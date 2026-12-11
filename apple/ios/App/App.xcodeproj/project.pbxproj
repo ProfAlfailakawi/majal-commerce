@@ -28,6 +28,8 @@
 		5DFB48AB2CC8B7E2604B5EA6 /* MajalNative.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C92C1916DFDD07D84E9E980 /* MajalNative.swift */; };
 		65262ABECE1B11DF38863FE4 /* KitSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = F64D7F2E861EA1615F34101E /* KitSession.swift */; };
 		66970D0902F466AF04B45B56 /* NetworkWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02EF54D2459FC995898D20A8 /* NetworkWatcher.swift */; };
+		AF1D0C7E5A2B4C6D8E9F0A11 /* IdentitySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF1D0C7E5A2B4C6D8E9F0A12 /* IdentitySheet.swift */; };
+		AF1D0C7E5A2B4C6D8E9F0A13 /* IdentitySheetLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF1D0C7E5A2B4C6D8E9F0A14 /* IdentitySheetLogic.swift */; };
 		6CA183D59E46AD669B8E7186 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2047B674A9A0E164288AD79D /* MainViewController.swift */; };
 		6CB39CDCB19D30844C36201B /* MajalMarketScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4E74659ACD65198BAB15D0 /* MajalMarketScreen.swift */; };
 		7803254EA2F36CD8DD60488F /* KitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFCDDA58F07BD28491C89DDC /* KitStore.swift */; };
@@ -84,6 +86,8 @@
 
 /* Begin PBXFileReference section */
 		02EF54D2459FC995898D20A8 /* NetworkWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkWatcher.swift; sourceTree = "<group>"; };
+		AF1D0C7E5A2B4C6D8E9F0A12 /* IdentitySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdentitySheet.swift; sourceTree = "<group>"; };
+		AF1D0C7E5A2B4C6D8E9F0A14 /* IdentitySheetLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdentitySheetLogic.swift; sourceTree = "<group>"; };
 		0342DD0D41A6318997352988 /* MajalLiveAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MajalLiveAttributes.swift; sourceTree = "<group>"; };
 		0589C0D01913D201B82DA791 /* MajalModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalModels.swift; sourceTree = "<group>"; };
 		06C78F047B6BB3971A81DE09 /* MajalLive.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MajalLive.swift; sourceTree = "<group>"; };
@@ -160,6 +164,7 @@
 				0589C0D01913D201B82DA791 /* MajalModels.swift */,
 				88404F1B60589050078DF5A2 /* MajalRoleModels.swift */,
 				D45F9DB153AE546F1A1232CA /* MajalLiveBuild.swift */,
+				AF1D0C7E5A2B4C6D8E9F0A14 /* IdentitySheetLogic.swift */,
 			);
 			path = Logic;
 			sourceTree = "<group>";
@@ -191,6 +196,7 @@
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				2047B674A9A0E164288AD79D /* MainViewController.swift */,
 				02EF54D2459FC995898D20A8 /* NetworkWatcher.swift */,
+				AF1D0C7E5A2B4C6D8E9F0A12 /* IdentitySheet.swift */,
 				A64F9BB5F29841C79CE7BB05 /* NativeShell.swift */,
 				65BB74AADBDE703F175982FE /* NativeBridge.swift */,
 				0CEE3A01CC0DC2267B3D9593 /* OfflineBanner.swift */,
@@ -385,6 +391,8 @@
 				3178F0F539F372B5DFA8DF36 /* MajalBriefingBuild.swift in Sources */,
 				BED86A6F05E4EA98FF599AC8 /* OfflineBanner.swift in Sources */,
 				66970D0902F466AF04B45B56 /* NetworkWatcher.swift in Sources */,
+				AF1D0C7E5A2B4C6D8E9F0A11 /* IdentitySheet.swift in Sources */,
+				AF1D0C7E5A2B4C6D8E9F0A13 /* IdentitySheetLogic.swift in Sources */,
 				3042EC55030F428B8FBE5EC8 /* NativeShell.swift in Sources */,
 				E8F60AFF1B0C7C985F9D337F /* NativeBridge.swift in Sources */,
 				6CA183D59E46AD669B8E7186 /* MainViewController.swift in Sources */,

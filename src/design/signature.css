@@ -23,7 +23,7 @@ html[data-native-shell] body:not(#x) main#main-content{padding-bottom:calc(env(s
 .mj2-h1-gold{position:relative}
 .mj2-h1-gold::after{
   content:"مجال" / "";
-  display:inline-block;vertical-align:.55em;margin-inline-start:.4em;
+  display:inline-block;vertical-align:.3em;margin-inline-start:.55em;
   padding:.12rem .45rem .06rem;margin-block:4px;
   font:800 12px/1.4 "Tajawal",system-ui,sans-serif;letter-spacing:0;
   color:var(--color-gold-600,#9a7426);

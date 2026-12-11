@@ -13,6 +13,7 @@ import { NextFunction, Request, Response, Router } from 'express';
 import { MajalDatabase, withTransaction } from './database';
 import { emailChannelConfigured, sendResendEmail } from './delivery';
 import { syncRoleClaim } from './firebase-mirror';
+import { enforceIdentityEligibility, identityRolesAllowed, identityRolesOf, revokeIdentityLinks } from './identity-store';
 
 export type AuthRole =
   | 'CREATOR'
@@ -493,6 +494,7 @@ export async function createPublicRegistration(
         INSERT INTO organization_memberships(organization_id, user_id, role, status, created_at)
         VALUES(?, ?, 'HOST_OWNER', 'ACTIVE', ?)
       `).run(organizationId, user.id, createdAt);
+      await enforceIdentityEligibility(tx, user.id);
       await tx.prepare('UPDATE users SET host_business_id = ?, updated_at = ? WHERE id = ?')
         .run(organizationId, createdAt, user.id);
     }
@@ -637,6 +639,7 @@ export function requireAuth(db: MajalDatabase, config: AuthConfig) {
             row.role = memberships[0].role;
             await db.prepare('UPDATE users SET host_business_id = ?, role = ?, updated_at = ? WHERE id = ?')
               .run(row.host_business_id, row.role, new Date().toISOString(), row.id);
+            await enforceIdentityEligibility(db, row.id);
             void syncRoleClaim(row.id, row.role);
           } else {
             row.host_business_id = null;
@@ -733,11 +736,101 @@ export async function ensureSuperAdminUser(db: MajalDatabase) {
       if (existing.status !== 'ACTIVE') {
         await db.prepare('UPDATE users SET status = ?, updated_at = ? WHERE id = ?')
           .run('ACTIVE', new Date().toISOString(), existing.id);
+        await enforceIdentityEligibility(db, existing.id);
       }
     } catch {
       // Ignore conflict if another thread or migration initialized it
     }
   }
+}
+
+/* ── «حسابٌ واحد»: the hooks server/identity-links.ts uses ──────────────────────────────────
+ * Linked Apple/Google sign-in never creates an account and never looks at an email: it starts
+ * from a user id the identity was linked to, then goes through the same gates as /login
+ * (status, lockout, MFA) and issues the same session. */
+
+/** Roles that never link an outside identity: staff keep password + MFA only. */
+export interface IdentityAccount {
+  id: string;
+  role: AuthRole;
+  /** Every role on the account (users.role + memberships) is on IDENTITY_ALLOWED_ROLES. */
+  linkable: boolean;
+  active: boolean;
+  locked: boolean;
+  mfaEnabled: boolean;
+}
+
+export async function loadIdentityAccount(db: MajalDatabase, userId: string): Promise<IdentityAccount | undefined> {
+  const user = await db.prepare('SELECT * FROM users WHERE id = ? LIMIT 1').get<UserRow>(userId);
+  if (!user) return undefined;
+  const roles = await identityRolesOf(db, user.id);
+  return {
+    id: user.id,
+    role: user.role,
+    linkable: Boolean(roles && identityRolesAllowed(roles)),
+    active: user.status === 'ACTIVE',
+    locked: Boolean(user.locked_until && new Date(user.locked_until).getTime() > Date.now()),
+    mfaEnabled: user.mfa_enabled === 1
+  };
+}
+
+async function countFailedAttempt(db: MajalDatabase, config: AuthConfig, req: Request, user: UserRow, requestId: string) {
+  const failures = user.failed_login_count + 1;
+  const lockUntil = failures >= MAX_FAILED_LOGINS ? new Date(Date.now() + LOCK_MINUTES * 60_000).toISOString() : null;
+  await db.prepare('UPDATE users SET failed_login_count = ?, locked_until = ?, updated_at = ? WHERE id = ?')
+    .run(failures >= MAX_FAILED_LOGINS ? 0 : failures, lockUntil, new Date().toISOString(), user.id);
+  await logAuthEvent(db, config, { userId: user.id, email: user.email, eventType: lockUntil ? 'ACCOUNT_LOCKED' : 'LOGIN_FAILED', requestId, ip: req.ip });
+}
+
+/**
+ * Re-checks the signed-in user's password before a link starts. A wrong password counts toward
+ * the same lockout as /login, so the link form cannot be used to guess it.
+ */
+export async function confirmAccountPassword(
+  db: MajalDatabase, config: AuthConfig, req: Request, userId: string, password: unknown
+): Promise<'ok' | 'wrong' | 'locked'> {
+  const user = await db.prepare('SELECT * FROM users WHERE id = ? LIMIT 1').get<UserRow>(userId);
+  if (!user) return 'wrong';
+  if (user.locked_until && new Date(user.locked_until).getTime() > Date.now()) return 'locked';
+  const candidate = typeof password === 'string' && password.length <= PASSWORD_MAX_LENGTH ? password : '';
+  if (candidate && await verifyPassword(candidate, user.password_salt, user.password_hash)) return 'ok';
+  await countFailedAttempt(db, config, req, user, randomUUID());
+  return 'wrong';
+}
+
+export type LinkedSignInResult =
+  | { ok: true; body: { user: SessionUser; csrfToken: string; expiresAt: string } }
+  | { ok: false; outcome: 'not-linked' | 'inactive' | 'locked' | 'mfa-required' | 'mfa-wrong' };
+
+/** Issues the normal Majal session for a user reached through a live identity link. */
+export async function completeLinkedSignIn(
+  db: MajalDatabase, config: AuthConfig, req: Request, res: Response, userId: string, mfaCode?: unknown
+): Promise<LinkedSignInResult> {
+  const requestId = randomUUID();
+  const user = await db.prepare('SELECT * FROM users WHERE id = ? LIMIT 1').get<UserRow>(userId);
+  if (!user) return { ok: false, outcome: 'not-linked' };
+  if (user.status !== 'ACTIVE') return { ok: false, outcome: 'inactive' };
+  if (user.locked_until && new Date(user.locked_until).getTime() > Date.now()) return { ok: false, outcome: 'locked' };
+  if (user.mfa_enabled === 1) {
+    if (!config.encryptionKey || !user.mfa_secret_encrypted) return { ok: false, outcome: 'mfa-wrong' };
+    if (!mfaCode) return { ok: false, outcome: 'mfa-required' };
+    const step = matchTotpStep(decryptSecret(user.mfa_secret_encrypted, config.encryptionKey), mfaCode);
+    const claimed = step !== null && (await db.prepare(
+      'UPDATE users SET mfa_last_step = ? WHERE id = ? AND (mfa_last_step IS NULL OR mfa_last_step < ?)'
+    ).run(step, user.id, step)).changes === 1;
+    if (!claimed) {
+      await countFailedAttempt(db, config, req, user, requestId);
+      return { ok: false, outcome: 'mfa-wrong' };
+    }
+  }
+  const now = new Date().toISOString();
+  await db.prepare('UPDATE users SET failed_login_count = 0, locked_until = NULL, last_login_at = ?, updated_at = ? WHERE id = ?')
+    .run(now, now, user.id);
+  user.last_login_at = now;
+  const session = await createSession(db, config, req, user);
+  setSessionCookies(res, config, session.token, session.csrfToken, session.expiresAt);
+  await logAuthEvent(db, config, { userId: user.id, email: user.email, eventType: 'LOGIN_SUCCEEDED', requestId, ip: req.ip });
+  return { ok: true, body: { user: publicUser(user), csrfToken: session.csrfToken, expiresAt: session.expiresAt } };
 }
 
 export function createAuthRouter(db: MajalDatabase, config: AuthConfig) {
@@ -938,6 +1031,9 @@ export function createAuthRouter(db: MajalDatabase, config: AuthConfig) {
         // SECURITY: revoke all existing sessions on credential change so a prior (possibly
         // attacker-held) session cannot survive a password reset.
         await tx.prepare('DELETE FROM sessions WHERE user_id = ?').run(existingUser!.id);
+        // «حسابٌ واحد»: a password reset also drops every linked Apple/Google sign-in, so a
+        // link planted by whoever held the old credentials does not outlive them.
+        await revokeIdentityLinks(tx, existingUser!.id);
       });
 
       const refreshedUser = await db.prepare('SELECT * FROM users WHERE id = ?').get<UserRow>(existingUser.id) as UserRow;
