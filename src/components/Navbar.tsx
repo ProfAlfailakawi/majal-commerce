@@ -293,7 +293,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header ref={headerRef} data-compact={compact ? "true" : undefined} className="mj2-nav sticky top-0 z-40 glass-nav text-slate-100 shadow-xl">
+    <header ref={headerRef} data-keep={IS_DEMO_MODE || INTEGRATION_SIMULATORS_ENABLED ? "true" : undefined} data-compact={compact ? "true" : undefined} className="mj2-nav sticky top-0 z-40 glass-nav text-slate-100 shadow-xl">
       <div className="max-w-7xl mx-auto px-4 max-[374px]:px-3 sm:px-6 lg:px-8">
         <div className="majal-header-row mj2-nav-pill px-3 sm:px-5 flex items-center justify-between max-sm:flex-nowrap max-sm:min-h-14 max-sm:py-2 sm:h-20 gap-2 sm:gap-4">
           <div className="majal-header-brand flex items-center gap-2 max-[374px]:gap-1.5 sm:gap-3 min-w-0">
@@ -606,6 +606,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         isAdmin={['SUPER_ADMIN', 'ADMIN'].includes(activeUser.role)}
         onLogin={onOpenAuth}
         onSecurity={onOpenSecurity}
+        onAssistant={AI_ASSISTANT_ENABLED ? onOpenAiDrawer : undefined}
         onLogout={onLogout}
         onAdminPanel={() => onSurfaceChange(activeUser.role === 'SUPER_ADMIN' ? 'SUPER_ADMIN' : 'ADMIN')}
         onEnterDemo={() => { void enterDemoMode().then(result => { if (!result.ok) window.alert(result.message ?? 'تعذّر الدخول إلى البيئة التجريبية.'); }); }}

@@ -13,6 +13,8 @@
 		2AA5E6C7CC81627EB2F34BC2 /* MajalLiveAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0342DD0D41A6318997352988 /* MajalLiveAttributes.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		3042EC55030F428B8FBE5EC8 /* NativeShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = A64F9BB5F29841C79CE7BB05 /* NativeShell.swift */; };
+		D00D00000000000000000004 /* DuoStand.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00D00000000000000000003 /* DuoStand.swift */; };
+		D00D00000000000000000002 /* DuoLayoutRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00D00000000000000000001 /* DuoLayoutRules.swift */; };
 		3178F0F539F372B5DFA8DF36 /* MajalBriefingBuild.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E57F1F31009A5478AE8A437 /* MajalBriefingBuild.swift */; };
 		483A4A099ED2A7F1C289AF8D /* MajalApprovalsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E32F4787C5023FADB585418 /* MajalApprovalsScreen.swift */; };
 		4994B0DD59A7E602BF3AE48E /* KitStates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 337251884543A19A095C2EE5 /* KitStates.swift */; };
@@ -132,6 +134,8 @@
 		9A59681131AC83D7029CBFDF /* MajalWarRoomScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalWarRoomScreen.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B5C /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		A64F9BB5F29841C79CE7BB05 /* NativeShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeShell.swift; sourceTree = "<group>"; };
+		D00D00000000000000000003 /* DuoStand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoStand.swift; sourceTree = "<group>"; };
+		D00D00000000000000000001 /* DuoLayoutRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoLayoutRules.swift; sourceTree = "<group>"; };
 		A6B3E1C7C6E4DB7977A8FF81 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B900919119707A6E4812D774 /* MajalComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalComponents.swift; sourceTree = "<group>"; };
 		C5D76A900CFD6F18BCA63720 /* MajalLiveActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MajalLiveActivity.swift; sourceTree = "<group>"; };
@@ -209,6 +213,8 @@
 				02EF54D2459FC995898D20A8 /* NetworkWatcher.swift */,
 				AF1D0C7E5A2B4C6D8E9F0A12 /* IdentitySheet.swift */,
 				A64F9BB5F29841C79CE7BB05 /* NativeShell.swift */,
+				D00D00000000000000000003 /* DuoStand.swift */,
+				D00D00000000000000000001 /* DuoLayoutRules.swift */,
 				65BB74AADBDE703F175982FE /* NativeBridge.swift */,
 				0CEE3A01CC0DC2267B3D9593 /* OfflineBanner.swift */,
 				85CCDB3732489B8EDB267EF7 /* PrivacyInfo.xcprivacy */,
@@ -417,6 +423,8 @@
 				AF1D0C7E5A2B4C6D8E9F0A11 /* IdentitySheet.swift in Sources */,
 				AF1D0C7E5A2B4C6D8E9F0A13 /* IdentitySheetLogic.swift in Sources */,
 				3042EC55030F428B8FBE5EC8 /* NativeShell.swift in Sources */,
+				D00D00000000000000000004 /* DuoStand.swift in Sources */,
+				D00D00000000000000000002 /* DuoLayoutRules.swift in Sources */,
 				E8F60AFF1B0C7C985F9D337F /* NativeBridge.swift in Sources */,
 				6CA183D59E46AD669B8E7186 /* MainViewController.swift in Sources */,
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,

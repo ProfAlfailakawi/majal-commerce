@@ -4,6 +4,7 @@ import { commerceClient, HostOrders } from '../../lib/commerceClient';
 import { DomainApiError } from '../../lib/domainClient';
 import { IS_DEMO_MODE } from '../../lib/runtime';
 import { store } from '../../lib/store';
+import { OrderStand } from './OrderStand';
 
 const CAN_FULFIL = ['HOST_OWNER', 'HOST_OPERATIONS', 'HOST_CHEF', 'HOST_SUPPORT'];
 const kwd = (fils: number) => `${(fils / 1000).toFixed(3)} د.ك`;
@@ -50,6 +51,8 @@ export const OrdersToFulfil: React.FC = () => {
   };
 
   return (
+    <>
+    {view === 'PAID' && canFulfil && data && <OrderStand orders={data.orders} awaiting={data.awaiting} busy={busy} onFulfil={id => void fulfil(id)} message={error || notice} />}
     <section className="glass-panel rounded-3xl border border-white/10 p-5 md:p-6 space-y-4" aria-labelledby="orders-to-fulfil-title">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -91,5 +94,6 @@ export const OrdersToFulfil: React.FC = () => {
       )}
       {data?.hasMore && <p className="text-xs text-slate-400 text-center">يظهر أقدم 50 طلبًا؛ نفّذ ما أمامك لتظهر البقية.</p>}
     </section>
+    </>
   );
 };

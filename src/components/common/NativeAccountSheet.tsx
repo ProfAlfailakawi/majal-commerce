@@ -1,9 +1,10 @@
 import React from 'react';
-import { Check, Contrast, FlaskConical, LogIn, LogOut, Moon, RefreshCw, Shield, ShieldCheck, Sun, SunMoon, X } from 'lucide-react';
+import { Bot, Check, Contrast, FlaskConical, LogIn, LogOut, Moon, RefreshCw, Shield, ShieldCheck, Sun, SunMoon, X } from 'lucide-react';
 import { useDialogBehavior } from '../../hooks/useDialogBehavior';
 import { applyThemePref, THEME_PREFS, ThemePref } from '../../lib/theme';
 import { useThemePref } from './ThemeToggle';
 import { MajalLoader } from '../brand/MajalLoader';
+import { NativePushSwitch } from './NativePushSwitch';
 
 const ICONS: Record<ThemePref, React.ReactNode> = {
   auto: <SunMoon className="w-4 h-4" aria-hidden="true" />,
@@ -23,6 +24,8 @@ interface Props {
   isAdmin: boolean;
   onLogin: () => void;
   onSecurity: () => void;
+  /** Present when the assistant is enabled: in the app its page buttons are hidden on iPhone Duo. */
+  onAssistant?: () => void;
   onLogout: () => void;
   onAdminPanel: () => void;
   onEnterDemo: () => void;
@@ -60,6 +63,8 @@ export const NativeAccountSheet: React.FC<Props> = (p) => {
           {p.authStatus === 'ANONYMOUS' && !p.demo && p.demoAvailable && <button type="button" className={row} onClick={run(p.onEnterDemo)}><FlaskConical className="w-4 h-4 text-amber-300" aria-hidden="true" /><span>تجربة العرض ببيانات مصطنعة</span></button>}
           {p.authStatus === 'AUTHENTICATED' && !p.demo && p.isAdmin && <button type="button" className={row} onClick={run(p.onAdminPanel)}><ShieldCheck className="w-4 h-4 text-gold-300" aria-hidden="true" /><span>لوحة الإدارة</span></button>}
           {p.authStatus === 'AUTHENTICATED' && !p.demo && <button type="button" className={row} onClick={run(p.onSecurity)}><Shield className="w-4 h-4 text-emerald-300" aria-hidden="true" /><span>أمان الحساب والمصادقة الثنائية</span></button>}
+          {p.onAssistant && <button type="button" className={row} onClick={run(p.onAssistant)}><Bot className="w-4 h-4 text-gold-300" aria-hidden="true" /><span>مساعد مجال الذكي</span></button>}
+          {p.authStatus === 'AUTHENTICATED' && !p.demo && <NativePushSwitch />}
           {p.demo && <button type="button" className={row} onClick={run(p.onResetDemo)}><RefreshCw className="w-4 h-4 text-amber-300" aria-hidden="true" /><span>إعادة تعيين البيانات التجريبية</span></button>}
           {p.demo && <button type="button" className={row} onClick={run(p.onExitDemo)}><LogOut className="w-4 h-4 text-slate-300" aria-hidden="true" /><span>الخروج من البيئة التجريبية</span></button>}
           {p.authStatus === 'AUTHENTICATED' && !p.demo && <button type="button" className={row} onClick={run(p.onLogout)}><LogOut className="w-4 h-4 text-rose-300" aria-hidden="true" /><span>تسجيل الخروج</span></button>}

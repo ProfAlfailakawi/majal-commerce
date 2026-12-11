@@ -21,6 +21,9 @@ final class MainViewController: CAPBridgeViewController {
         NativePrint.install(on: webView, host: self)
         NativeBridge.install(on: webView, host: self)
         ShellScript.install(on: webView)
+        // iPhone Duo rules v1.0: web text follows the system size (q17), and the half-open stand posture.
+        DuoTextScale.attach(to: webView)
+        DuoStandProbe.attach(to: webView)
         // «حسابٌ واحد»: Apple/Google sign-in sheet for linked accounts (iOS 17.4+ only; older iOS: the page hides the buttons).
         if #available(iOS 17.4, *) { IdentitySheetHandler.install(on: webView) }
 

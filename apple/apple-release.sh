@@ -8,6 +8,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$HERE"
+sh "$HERE/duo-check.sh"
 APP_ID=$(python3 -c 'import json;print(json.load(open("app.config.json"))["appId"])')
 PROJ=ios/App/App.xcodeproj
 OUT="$HERE/build"
