@@ -360,7 +360,7 @@ test('remote start: a failed start frees its claim; a person who already has the
 
 // ------------------------------------------------------------------------------------------------ routes
 
-async function harness(wake: () => Promise<void> = async () => undefined) {
+async function harness(wake: () => Promise<void> = async () => undefined, scheduleWake?: (at: number) => Promise<boolean>) {
   const db = await openTestDatabase();
   const wakeCalls = { n: 0 };
   const app = express();
@@ -371,6 +371,7 @@ async function harness(wake: () => Promise<void> = async () => undefined) {
     limits: { register: pass, unregister: pass, state: pass },
     wakeAuth: liveWakeAuth({ serviceAccount: () => 'trigger@p.iam.gserviceaccount.com', audienceHosts: () => 'majal.example', verify: async t => t === 'good' ? { iss: 'https://accounts.google.com', email: 'trigger@p.iam.gserviceaccount.com', email_verified: true, aud: 'https://majal.example/api/v1/live-activity/wake', exp: Math.floor(Date.now() / 1000) + 600 } : (() => { throw new Error('bad'); })() }),
     wake: async () => { wakeCalls.n++; await wake(); },
+    scheduleWake,
     now: () => NOW
   }));
   const server = app.listen(0, '127.0.0.1');
@@ -537,7 +538,7 @@ test('the runner spaces runs apart and folds calls that arrive meanwhile into on
 test('booking: one task per minute, signed as the trigger account, a repeat is a no-op, failure never throws', async () => {
   const booking = { queue: 'projects/p/locations/l/queues/q', url: 'https://majal.example/api/v1/live-activity/wake', serviceAccount: 't@p.iam.gserviceaccount.com' };
   const task = wakeTask(booking, NOW + 90_000).task;
-  assert.equal(task.name, `projects/p/locations/l/queues/q/tasks/majal-live-${Math.floor((NOW + 90_000) / 60_000)}`);
+  assert.equal('name' in task, false, 'no task name: a reused name would answer 409 for a wake-up that never runs');
   assert.equal(task.scheduleTime, iso(Math.floor((NOW + 90_000) / 60_000) * 60_000));
   assert.deepEqual(task.httpRequest.oidcToken, { serviceAccountEmail: booking.serviceAccount, audience: booking.url });
 
@@ -553,4 +554,89 @@ test('booking: one task per minute, signed as the trigger account, a repeat is a
   assert.equal(await createWakeBooker(() => booking, { token: async () => { throw new Error('no metadata'); }, fetch: async () => ({ ok: true, status: 200 }) }, () => NOW)(NOW + 1000), false);
   const far = JSON.parse(calls[0].body).task.scheduleTime;
   assert.ok(Date.parse(far) <= NOW + 29 * 86_400_000 + 60_000);
+});
+
+// ------------------------------------------------------------------------------------------------ review fixes
+
+test('a run has a budget: it stops, serves cards before new starts, and asks to be continued in seconds', async () => {
+  const db = await openTestDatabase();
+  try {
+    const u = await seed(db, { startsAt: iso(NOW + 50 * 60_000) });
+    await follow(db, u.follower);
+    await db.prepare('INSERT INTO live_activity_start_tokens(token,user_id,device_id,created_at,updated_at) VALUES(?,?,?,?,?)').run(START, u.follower, 'device-follower', iso(NOW), iso(NOW));
+    for (let i = 0; i < 3; i++) await addToken(db, `act-budget-000${i}`, HEX(100, String(i + 1)), u.waiter, 'launch:lch_l');
+    // the clock moves 10 s per look: the budget (15 s) is gone after two cards
+    let t = NOW; const tick = () => (t += 10_000);
+    const { sender, sent } = fakeSender();
+    const r = await dispatchLiveActivities({ db, sender, now: () => { const v = t; tick(); return v; }, budgetMs: 15_000 });
+    assert.ok(sent.length < 3 && sent.length >= 1, 'cut short');
+    assert.equal(sent.filter(s => s.push.aps.event === 'start').length, 0, 'no new card is opened before the running ones are served');
+    assert.ok(r.nextWakeAt !== null && r.nextWakeAt - t <= 5_000 + 10_000, 'continue in seconds');
+    // a later run finishes the rest, and the ones already served are not sent again
+    const more = await dispatchLiveActivities({ db, sender, now: () => NOW + 1000 });
+    assert.equal(sent.filter(s => s.push.aps.event === 'update').length, 3);
+    assert.equal(more.started, 1);
+  } finally { await db.close(); }
+});
+
+test('remote starts are capped per run and continue; a throwing sender never breaks the run', async () => {
+  const db = await openTestDatabase();
+  try {
+    const u = await seed(db, { startsAt: iso(NOW + 50 * 60_000) });
+    await follow(db, u.follower);
+    const { createHash } = await import('node:crypto');
+    for (let i = 0; i < 305; i++) {
+      const id = `u_bulk_${i}`;
+      await db.prepare("INSERT INTO users(id,name,email,phone,role,status,password_hash,password_salt,created_at,updated_at) VALUES(?,?,?,'','CONSUMER','ACTIVE','x','x',?,?)").run(id, 'مشتري ' + i, `f${i}@live.test`, iso(NOW), iso(NOW));
+      await follow(db, id);
+      await db.prepare('INSERT INTO live_activity_start_tokens(token,user_id,device_id,created_at,updated_at) VALUES(?,?,?,?,?)').run(createHash('sha256').update('t' + i).digest('hex').repeat(2), id, `device-${i}-xxxx`, iso(NOW), iso(NOW));
+    }
+    const { sender, sent } = fakeSender();
+    const r1 = await dispatchLiveActivities({ db, sender, now: () => NOW });
+    assert.equal(r1.started, 300);
+    assert.ok(r1.nextWakeAt !== null && r1.nextWakeAt <= NOW + 5_000 + 1, 'the rest is continued at once');
+    const r2 = await dispatchLiveActivities({ db, sender, now: () => NOW });
+    assert.equal(r2.started, 5, 'each device is sent once across runs');
+    assert.equal(new Set(sent.map(s => s.token)).size, 305);
+    const throwing: LiveSender = { configured: () => true, sendLiveActivity: async () => { throw new Error('boom'); } };
+    await addToken(db, 'act-throw-00001', TOKEN, u.follower, 'launch:lch_l');
+    await assert.doesNotReject(dispatchLiveActivities({ db, sender: throwing, now: () => NOW + 1000 }));
+    assert.equal((await rowOf(db, 'act-throw-00001'))?.last_hash, null, 'the claim of a send that threw is given back');
+    void u;
+  } finally { await db.close(); }
+});
+
+test('register books the cheap wake-up itself; only without a queue does it run the dispatch after answering', async () => {
+  const booked: number[] = [];
+  const h = await harness(async () => undefined, async at => { booked.push(at); return true; });
+  try {
+    await seed(h.db, { startsAt: iso(NOW - 60_000) });
+    const follower = await h.login('follower@live.test');
+    assert.equal((await h.post('/live-activity/register', { activityId: 'act-0000-0001', token: TOKEN, key: 'launch:lch_l' }, follower)).status, 200);
+    assert.deepEqual(booked, [NOW + 5_000]);
+    assert.equal(h.wakeCalls.n, 0);
+    assert.equal((await h.post('/live-activity/start-token', { token: START, deviceId: 'device-aaaa-1' }, follower)).status, 200);
+    assert.equal(booked.length, 2);
+  } finally { await h.close(); }
+});
+
+test('the key refetch for an unknown key id is limited to once a minute', async () => {
+  const { createGoogleIdTokenVerifier } = await import('./live-activity-wake');
+  let fetches = 0, clock = 1_000_000;
+  const verify = createGoogleIdTokenVerifier({ fetchKeys: async () => { fetches++; return { ok: true, json: async () => ({ keys: [] }) }; }, now: () => clock });
+  const forged = `${Buffer.from(JSON.stringify({ alg: 'RS256', kid: 'nope' })).toString('base64url')}.${Buffer.from('{}').toString('base64url')}.sig`;
+  for (let i = 0; i < 5; i++) await assert.rejects(verify(forged));
+  assert.equal(fetches, 1, 'five forged tokens, one fetch');
+  clock += 61_000;
+  await assert.rejects(verify(forged));
+  assert.equal(fetches, 2);
+});
+
+test('the wake route is a quiet path: it does not keep the database awake', async () => {
+  const { activityTracker, isActive, noteActivity } = await import('./idle-aware');
+  noteActivity(0);
+  activityTracker({ method: 'POST', path: '/api/v1/live-activity/wake' } as never, {} as never, () => undefined);
+  assert.equal(isActive(Date.now(), 1000), false);
+  activityTracker({ method: 'POST', path: '/api/v1/live-activity/register' } as never, {} as never, () => undefined);
+  assert.equal(isActive(Date.now(), 1000), true);
 });

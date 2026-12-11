@@ -15,7 +15,7 @@ export const IDLE_MS = 20 * 60_000;
 const MIN_DELAY_MS = 5_000;
 
 let lastActivityAt = Date.now();
-const QUIET_PATH = /^\/api\/(live|ready|health)(\/|$)/;
+const QUIET_PATH = /^\/api\/(live|ready|health)(\/|$)|^\/api\/v1\/live-activity\/wake\/?$/;
 
 export const noteActivity = (at = Date.now()) => { lastActivityAt = at; };
 export const isActive = (now = Date.now(), windowMs = ACTIVE_WINDOW_MS) => now - lastActivityAt < windowMs;

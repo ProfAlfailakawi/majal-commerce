@@ -35,17 +35,6 @@ type TokenRow = {
 };
 type UserRow = { id: string; status: string; role: string; host_business_id: string | null };
 
-/**
- * The organisation a staff member really works for: the one on their user row, only while they hold an ACTIVE membership
- * of it in that very role (the same test the session applies). A removed or suspended staff member has none.
- */
-async function activeOrganization(db: MajalDatabase, user: UserRow | undefined): Promise<string | null> {
-  if (!user || !isHostRole(user.role) || !user.host_business_id) return null;
-  const member = await db.prepare("SELECT 1 AS x FROM organization_memberships WHERE organization_id = ? AND user_id = ? AND role = ? AND status = 'ACTIVE' LIMIT 1")
-    .get(user.host_business_id, user.id, user.role);
-  return member ? user.host_business_id : null;
-}
-
 const MAX_TOKENS_PER_USER = 6;
 const MAX_START_TOKENS_PER_USER = 5;
 const START_LEAD_MS = 60 * 60_000;
@@ -55,17 +44,43 @@ const TICKET_TTL_MS = ACTIVITY_MAX_MS + 3_600_000;
 export interface DispatchResult { updated: number; ended: number; started: number; dropped: number; nextWakeAt: number | null }
 
 /** Everything a run needs from outside, so a test can run it with no network and no clock. */
-export interface DispatchDeps { db: MajalDatabase; sender: LiveSender; now?: () => number; mintTicket?: () => string }
+export interface DispatchDeps {
+  db: MajalDatabase; sender: LiveSender; now?: () => number; mintTicket?: () => string;
+  /** Wall-clock budget of one run; past it the run stops and asks to be continued a few seconds later. Default 20 s. */
+  budgetMs?: number;
+}
 
+export const RUN_BUDGET_MS = 20_000;
+export const CONTINUE_AFTER_MS = 5_000;
+export const MAX_TOKEN_ROWS = 2000;
+/** Remote starts sent in one run; the rest continue in the next. */
+export const MAX_STARTS_PER_RUN = 300;
+const IN_CHUNK = 400;
+const marks = (n: number) => Array.from({ length: n }, () => '?').join(',');
+
+/** Users of these ids, in a few batched queries. `host_business_id` is the validated organisation (an ACTIVE membership in that role), or null. */
 async function loadUsers(db: MajalDatabase, ids: string[]) {
   const users = new Map<string, UserRow | undefined>();
-  for (const id of ids) {
-    if (users.has(id)) continue;
-    const row = await db.prepare('SELECT id, status, role, host_business_id FROM users WHERE id = ?').get<UserRow>(id);
-    // From here on `host_business_id` is the validated organisation, or null.
-    users.set(id, row ? { ...row, host_business_id: await activeOrganization(db, row) } : undefined);
+  const unique = [...new Set(ids)];
+  for (let i = 0; i < unique.length; i += IN_CHUNK) {
+    const chunk = unique.slice(i, i + IN_CHUNK);
+    const rows = await db.prepare(`SELECT u.id, u.status, u.role, u.host_business_id,
+        (SELECT 1 FROM organization_memberships m WHERE m.organization_id = u.host_business_id AND m.user_id = u.id AND m.role = u.role AND m.status = 'ACTIVE' LIMIT 1) AS member
+      FROM users u WHERE u.id IN (${marks(chunk.length)})`).all<UserRow & { member: number | null }>(...chunk);
+    for (const { member, ...row } of rows) users.set(row.id, { ...row, host_business_id: isHostRole(row.role) && member ? row.host_business_id : null });
   }
   return users;
+}
+
+/** Of these users, the ones who have the app's own alerts on (an APNs device token): one batched query per 400. */
+async function usersWithAlerts(db: MajalDatabase, ids: string[]) {
+  const have = new Set<string>();
+  const unique = [...new Set(ids)];
+  for (let i = 0; i < unique.length; i += IN_CHUNK) {
+    const chunk = unique.slice(i, i + IN_CHUNK);
+    for (const r of await db.prepare(`SELECT DISTINCT user_id FROM apns_device_tokens WHERE user_id IN (${marks(chunk.length)})`).all<{ user_id: string }>(...chunk)) have.add(r.user_id);
+  }
+  return have;
 }
 
 /** What this person's token is allowed to show right now; undefined means: end it. */
@@ -90,19 +105,27 @@ function readingFor(row: TokenRow, user: UserRow | undefined, cache: Map<string,
  */
 export async function dispatchLiveActivities(deps: DispatchDeps): Promise<DispatchResult> {
   const { db, sender } = deps;
-  const at = (deps.now ?? Date.now)();
+  const clock = deps.now ?? Date.now;
+  const at = clock();
+  const budget = deps.budgetMs ?? RUN_BUDGET_MS;
+  // `at` is the moment the run started; the budget is measured on the same clock.
+  const expired = () => clock() - at > budget;
   const result: DispatchResult = { updated: 0, ended: 0, started: 0, dropped: 0, nextWakeAt: null };
   if (!sender.configured()) return result;
 
-  result.started = await remoteStarts(deps, at);
-
-  const rows = await db.prepare('SELECT activity_id, token, user_id, card_key, org_id, created_at, last_hash, last_phase, last_push_at FROM live_activity_tokens ORDER BY created_at LIMIT 2000').all<TokenRow>();
+  // The least recently pushed first, so a run cut short by its budget never starves the same cards.
+  const rows = await db.prepare(`SELECT activity_id, token, user_id, card_key, org_id, created_at, last_hash, last_phase, last_push_at FROM live_activity_tokens
+    ORDER BY COALESCE(last_push_at, '') LIMIT ${MAX_TOKEN_ROWS}`).all<TokenRow>();
+  if (rows.length >= MAX_TOKEN_ROWS) console.warn(JSON.stringify({ severity: 'WARNING', event: 'live_tokens_limit_hit', limit: MAX_TOKEN_ROWS }));
   const users = await loadUsers(db, rows.map(r => r.user_id));
+  let alertUsers: Set<string> | null = null;
+  let cut = false;
   const cache = new Map<string, Promise<LiveReading>>();
   const opensAt: number[] = [];
   let counted = false;
 
   for (const row of rows) {
+    if (expired()) { cut = true; break; }
     const born = Date.parse(row.created_at);
     // The system ends a card after eight hours by itself: nothing more to say to it.
     if (Number.isFinite(born) && at - born > ACTIVITY_MAX_MS) { await db.prepare('DELETE FROM live_activity_tokens WHERE activity_id = ?').run(row.activity_id); result.dropped++; continue; }
@@ -118,7 +141,8 @@ export async function dispatchLiveActivities(deps: DispatchDeps): Promise<Dispat
       // An end needs no claim: sending it twice is harmless. A failed send keeps the row for the next run.
       const state = endState ?? emptyState(row.card_key);
       const push: LiveActivityPush = { aps: liveAps('end', state, { now: at, lingerSeconds: reading.over ? 0 : FINAL_LINGER_S }), priority: 10, expirationSeconds: 3600 };
-      const sent = await sender.sendLiveActivity(row.token, push);
+      let sent: ApnsResult;
+      try { sent = await sender.sendLiveActivity(row.token, push); } catch { sent = { ok: false, gone: false, status: 0, error: 'throw' }; }
       if (sent.ok || sent.gone) { await db.prepare('DELETE FROM live_activity_tokens WHERE activity_id = ?').run(row.activity_id); result.ended++; }
       continue;
     }
@@ -132,10 +156,15 @@ export async function dispatchLiveActivities(deps: DispatchDeps): Promise<Dispat
     // One sound only: the system notification of the sale opening already reaches a person who has the app's alerts on.
     let alert = undefined;
     if (decision.alert) {
-      const hasAlerts = await db.prepare('SELECT 1 AS x FROM apns_device_tokens WHERE user_id = ? LIMIT 1').get(row.user_id);
-      alert = hasAlerts ? { ...OPENED_ALERT } : { ...OPENED_ALERT, sound: 'default' as const };
+      alertUsers ??= await usersWithAlerts(db, rows.map(r => r.user_id));
+      alert = alertUsers.has(row.user_id) ? { ...OPENED_ALERT } : { ...OPENED_ALERT, sound: 'default' as const };
     }
-    const sent = await sender.sendLiveActivity(row.token, { aps: liveAps('update', state, { now: at, alert }), priority: decision.priority, expirationSeconds: 0 });
+    let sent: ApnsResult;
+    try {
+      sent = await sender.sendLiveActivity(row.token, { aps: liveAps('update', state, { now: at, alert }), priority: decision.priority, expirationSeconds: 0 });
+    } catch {
+      sent = { ok: false, gone: false, status: 0, error: 'throw' };
+    }
     if (sent.ok) { result.updated++; continue; }
     if (sent.gone) { await db.prepare('DELETE FROM live_activity_tokens WHERE activity_id = ?').run(row.activity_id); result.dropped++; continue; }
     // A passing failure: give the claim back so the next run tries again.
@@ -143,7 +172,15 @@ export async function dispatchLiveActivities(deps: DispatchDeps): Promise<Dispat
       .run(row.last_hash, row.last_phase, row.last_push_at, row.activity_id, hash);
   }
 
+  // Cards already up are served first; opening new ones comes after, within what is left of the budget.
+  if (!cut) {
+    const started = await remoteStarts(deps, at, expired);
+    result.started = started.sent;
+    if (started.more) cut = true;
+  }
   result.nextWakeAt = await nextWake(db, at, counted, opensAt);
+  // Cut short: continue a few seconds later instead of holding the wake-up open.
+  if (cut) result.nextWakeAt = Math.min(result.nextWakeAt ?? Infinity, clock() + CONTINUE_AFTER_MS);
   return result;
 }
 
@@ -176,29 +213,35 @@ async function nextWake(db: MajalDatabase, at: number, counted: boolean, opens: 
  * second run finds it taken. Alert without a sound: Apple requires one on a start, and the notification of the same event
  * (the app's own APNs alert) is the only sound.
  */
-async function remoteStarts(deps: DispatchDeps, at: number): Promise<number> {
+async function remoteStarts(deps: DispatchDeps, at: number, expired: () => boolean): Promise<{ sent: number; more: boolean }> {
   const { db, sender } = deps;
   const launches = await db.prepare("SELECT l.id, l.starts_at FROM launches l WHERE l.status = 'LIVE' AND l.starts_at > ? AND l.starts_at <= ? ORDER BY l.starts_at LIMIT 30")
     .all<{ id: string; starts_at: string }>(iso(at), iso(at + START_LEAD_MS));
   let started = 0;
+  let more = false;
   for (const launch of launches) {
     const reading = await readLaunch(db, launch.id, at);
     if (reading.over || reading.state.phase !== 'soon') continue;
     const key = launchKey(launch.id);
     const targets = await db.prepare(`SELECT t.token, t.device_id, t.user_id FROM live_activity_start_tokens t JOIN users u ON u.id = t.user_id
-        WHERE u.status = 'ACTIVE' AND u.role NOT LIKE 'HOST\\_%' ESCAPE '\\' AND u.role NOT IN ('ADMIN','SUPER_ADMIN')
+        WHERE u.status = 'ACTIVE' AND u.role NOT LIKE 'HOST!_%' ESCAPE '!' AND u.role NOT IN ('ADMIN','SUPER_ADMIN')
           AND (t.user_id IN (SELECT cf.user_id FROM creator_follows cf JOIN collaborations c ON c.creator_id = cf.creator_id JOIN launches l ON l.collaboration_id = c.id WHERE l.id = ? AND cf.alerts_opt_in = 1)
                OR t.user_id IN (SELECT w.user_id FROM drop_waitlist w WHERE w.launch_id = ? AND w.status = 'WAITING'))
           AND NOT EXISTS (SELECT 1 FROM live_activity_tokens a WHERE a.user_id = t.user_id AND a.card_key = ?)
-        LIMIT 2000`).all<{ token: string; device_id: string; user_id: string }>(launch.id, launch.id, key);
+          AND NOT EXISTS (SELECT 1 FROM live_activity_starts s WHERE s.device_id = t.device_id AND s.card_key = ?)
+        LIMIT ${MAX_STARTS_PER_RUN + 1}`).all<{ token: string; device_id: string; user_id: string }>(launch.id, launch.id, key, key);
     for (const target of targets) {
+      if (started >= MAX_STARTS_PER_RUN || expired()) { more = true; break; }
       const ticket = (deps.mintTicket ?? (() => randomBytes(24).toString('base64url')))();
       const claim = await db.prepare('INSERT INTO live_activity_starts(device_id, card_key, user_id, ticket_hash, created_at, expires_at) VALUES(?, ?, ?, ?, ?, ?) ON CONFLICT(device_id, card_key) DO NOTHING')
         .run(target.device_id, key, target.user_id, sha256(ticket), iso(at), iso(at + TICKET_TTL_MS));
       if (!claim.changes) continue;
-      const sent = await sender.sendLiveActivity(target.token, {
-        aps: liveAps('start', reading.state, { now: at, alert: { ...START_ALERT }, identity: { key, kind: 'launch', ticket } }), priority: 10, expirationSeconds: 3600
-      });
+      let sent: ApnsResult;
+      try {
+        sent = await sender.sendLiveActivity(target.token, {
+          aps: liveAps('start', reading.state, { now: at, alert: { ...START_ALERT }, identity: { key, kind: 'launch', ticket } }), priority: 10, expirationSeconds: 3600
+        });
+      } catch { sent = { ok: false, gone: false, status: 0, error: 'throw' }; }
       if (sent.ok) { started++; continue; }
       // Not delivered: free the claim so a later run tries again (a dead token is dropped instead).
       await db.prepare('DELETE FROM live_activity_starts WHERE device_id = ? AND card_key = ?').run(target.device_id, key);
@@ -207,7 +250,7 @@ async function remoteStarts(deps: DispatchDeps, at: number): Promise<number> {
   }
   // Used-up claims are not needed past their ticket's life.
   await db.prepare('DELETE FROM live_activity_starts WHERE expires_at < ?').run(iso(at - 86_400_000));
-  return started;
+  return { sent: started, more };
 }
 
 /** The card the Android app shows as an ongoing notification (it has no Live Activity), or null. Same selection as the iOS app. */
@@ -254,6 +297,8 @@ export interface LiveRouterOptions {
   limits: { register: RequestHandler; unregister: RequestHandler; state: RequestHandler };
   wakeAuth: RequestHandler;
   wake: () => Promise<void>;
+  /** Books a Cloud Tasks wake-up at this time; true when one is on the books. Cheap, so it is awaited before answering. */
+  scheduleWake?: (atMs: number) => Promise<boolean>;
   now?: () => number;
 }
 
@@ -264,6 +309,12 @@ export function createLiveActivityRouter(db: MajalDatabase, authConfig: AuthConf
   const authenticated = requireAuth(db, authConfig);
   const csrf = requireCsrf(authConfig);
   const now = options.now ?? Date.now;
+
+  /** A card or a start token has appeared: ask for a run in a few seconds through Cloud Tasks (a queued task runs even when this instance is throttled). Without a queue, run now, after the answer. */
+  const askForRun = async () => {
+    const booked = options.scheduleWake ? await options.scheduleWake(now() + 5_000).catch(() => false) : false;
+    if (!booked) void options.wake().catch(() => undefined);
+  };
 
   const sessionActor = (req: LiveRequest, res: Response, next: NextFunction) => {
     void authenticated(req, res, () => csrf(req, res, () => { req.liveActor = { userId: req.auth!.user.id, viaTicket: false, hostBusinessId: req.auth!.user.hostBusinessId }; next(); }));
@@ -311,9 +362,8 @@ export function createLiveActivityRouter(db: MajalDatabase, authConfig: AuthConf
     await db.prepare(`INSERT INTO live_activity_tokens(activity_id, token, user_id, card_key, org_id, created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(activity_id) DO UPDATE SET token = excluded.token, card_key = excluded.card_key, org_id = excluded.org_id, updated_at = excluded.updated_at`)
       .run(activityId, token, user.id, key, orgId, stamp, stamp);
+    await askForRun();
     res.json({ ok: true });
-    // A fulfilment or launch card has just appeared: ask for a run soon so it is brought up to date. After the answer, never in the way of it.
-    void options.wake().catch(() => undefined);
   });
 
   // Whoever holds the token can drop it; the token is the secret. The same answer for a known and an unknown token.
@@ -338,8 +388,8 @@ export function createLiveActivityRouter(db: MajalDatabase, authConfig: AuthConf
     await db.prepare('DELETE FROM live_activity_start_tokens WHERE device_id = ? AND token <> ?').run(deviceId, token);
     await db.prepare(`INSERT INTO live_activity_start_tokens(token, user_id, device_id, created_at, updated_at) VALUES(?, ?, ?, ?, ?)
       ON CONFLICT(token) DO UPDATE SET user_id = excluded.user_id, device_id = excluded.device_id, updated_at = excluded.updated_at`).run(token, user.id, deviceId, stamp, stamp);
+    await askForRun();
     res.json({ ok: true });
-    void options.wake().catch(() => undefined);
   });
 
   router.post('/start-token/remove', options.limits.unregister, async (req, res) => {

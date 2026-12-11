@@ -28,7 +28,7 @@ const audienceHost = (aud: string) => {
 export function triggerClaimsAllowed(claims: TriggerClaims | undefined, serviceAccount: string, hosts: string, now = Date.now()): boolean {
   if (!claims || !serviceAccount || claims.email_verified !== true || claims.email !== serviceAccount) return false;
   if (!claims.iss || !ISSUERS.has(claims.iss)) return false;
-  if (typeof claims.exp !== 'number' || claims.exp * 1000 <= now - 60_000) return false;
+  if (typeof claims.exp !== 'number' || claims.exp * 1000 <= now) return false;
   const allowed = new Set(hosts.toLowerCase().split(/[|,\s]+/).filter(Boolean));
   return [claims.aud ?? []].flat().some(aud => allowed.has(audienceHost(aud)));
 }
@@ -40,8 +40,11 @@ export function createGoogleIdTokenVerifier(options: { fetchKeys?: Fetch; now?: 
   const fetchKeys: Fetch = options.fetchKeys ?? (url => fetch(url, { signal: AbortSignal.timeout(8000) }));
   const clock = options.now ?? Date.now;
   let cache: { keys: Jwk[]; at: number } | null = null;
+  let lastFetch = -Infinity;
   const keys = async (force = false) => {
-    if (!force && cache && clock() - cache.at < 3_600_000) return cache.keys;
+    if (cache && (!force ? clock() - cache.at < 3_600_000 : clock() - lastFetch < 60_000)) return cache.keys;
+    // A key id we do not know can make us refetch, but at most once a minute: a forged token cannot turn this into a Google-bound flood.
+    lastFetch = clock();
     const response = await fetchKeys(GOOGLE_CERTS);
     if (!response.ok) throw new Error('KEYS_UNAVAILABLE');
     const body = await response.json() as { keys?: Jwk[] };
@@ -111,12 +114,15 @@ export const MAX_SCHEDULE_AHEAD_MS = 29 * 86_400_000;
 
 export type WakeBooking = { queue: string; url: string; serviceAccount: string };
 
-/** The task for one wake-up. The name makes a second booking of the same minute a no-op (409). */
+/**
+ * The task for one wake-up. It has no name on purpose: Cloud Tasks refuses to reuse a name for about an hour, so a named task
+ * for a minute that already ran would answer 409 and look booked while nothing would run. A duplicate wake-up is harmless
+ * (runs are spaced and every send is claimed); the booker itself books each minute once.
+ */
 export function wakeTask(booking: WakeBooking, atMs: number) {
   const slot = Math.floor(atMs / 60_000);
   return {
     task: {
-      name: `${booking.queue}/tasks/majal-live-${slot}`,
       scheduleTime: new Date(slot * 60_000).toISOString(),
       httpRequest: { url: booking.url, httpMethod: 'POST', oidcToken: { serviceAccountEmail: booking.serviceAccount, audience: booking.url } }
     }

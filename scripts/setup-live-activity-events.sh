@@ -41,13 +41,16 @@ RUNTIME_SA="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["spec"]["t
   --member="serviceAccount:$RUNTIME_SA" --role=roles/iam.serviceAccountUser >/dev/null
 
 WAKE_QUEUE="projects/$PROJECT/locations/$REGION/queues/$QUEUE"
+# The wake-up goes to the service's own *.run.app address, not the Hosting URL: Hosting's rewrite times out at 60 seconds and
+# its header forwarding is unverified. That host is part of LIVE_EVENTS_HOSTS below, and is the token's audience.
 SITE="$(python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 env = {e["name"]: e.get("value") for c in d["spec"]["template"]["spec"]["containers"] for e in c.get("env", [])}
 print((env.get("APP_URL") or d["status"]["url"]).rstrip("/"))
 ' <<<"$CURRENT")"
-WAKE_URL="$SITE/api/v1/live-activity/wake"
+RUN_URL="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["status"]["url"].rstrip("/"))' <<<"$CURRENT")"
+WAKE_URL="$RUN_URL/api/v1/live-activity/wake"
 # Every host the service answers on: the token's audience must be on one of them.
 HOSTS="$(python3 -c '
 import json, sys

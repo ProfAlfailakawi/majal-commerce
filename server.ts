@@ -238,8 +238,14 @@ async function initializeApplication(app: express.Express) {
     return queue && url && serviceAccount ? { queue, url, serviceAccount } : null;
   });
   const runLiveDispatch = spacedRunner(async () => {
-    const result = await dispatchLiveActivities({ db: realDb, sender: liveSender });
-    if (result.nextWakeAt !== null) await bookLiveWake(result.nextWakeAt);
+    try {
+      const result = await dispatchLiveActivities({ db: realDb, sender: liveSender });
+      if (result.nextWakeAt !== null) await bookLiveWake(result.nextWakeAt);
+    } catch (error) {
+      // A failed run must not end the chain: book a fallback wake-up, then let the failure be seen (Cloud Tasks retries a 503 too).
+      await bookLiveWake(Date.now() + 3 * 60_000).catch(() => false);
+      throw error;
+    }
   }, 5_000);
   const liveVerifier = createGoogleIdTokenVerifier();
   const liveWakeLimiter = expressRateLimit({ ...limitOptions(30, 10 * 60_000, 'live-wake-refused'), skip: () => false });
@@ -256,7 +262,8 @@ async function initializeApplication(app: express.Express) {
       // Only refused calls spend the limit: a verified wake-up never meets it, so strangers cannot lock the real one out.
       refused: (req, res, status) => liveWakeLimiter(req, res, () => res.status(status).end())
     }),
-    wake: runLiveDispatch
+    wake: runLiveDispatch,
+    scheduleWake: bookLiveWake
   }));
 
   const authenticated = requireAuth(db, authConfig);
