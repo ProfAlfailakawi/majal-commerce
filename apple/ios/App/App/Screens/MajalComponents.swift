@@ -150,7 +150,7 @@ struct MajalContent: View {
     @ViewBuilder private var webPage: some View {
         #if canImport(UIKit)
         if placement == .tabs {
-            let railUp = ShellTabRail.showsBar(tabsOnSide: model.tabsOnSide, drawn: ShellRailButtons.drawnCount(bell: false, extra: data.isSignedIn ? 1 : 0))
+            let railUp = ShellTabRail.showsBar(tabsOnSide: model.tabsOnSide, drawn: ShellRailButtons.drawnCount(bell: false, extra: data.isSignedIn || data.settled ? 1 : 0))
             NavigationStack {
                 // While the rail bar is up the page starts below it (a clear bar still takes taps across its frame).
                 WebSlot(placement: placement, stopsAtBottomBar: stopsAtBottomBar)
@@ -165,6 +165,10 @@ struct MajalContent: View {
                                         .symbolRenderingMode(data.unread > 0 ? .multicolor : .monochrome)
                                 }
                                 .accessibilityLabel(data.unread > 0 ? "الإشعارات، \(data.unread) غير مقروءة" : "الإشعارات")
+                            } else if data.settled {
+                                // A visitor's second action: sign in (the page's header is hidden in the app).
+                                Button { KitHaptics.select(); model.openAccount() } label: { Image(systemName: "person.crop.circle") }
+                                    .accessibilityLabel("دخول")
                             }
                         }
                     }

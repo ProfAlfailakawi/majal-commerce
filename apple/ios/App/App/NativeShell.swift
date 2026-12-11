@@ -219,10 +219,12 @@ final class ShellModel: ObservableObject {
     // MARK: Native → web
 
     func openDestination(_ id: String) {
+        defer { if id != ShellScript.searchID && id != ShellScript.accountID { DuoTabLoading.shared.track(bridge.webView) } }
         if id == ShellScript.accountID { run("window.__nativeShell && window.__nativeShell.account()") }
         else if id == ShellScript.searchID { openSearch() }
         else { run("window.__nativeShell && window.__nativeShell.dock(\(Self.quote(id)))") }
     }
+    func openAccount() { openDestination(ShellScript.accountID) }
     func openSearch() { run("window.__nativeShell && window.__nativeShell.search()") }
 
     /// A destination asked for from outside the page (menu bar, ⌘ shortcut). Selected as a tap would be.
@@ -396,6 +398,8 @@ enum ShellScript {
         refresh: function () { last = ''; schedule(); }
       };
       function start() {
+        // iPhone Duo rules v1.0: this build offers every header action natively (src/design/signature.css).
+        root.setAttribute('data-duo-rules', '1');
         ensureStyle();
         place('__PLACEMENT__');
         window.addEventListener('native-nav', schedule);
@@ -597,6 +601,7 @@ struct ShellRoot: View {
                     TabsShell(model: model)
                 }
             }
+            .duoTabLoading()
             if curtain {
                 LaunchCurtain()
                     .transition(.asymmetric(insertion: .identity,
@@ -607,6 +612,7 @@ struct ShellRoot: View {
         .onReceive(model.$pageReady) { ready in if ready { lift(after: 0.35) } }
         .onAppear { lift(after: 15) }   // never hold the page hostage
         .tint(Color("ShellAccent"))
+        .duoTypeCap()
         .environment(\.layoutDirection, model.english ? .leftToRight : .rightToLeft)
         .environment(\.locale, KitConfig.locale(english: model.english))
     }
@@ -792,40 +798,14 @@ struct ShellRow: View {
     }
 }
 
-/// Brings the sidebar back when it has slid away. Glass, like the system chrome.
-struct SidebarButton: View {
-    let action: () -> Void
-    var body: some View {
-        Button(action: { selectionHaptic(); action() }) {
-            Image(systemName: ShellLang.english ? "sidebar.left" : "sidebar.right")
-                .font(.system(size: 18, weight: .semibold))
-                .frame(width: 48, height: 48)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(Color("ShellAccent"))
-        .modifier(GlassCircle())
-        .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
-        .accessibilityLabel(ShellLang.t("القائمة", "Menu"))
-        .accessibilityHint(ShellLang.t("يُظهر الشريط الجانبي بكل الصفحات", "Shows the sidebar with every page"))
-    }
-}
-
-private struct GlassCircle: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(.regular.interactive(), in: .circle)
-        } else {
-            content.background(.regularMaterial, in: Circle())
-        }
-    }
-}
-
 /// iPad, Mac and Duo open: a sidebar with every destination.
 struct SplitShell: View {
     @ObservedObject var model: ShellModel
     @State private var visibility: NavigationSplitViewVisibility = .all
     @State private var hingeSidebarWidth: CGFloat?
     @State private var width: CGFloat = 0
+    @ObservedObject private var data = MajalNative.shared
+    @State private var showNotifications = false
 
     /// Too narrow for the sidebar and the page side by side (an iPad in portrait, a narrow
     /// Stage Manager window): the sidebar slides over the page, so it gives the page back once
@@ -851,10 +831,10 @@ struct SplitShell: View {
             .navigationTitle(ShellBrand.name)
             .toolbar {
                 if model.canSearch {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button { model.openSearch() } label: { Image(systemName: "magnifyingglass") }
-                            .accessibilityLabel(ShellLang.t("بحث سريع", "Quick search"))
-                    }
+                    ToolbarItem(placement: .primaryAction) { searchButton }
+                }
+                if data.isSignedIn && !data.demo {
+                    ToolbarItem(placement: .primaryAction) { bellButton }
                 }
             }
             .navigationSplitViewColumnWidth(min: 240, ideal: hingeSidebarWidth ?? 280, max: max(340, hingeSidebarWidth ?? 0))
@@ -864,18 +844,29 @@ struct SplitShell: View {
             GeometryReader { g in
                 MajalContent(model: model, id: model.active ?? "", placement: .split, ignoredEdges: SplitDetailEdges.ignored(g.safeAreaInsets))
             }
-                .overlay(alignment: .bottom) {
-                    if visibility == .detailOnly && !MajalNative.shared.hasNativeBar(for: model.active) {
-                        SidebarButton { withAnimation(.easeInOut(duration: 0.25)) { visibility = .all } }
-                            .padding(16)
-                            .transition(.scale.combined(with: .opacity))
-                    }
-                }
+                // Rule q6: no floating button. While the sidebar is away its button lives in a title bar above the page,
+                // with the sidebar's own search and bell (or sign-in for a visitor).
+                .duoMenuBar(shown: visibility == .detailOnly && !data.hasNativeBar(for: model.active),
+                            title: model.label(for: model.active ?? ""),
+                            open: { selectionHaptic(); withAnimation(.easeInOut(duration: 0.25)) { visibility = .all } },
+                            trailing: {
+                                if model.canSearch { searchButton }
+                                if data.isSignedIn && !data.demo {
+                                    bellButton
+                                } else if data.settled && !data.isSignedIn {
+                                    Button { selectionHaptic(); model.openAccount() } label: { Image(systemName: "person.crop.circle") }
+                                        .accessibilityLabel(ShellLang.t("دخول", "Sign in"))
+                                }
+                            })
         }
         .navigationSplitViewStyle(.balanced)
-        // The sidebar's «بحث» stands in for the page header's while the sidebar is on screen.
-        .onAppear { model.setSplitSidebar(visibility != .detailOnly) }
-        .onChange(of: visibility) { v in model.setSplitSidebar(v != .detailOnly) }
+        // The shell's «بحث» (sidebar, or the title bar when the sidebar is away) stands in for the page header's.
+        .onAppear { model.setSplitSidebar(true) }
+        .sheet(isPresented: $showNotifications) {
+            MajalNotificationsSheet(open: { id in
+                if let ok = MajalLink.allowed(id, among: model.destinations.map(\.id)) { model.open(ok) }
+            })
+        }
         .onDisappear { model.setSplitSidebar(false) }
         .background(HingeReader(sidebarWidth: $hingeSidebarWidth))
         .background(GeometryReader { g in
@@ -900,6 +891,16 @@ struct SplitShell: View {
             guard let r else { return }
             choose(r.id)
         }
+    }
+
+    private var searchButton: some View {
+        Button { model.openSearch() } label: { Image(systemName: "magnifyingglass") }
+            .accessibilityLabel(ShellLang.t("بحث سريع", "Quick search"))
+    }
+
+    private var bellButton: some View {
+        Button { selectionHaptic(); showNotifications = true } label: { Image(systemName: data.unread > 0 ? "bell.badge" : "bell") }
+            .accessibilityLabel(data.unread > 0 ? ShellLang.t("الإشعارات، \(data.unread) غير مقروءة", "Notifications, \(data.unread) unread") : ShellLang.t("الإشعارات", "Notifications"))
     }
 
     private func choose(_ id: String?) {

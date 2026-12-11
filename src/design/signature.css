@@ -57,3 +57,57 @@ html[data-native-shell][data-split-search] [data-rail-dup="search"]{display:none
 
 /* Rail bar up (iPhone Duo closed): the web view already starts below it, so the page drops its own top safe gap. */
 html[data-duo-rail="1"]{--duo-native-safe-top:0px!important}
+
+/* ── iPhone Duo rules v1.0 (ق11–ق12) ─────────────────────────────────────────
+   Inside an app build that draws every header action natively (html[data-duo-rules]: sidebar or title bar when
+   open, the side rail when closed), the page's header and floating assistant button step aside. Other phones,
+   iPad, the web and older app builds are untouched. */
+html:is([data-native-shell="split"], [data-native-shell="stack"], [data-native-shell="tabs"][data-native-rail])[data-duo-rules][data-device="duo"] header.mj2-nav:not([data-keep]){display:none!important}
+html[data-duo-rules][data-device="duo"][data-native-shell] .majal-ai-fab,
+html[data-duo-rules][data-device="duo"][data-native-shell] .majal-header-ai{display:none!important}
+html[data-duo-rules][data-device="duo"][data-native-shell="split"]{--duo-sticky-top:calc(env(safe-area-inset-top,0px) + .75rem)}
+/* The demo keeps its identity switcher and sample notifications (they have no native copy); the rest is native. */
+html[data-duo-rules][data-device="duo"][data-native-shell]:is([data-native-rail],[data-native-shell="split"],[data-native-shell="stack"]) header.mj2-nav[data-keep] :is([data-rail-dup="search"], .majal-header-brand-button, .majal-theme-toggle){display:none!important}
+/* The split title bar / sidebar draw the account's bell (outside the demo). */
+html[data-duo-rules][data-device="duo"][data-native-shell="split"] header.mj2-nav:not([data-keep]) [data-rail-dup="bell"]{display:none!important}
+
+/* The landing's three figures on the closed Duo: one per line, so no label can run into its neighbour. */
+@media screen and (max-width:599px){
+  html[data-device="duo"] body:not(#x) .mj2-trust{display:flex;flex-direction:column;gap:.5rem}
+  html[data-device="duo"] body:not(#x) .mj2-trust>div{flex-direction:row-reverse;justify-content:flex-end;align-items:baseline;gap:.75rem}
+  html[data-device="duo"] body:not(#x) .mj2-trust dd{min-width:3.25rem}
+}
+
+/* ── «كتاب مفتوح»: the market on the open Duo (list on one leaf, the launch on the other) ── */
+.majal-book{display:grid;grid-template-columns:minmax(0,1fr) var(--spine,2rem) minmax(0,1fr);align-items:start}
+body:not(#x) .majal-spread.majal-book-page>.majal-book{grid-column:1 / -1;grid-row:auto}
+body:not(#x) .majal-spread.majal-book-page>.majal-leaf-aside{grid-column:1;grid-row:auto;grid-template-columns:minmax(0,1fr)}
+body:not(#x) .majal-spread.majal-book-page>:not(.majal-book,.majal-leaf-aside,.fixed){grid-column:3;grid-row:auto}
+.majal-book-list{grid-column:1;min-width:0;display:flex;flex-direction:column;gap:.75rem}
+.majal-book-list ul{display:flex;flex-direction:column;gap:.5rem}
+.majal-book-row{display:flex;align-items:center;gap:.75rem;width:100%;min-height:4.5rem;padding:.5rem;border-radius:14px;border:1px solid var(--majal-border)}
+.majal-book-row[aria-current="true"]{border-color:var(--color-gold-500);box-shadow:inset -3px 0 0 var(--color-gold-500)}
+.majal-book-thumb{width:3.5rem;height:3.5rem;flex:none;overflow:hidden;border-radius:8px}
+.majal-book-detail{grid-column:3;min-width:0;position:sticky;top:calc(var(--mj-head-h,0px) + .75rem);max-height:calc(100dvh - var(--mj-head-h,0px) - env(safe-area-inset-bottom,0px) - 1.5rem);overflow-y:auto;overscroll-behavior:contain;border-radius:20px}
+.majal-book-art{height:11rem}
+@media (prefers-reduced-motion:no-preference){
+  .majal-book-detail{animation:majal-book-fade 200ms ease-out}
+}
+@keyframes majal-book-fade{from{opacity:0}to{opacity:1}}
+
+/* ── «وضع الوقفة»: half open, fold horizontal — read above, act below ─────── */
+.majal-stand{position:fixed;inset:0;z-index:80;background:var(--majal-bg);color:var(--color-white,#fff)}
+:root[data-theme="light"] .majal-stand{color:#0b1220}
+:root[data-theme="light"] .majal-stand button.majal-stand-done{color:#fff}
+.majal-stand-show,.majal-stand-act{position:absolute;inset-inline:0;display:flex;flex-direction:column;justify-content:center;padding:1rem 1.25rem;overflow:hidden}
+.majal-stand-show{top:0;height:var(--duo-fold-top,50%);padding-top:calc(env(safe-area-inset-top,0px) + 1rem);align-items:center;text-align:center;gap:.5rem}
+.majal-stand-act{top:var(--duo-fold-bottom,50%);bottom:0;gap:.75rem;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 1rem)}
+.majal-stand-kicker{font-size:1rem;color:var(--color-slate-400)}
+.majal-stand-product{font-size:2.25rem;font-weight:900;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.majal-stand-units{font-size:4rem;font-weight:900;line-height:1;color:var(--color-gold-300);font-variant-numeric:tabular-nums}
+.majal-stand-who{font-size:1.5rem}
+.majal-stand button{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:4rem;border-radius:20px;font-weight:900;font-size:1.125rem;border:1px solid var(--majal-border)}
+.majal-stand button:disabled{opacity:.5}
+.majal-stand button.majal-stand-done{min-height:7rem;flex:1;max-height:12rem;font-size:1.75rem;background:var(--color-emerald-400,#34d399);color:var(--majal-bg);border:0}
+.majal-stand-row{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.majal-stand-msg{text-align:center;font-weight:700}
