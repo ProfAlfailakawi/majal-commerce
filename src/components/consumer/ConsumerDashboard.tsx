@@ -23,6 +23,8 @@ import { Avatar } from '../common/Avatar';
 import { ProductImage } from '../common/ProductImage';
 import { KuwaitiJobs } from '../jobs/KuwaitiJobs';
 import { DropCheckout } from './DropCheckout';
+import { MarketBook } from './MarketBook';
+import { useDuoBook } from '../../hooks/useDuo';
 import { LaunchCountdown } from './LaunchCountdown';
 import { UpcomingDropStrip } from './UpcomingDropStrip';
 import { formatKwd } from '../../lib/money';
@@ -40,6 +42,9 @@ interface ConsumerDashboardProps {
 }
 
 const LAUNCHES_VISIBLE = 6;
+/** The launch chosen on the open Duo; kept for the visit so folding, unfolding and tab switches keep the place. */
+const BOOK_KEY = 'majal-book-launch';
+const readBookChoice = () => { try { return sessionStorage.getItem(BOOK_KEY); } catch { return null; } };
 
 type ReviewSummary = { count: number; taste: number; keepItPercent: number };
 /** One public summary request per launch, shared by every mount so leaving and returning
@@ -135,10 +140,24 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
     return src === 'CREATOR' || src === 'HOST' ? src : 'MAJAL';
   })();
 
+  const duoBook = useDuoBook();
+  const [chosenId, setChosenId] = useState<string | null>(readBookChoice);
+  const chooseLaunch = (id: string) => { setChosenId(id); try { sessionStorage.setItem(BOOK_KEY, id); } catch { /* private mode */ } };
+  const chosen = launches.find(l => l.id === chosenId) ?? launches[0];
+  const book = duoBook && !!chosen;
+  // Folding or unfolding keeps the place: the chosen launch is brought into view in whichever layout appears.
+  const wasBook = React.useRef(book);
+  useEffect(() => {
+    if (wasBook.current === book) return;
+    wasBook.current = book;
+    if (!chosenId) return;
+    window.requestAnimationFrame(() => document.querySelector(`[${book ? 'data-book-row' : 'data-launch'}="${CSS.escape(chosenId)}"]`)?.scrollIntoView({ block: 'nearest' }));
+  }, [book, chosenId]);
+
   // Server sessions do not hold reviews in the store; the public summary endpoint is the
   // real source there (the same one DropCheckout reads). Demo reads the local store instead.
   const [serverSummaries, setServerSummaries] = useState<Record<string, ReviewSummary | null>>({});
-  const summaryIds = launches.slice(0, LAUNCHES_VISIBLE).map(l => l.id).join(',');
+  const summaryIds = [...new Set([...launches.slice(0, LAUNCHES_VISIBLE), ...(book && chosen ? [chosen] : [])].map(l => l.id))].join(',');
   useEffect(() => {
     if (IS_DEMO_MODE || !summaryIds) return;
     let live = true;
@@ -188,7 +207,7 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
     // Public-safe trust chips: real aggregates only, and only once at least one review exists.
     const launchSummary = summaryFor(launch.id);
     return (
-      <article key={launch.id} className="glass-card rounded-3xl border border-white/10 overflow-hidden flex flex-col hover:-translate-y-1 transition-transform">
+      <article key={launch.id} data-launch={launch.id} className="glass-card rounded-3xl border border-white/10 overflow-hidden flex flex-col hover:-translate-y-1 transition-transform">
         <div className="relative h-40 sm:h-52">
           <ProductImage src={publicProductImage(product)} art={{ name: product?.publicName || launch.title, category: product?.category }} alt={launch.title} loading="lazy" className="w-full h-full object-cover" />
           <div className="majal-art-scrim absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent" />
@@ -211,8 +230,25 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
   };
 
   return (
-    <div className="majal-spread max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
-      <section className="majal-leaf-opener majal-hero glass-panel rounded-[28px] p-6 md:p-10 border border-white/10 relative overflow-hidden">
+    <div className={`majal-spread max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10 ${book ? 'majal-book-page' : ''}`}>
+      {book ? (
+        <MarketBook
+          launches={launches}
+          selected={chosen}
+          onSelect={chooseLaunch}
+          summary={summaryFor(chosen.id)}
+          followed={followedCreators}
+          onFollow={id => void toggleFollow(id)}
+          onOrder={setSelectedLaunch}
+          onPassport={(productId, launchId) => setPassport({ productId, launchId })}
+          onKeepVote={chosen.id === featured?.id ? handleKeepVote : undefined}
+          onOpened={() => setTick(t => t + 1)}
+          messages={<>
+            {followMessage && <div role="status" className="text-xs text-emerald-300 font-bold">{followMessage}</div>}
+            {voteMessage && <div role="status" className={`rounded-xl p-3 text-xs font-bold border ${voteOk ? 'bg-emerald-500/10 border-emerald-400/20 text-emerald-300' : 'bg-rose-500/10 border-rose-400/20 text-rose-200'}`}>{voteMessage}</div>}
+          </>}
+        />
+      ) : <section className="majal-leaf-opener majal-hero glass-panel rounded-[28px] p-6 md:p-10 border border-white/10 relative overflow-hidden">
         <div className="majal-glow -top-80 -end-48 w-[48rem] h-[48rem]" style={{ '--glow': 'rgba(199,165,91,0.10)' } as React.CSSProperties} />
         <div className="majal-split relative z-10 grid lg:grid-cols-[1.05fr_.95fr] gap-8 items-center">
           <div className="space-y-5">
@@ -270,11 +306,11 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
             </div>
           )}
         </div>
-      </section>
+      </section>}
 
-      {upcomingLaunches[0] && <UpcomingDropStrip launch={upcomingLaunches[0]} onOpenLaunch={setSelectedLaunch} onOpened={() => setTick(t => t + 1)} />}
+      {!book && upcomingLaunches[0] && <UpcomingDropStrip launch={upcomingLaunches[0]} onOpenLaunch={setSelectedLaunch} onOpened={() => setTick(t => t + 1)} />}
 
-      <section className="space-y-5">
+      {!book && <section className="space-y-5">
         <div className="flex items-center justify-between gap-4"><div><h2 className="text-2xl font-black">الإطلاقات الحالية</h2><p className="text-xs text-slate-400 mt-1">منتجات محدودة، تجريبية، موسمية أو مرشحة للدخول الدائم.</p></div><div className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-400 whitespace-nowrap shrink-0">{arCount(launches.length, AR.launch)}</div></div>
         <div className="grid sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {launches.slice(0, LAUNCHES_VISIBLE).map(renderLaunchCard)}
@@ -292,7 +328,7 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
             </div>
           </details>
         )}
-      </section>
+      </section>}
 
       <section className="majal-leaf-aside grid md:grid-cols-3 gap-4">
         {[
