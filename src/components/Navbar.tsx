@@ -95,6 +95,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   const roleMenuRef = usePopoverDismiss<HTMLDivElement>(showRoleDropdown, () => setShowRoleDropdown(false));
   const [serverNotifications, setServerNotifications] = useState<NotificationItem[]>([]);
   const [serverUnreadCount, setServerUnreadCount] = useState(0);
+  const [showMore, setShowMore] = useState(false);
+  const moreRef = usePopoverDismiss<HTMLDivElement>(showMore, () => setShowMore(false));
 
   // Short names for the phone tab bar (one word each so six tabs fit 320px at 13px).
   const shortLabels: Record<SurfaceType, string> = {
@@ -142,6 +144,11 @@ export const Navbar: React.FC<NavbarProps> = ({
     if (activeUser.accountType === 'SUPPLIER') return all.filter(s => ['PUBLIC', 'SHOWCASE', 'DIRECTORY', 'CONSUMER', 'SUPPLIER'].includes(s.id));
     return all.filter(s => ['PUBLIC', 'SHOWCASE', 'DIRECTORY', 'CONSUMER'].includes(s.id));
   }, [activeUser.role, activeUser.accountType]);
+
+  // Desktop bar: with a portal in the list (five or six sections) the two reference pages move under «المزيد».
+  const grouped: SurfaceType[] = surfaces.length > 4 ? ['PUBLIC', 'DIRECTORY'] : [];
+  const primary = surfaces.filter(s => !grouped.includes(s.id));
+  const more = surfaces.filter(s => grouped.includes(s.id));
 
   // تطبيق Apple (NativeShell.swift): أقسام المنصة + أقسام دور الحساب الداخلية (تبويبات بوابته) وجهاتٍ أصلية؛
   // الاختيار ينادي الدوال نفسها التي تناديها أزرار الموقع (onSurfaceChange / onChange لتبويبات البوابة).
@@ -310,17 +317,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                  these orders or these payouts are real. */
               <span className="majal-demo-chip inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-black whitespace-nowrap shrink-0 bg-amber-500/15 text-amber-300 border border-amber-400/35">
                 <FlaskConical className="w-3.5 h-3.5 max-[374px]:hidden" aria-hidden="true" />
-                <span className="hidden xl:inline">بيئة تجريبية — بيانات مصطنعة</span>
-                <span className="xl:hidden">تجريبي</span>
-                <button
-                  type="button"
-                  onClick={() => resetDemoData()}
-                  title="إعادة تعيين البيانات التجريبية"
-                  aria-label="إعادة تعيين البيانات التجريبية"
-                  className="relative hidden xl:grid place-items-center w-6 h-6 rounded-full hover:bg-white/15 transition-colors after:content-[''] after:absolute after:-inset-2.5"
-                >
-                  <RefreshCw className="w-3 h-3" />
-                </button>
+                <span title="بيئة تجريبية — بيانات مصطنعة">تجريبي</span>
                 <button
                   type="button"
                   onClick={() => exitDemoMode()}
@@ -332,7 +329,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </button>
               </span>
             ) : (
-              <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-gold-500/10 text-gold-300 border border-gold-300/15">
+              <span className="hidden md:inline-flex xl:hidden 2xl:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-gold-500/10 text-gold-300 border border-gold-300/15">
                 <LayoutGrid className="w-3.5 h-3.5" />
                 منصة مجال
               </span>
@@ -340,13 +337,14 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           <nav aria-label="التنقل الرئيسي" className="hidden xl:flex items-center gap-1 glass-card p-1 rounded-2xl border border-white/10">
-            {surfaces.map(s => {
+            {primary.map(s => {
               const isActive = activeSurface === s.id;
               return (
                 <button
                   key={s.id}
                   onClick={() => onSurfaceChange(s.id)}
-                  className={`flex items-center gap-2 px-3 py-2 min-h-10 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 transition-all ${
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`flex items-center gap-2 px-3 py-2 min-h-10 rounded-xl text-sm font-medium whitespace-nowrap shrink-0 transition-all ${
                     isActive ? 'bg-gold-500 text-slate-950 font-black shadow-sm' : 'text-slate-300 hover:text-slate-100 hover:bg-white/5'
                   }`}
                 >
@@ -355,6 +353,33 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </button>
               );
             })}
+            {more.length > 0 && <div className="relative" ref={moreRef}>
+              <button
+                type="button"
+                onClick={() => { setShowMore(v => !v); setShowNotifications(false); setShowRoleDropdown(false); }}
+                aria-expanded={showMore}
+                className={`flex items-center gap-1.5 px-3 py-2 min-h-10 rounded-xl text-sm font-medium whitespace-nowrap transition-all ${
+                  more.some(s => s.id === activeSurface) ? 'bg-gold-500 text-slate-950 font-black shadow-sm' : 'text-slate-300 hover:text-slate-100 hover:bg-white/5'
+                }`}
+              >
+                <span>{more.find(s => s.id === activeSurface)?.labelAr ?? 'المزيد'}</span>
+                <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+              {showMore && <div className="absolute top-full end-0 mt-2 w-52 bg-ink-700 border border-white/10 rounded-2xl shadow-2xl p-1.5 z-50">
+                {more.map(s => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => { onSurfaceChange(s.id); setShowMore(false); }}
+                    aria-current={activeSurface === s.id ? 'page' : undefined}
+                    className={`w-full flex items-center gap-2.5 px-3 min-h-11 rounded-xl text-sm text-start ${activeSurface === s.id ? 'bg-gold-500/15 text-gold-200 font-bold' : 'text-slate-300 hover:bg-white/5'}`}
+                  >
+                    {s.icon}
+                    <span>{s.labelAr}</span>
+                  </button>
+                ))}
+              </div>}
+            </div>}
           </nav>
 
           <div className="majal-header-actions flex items-center gap-1 sm:gap-2.5 shrink-0">
@@ -374,7 +399,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {!IS_DEMO_MODE && authStatus === 'ANONYMOUS' && <button
               onClick={onOpenAuth}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gold-500 text-slate-950 font-black text-xs hover:bg-gold-400 transition-colors"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl whitespace-nowrap bg-gold-500 text-slate-950 font-black text-xs hover:bg-gold-400 transition-colors"
             >
               <LogIn className="w-4 h-4" />
               <span>دخول</span>
@@ -411,11 +436,12 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {AI_ASSISTANT_ENABLED && <button
               onClick={onOpenAiDrawer}
-              className="hidden sm:flex items-center justify-center gap-1.5 px-3 py-2 min-h-11 min-w-11 rounded-xl bg-gold-500/10 text-gold-200 hover:bg-gold-500/15 border border-gold-300/20 text-xs font-medium transition-colors cursor-pointer"
+              className={`majal-header-ai ${IS_DEMO_MODE ? 'max-sm:hidden' : ''} flex items-center justify-center gap-1.5 px-3 max-sm:px-0 py-2 min-h-11 min-w-11 max-sm:min-w-10 rounded-xl bg-gold-500/10 text-gold-200 hover:bg-gold-500/15 border border-gold-300/20 text-xs font-medium transition-colors cursor-pointer`}
               title="مساعد مجال الذكي"
+              aria-label="مساعد مجال الذكي"
             >
               <Bot className="w-4 h-4 text-gold-300" />
-              <span className="hidden xl:inline">مساعد مجال</span>
+              <span className="hidden 2xl:inline">مساعد مجال</span>
             </button>}
 
             <button
@@ -487,7 +513,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 aria-expanded={showRoleDropdown}
               >
                 <Avatar name={activeUser.name} src={activeUser.avatar} size={32} />
-                <div className="text-start hidden xl:block max-w-[180px]">
+                <div className="text-start hidden 2xl:block max-w-[150px]">
                   <span className="block font-bold text-slate-200 text-xs leading-tight truncate" title={activeUser.name}>{activeUser.name}</span>
                   <span className="block text-xs text-gold-300 truncate">{activeUser.accountType === 'SUPPLIER' ? 'مورد' : roleLabels[activeUser.role]}</span>
                 </div>
@@ -499,10 +525,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <div className="px-2 py-2 text-xs text-slate-400 font-bold border-b border-white/10 mb-1">
                     هوية العرض: مبدع · منشأة · مورد · أدمن · سوبر أدمن
                   </div>
-                  {/* On phones the demo chip is a plain badge; its two actions live here. */}
-                  <div className="xl:hidden grid grid-cols-2 gap-2 p-1 pb-2 mb-1 border-b border-white/10">
+                  {/* Reset lives here at every width; exit is also on the chip itself on desktop. */}
+                  <div className="grid grid-cols-2 gap-2 p-1 pb-2 mb-1 border-b border-white/10">
                     <button type="button" role="menuitem" onClick={() => resetDemoData()} className="min-h-11 flex items-center justify-center gap-2 rounded-xl bg-amber-500/10 border border-amber-400/30 text-amber-200 text-sm font-bold"><RefreshCw className="w-4 h-4" aria-hidden="true" />إعادة التعيين</button>
                     <button type="button" role="menuitem" onClick={() => exitDemoMode()} className="min-h-11 flex items-center justify-center gap-2 rounded-xl bg-white/5 border border-white/10 text-slate-200 text-sm font-bold"><LogOut className="w-4 h-4" aria-hidden="true" />خروج من العرض</button>
+                    {/* The narrow header has no room for the assistant beside the demo chip. */}
+                    {AI_ASSISTANT_ENABLED && <button type="button" role="menuitem" onClick={() => { setShowRoleDropdown(false); onOpenAiDrawer(); }} className="majal-menu-ai sm:hidden col-span-2 min-h-11 flex items-center justify-center gap-2 rounded-xl bg-gold-500/10 border border-gold-300/30 text-gold-200 text-sm font-bold"><Bot className="w-4 h-4" aria-hidden="true" />مساعد مجال</button>}
                   </div>
                   {store.users.filter(u => !u.role.startsWith('HOST_') || u.role === 'HOST_OWNER').map(u => (
                     <button

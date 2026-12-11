@@ -1,3 +1,4 @@
+import { DateField } from '../common/DateField';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Rocket,
@@ -222,10 +223,10 @@ export const LaunchGateManager: React.FC<LaunchGateManagerProps> = ({ collaborat
         {canOperate && isAllReady && (
           <div className="text-xs space-y-1.5 md:max-w-xs">
             <label htmlFor="launch-opens-at" className="block font-black text-slate-200">افتح الإطلاق في وقت محدد <span className="font-normal text-slate-400">(اختياري)</span></label>
-            <input
+            <DateField
               id="launch-opens-at" type="datetime-local" value={opensLocal} min={kuwaitWallClock(Date.now() + 3 * 60_000)}
               onChange={event => { setOpensLocal(event.target.value); setOpensError(''); }}
-              className="w-full glass-input rounded-xl px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
+              placeholder="يفتح الآن"
             />
             <p className="text-slate-400 leading-5">بتوقيت الكويت. يظهر الإطلاق للجمهور بعدّ تنازلي، وننبّه المنتظرين والمتابعين قبل الفتح بساعة وعند الفتح. اتركه فارغًا ليفتح الآن.</p>
             {opensError && <p role="alert" className="text-rose-300 font-bold">{opensError}</p>}
