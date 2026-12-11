@@ -31,7 +31,7 @@ public enum DuoLayoutRules {
     public static func textScaleScript(_ scale: Double) -> String {
         let percent = Int((scale * 100).rounded())
         let css = percent > 100
-            ? "html{-webkit-text-size-adjust:\(percent)%!important;--shell-text-scale:\(scale)}"
+            ? "@media screen{html{-webkit-text-size-adjust:\(percent)%!important;--shell-text-scale:\(scale)}}"
             : ""
         return """
         (function(){var r=document.documentElement;if(!r)return;var s=document.getElementById('duo-text-scale');
