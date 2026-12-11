@@ -398,9 +398,9 @@ test('no token, subject, ticket or email reaches the logs or the audit tables', 
 }));
 
 // ── Who may link: an explicit default-deny allowlist ───────────────────────────────────────────
-const EXPECTED_LINKABLE = ['CONSUMER', 'HOST_OWNER'];
+const EXPECTED_LINKABLE = ['CONSUMER', 'HOST_OWNER', 'CREATOR'];
 
-test('the allowlist is exactly the customer and the merchant owner; every other role in the enum is refused', () => {
+test('the allowlist is exactly the customer, the merchant owner and the creator; every other role in the enum is refused', () => {
   assert.deepEqual([...identityStore.IDENTITY_ALLOWED_ROLES].sort(), [...EXPECTED_LINKABLE].sort());
   assert.ok(DATABASE_ROLE_VALUES.length >= 10);
   for (const role of DATABASE_ROLE_VALUES) {
@@ -459,7 +459,7 @@ test('a staff membership granted between link start and confirm leaves no link b
 test('promote then demote (moderation): the promotion drops the links and the demotion does not bring them back', withHarness(async h => {
   await auth.createUser(h.db, { name: 'Platform Owner', email: OWNER_EMAIL, password, role: 'SUPER_ADMIN' });
   const owner = await h.login(OWNER_EMAIL, password);
-  for (const [i, staffRole] of ['ADMIN', 'HOST_SUPPORT', 'CREATOR'].entries()) {
+  for (const [i, staffRole] of ['ADMIN', 'HOST_SUPPORT', 'HOST_OPERATIONS'].entries()) {
     const user = await h.register(`promoted${i}@majal.test`, `Promoted${i}`);
     const sub = `sub-promoted-${i}`;
     assert.equal((await h.link(user, sub)).body.outcome, 'linked');
@@ -474,10 +474,10 @@ test('promote then demote (moderation): the promotion drops the links and the de
   }
 }));
 
-test('promote then demote (direct role writes): enforcement drops links; HOST_OWNER and CONSUMER keep them', withHarness(async h => {
+test('promote then demote (direct role writes): enforcement drops links; HOST_OWNER, CREATOR and CONSUMER keep them', withHarness(async h => {
   const user = await h.register('direct@majal.test', 'Direct');
   assert.equal((await h.link(user, 'sub-direct')).body.outcome, 'linked');
-  for (const role of ['HOST_OWNER', 'CONSUMER']) {
+  for (const role of ['HOST_OWNER', 'CREATOR', 'CONSUMER']) {
     await h.db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, user.id);
     assert.equal(await identityStore.enforceIdentityEligibility(h.db, user.id), true, role);
     assert.equal((await h.signin('sub-direct')).status, 200, role);

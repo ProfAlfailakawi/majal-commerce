@@ -28,12 +28,13 @@ export async function identityRevokedAtMs(db: MajalDatabase, userId: string): Pr
  *
  * Allowed: the ordinary customer (`CONSUMER`, which is also the role of supplier accounts: SUPPLIER is
  * an account type, not a role) and the merchant owner (`HOST_OWNER`, which covers restaurants, bakeries,
- * cafés and the other host business types). Every other role is refused: platform staff, host team
- * staff (operations, chef, finance, marketing, support), creators, and any unknown or future role.
+ * cafés and the other host business types), plus `CREATOR`, the self-registered public role of idea
+ * owners (not staff). Every other role is refused: platform staff, host team staff (operations, chef,
+ * finance, marketing, support), and any unknown or future role.
  * An account holds `users.role` plus one role per organization membership; every one of them must be
  * on the list.
  */
-export const IDENTITY_ALLOWED_ROLES: ReadonlySet<string> = new Set(['CONSUMER', 'HOST_OWNER']);
+export const IDENTITY_ALLOWED_ROLES: ReadonlySet<string> = new Set(['CONSUMER', 'HOST_OWNER', 'CREATOR']);
 
 export const identityRolesAllowed = (roles: readonly string[]): boolean =>
   roles.length > 0 && roles.every(role => IDENTITY_ALLOWED_ROLES.has(role));
