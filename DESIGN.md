@@ -115,6 +115,8 @@ motion: {
 | `--color-gold-100` | `#f8ecd0` | أفتح درجة |
 | `--color-steel-400` / `--color-steel-500` | `#6b87bd` / `#4b6aa3` | نبرة البيانات التشغيلية (أهدأ من `sky`) |
 
+**ألوان المزوّدين (استثناء موثّق):** علامة Google في زرّ «الدخول عبر Google» (`src/components/common/LinkedSignIn.tsx`) تُرسم بألوانها التي تشترطها إرشادات Google، رموزاً في `:root` (`src/index.css`): `--idp-google-blue` `#4285f4` · `--idp-google-red` `#ea4335` · `--idp-google-yellow` `#fbbc05` · `--idp-google-green` `#34a853`. لا تُستعمل لغير العلامة. علامة Apple بلون النص (`currentColor`). الزرّان نفساهما محايدان (`bg-white/5`، `border-white/10`، `px-4 py-2.5 rounded-xl`) فيتبعان الثيمات الثلاثة، وتلميحهما يختفي تحت ارتفاع 760px (`.linked-signin-hint`، `@media screen and (max-height: 760px)`) كي لا تتمرّر نافذة الدخول على iPhone Duo المغلق.
+
 **أدوار الألوان الدلالية** (أصناف Tailwind): Gold الهوية والقرار · Sky البيانات والتشغيل · Emerald النجاح والجودة/الجاهزية · Fuchsia/Violet طبقة السوبر أدمن والذكاء/الاستراتيجية · Rose الخطر فقط ولا يُستعمل للزينة. في الليل `[data-accent='gold']` يطوي sky في الذهب أيضاً (`:1120`).
 
 **تباين عالٍ:** `--majal-bg` `#000000` · `--majal-panel` `#05070c` · `--majal-card` `#0a0e16` · `--majal-border` `rgba(255,255,255,0.55)` · `--color-gold-300` `#ffd98a` · `--color-gold-500` `#f0c060`؛ بلا `backdrop-filter` ولا `.ambient-bg`، وحلقة التركيز `3px solid #ffd98a`.

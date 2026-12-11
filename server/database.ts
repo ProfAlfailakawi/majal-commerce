@@ -1780,6 +1780,55 @@ const migrations = [
       );
       CREATE INDEX IF NOT EXISTS idx_apns_device_tokens_user ON apns_device_tokens(user_id, updated_at DESC);
     `
+  },
+  {
+    /*
+     * «حسابٌ واحد» (server/identity-links.ts), additive only.
+     *  - identity_links: an Apple/Google identity linked by a signed-in user to their own account.
+     *    The id is `<provider>.<sha256(provider|sub)>`: no raw subject, no email, no token is stored.
+     *    UNIQUE(id) = one identity → one account; UNIQUE(user_id, provider) = one per provider.
+     *  - identity_revocations: the last time every link of a user was dropped (password reset,
+     *    account deletion request). A link flow that started before it can never complete.
+     *  - identity_transients: one-time flow state and tickets, keyed by a SHA-256 of the value
+     *    held by the browser, so every instance sees them and each is taken exactly once.
+     *  - identity_link_events: link/unlink/sign-in audit with no identifier of the identity.
+     */
+    version: 34,
+    sql: `
+      CREATE TABLE IF NOT EXISTS identity_links (
+        id TEXT PRIMARY KEY,
+        provider TEXT NOT NULL CHECK(provider IN ('apple','google')),
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        label TEXT NOT NULL,
+        linked_at TEXT NOT NULL,
+        last_used_at TEXT,
+        UNIQUE(user_id, provider)
+      );
+      CREATE INDEX IF NOT EXISTS idx_identity_links_user ON identity_links(user_id);
+
+      CREATE TABLE IF NOT EXISTS identity_revocations (
+        user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        revoked_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS identity_transients (
+        key_hash TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_identity_transients_expiry ON identity_transients(expires_at);
+
+      CREATE TABLE IF NOT EXISTS identity_link_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id TEXT,
+        provider TEXT NOT NULL,
+        action TEXT NOT NULL,
+        request_id TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_identity_link_events_user ON identity_link_events(user_id, created_at DESC);
+    `
   }
 ] as const;
 

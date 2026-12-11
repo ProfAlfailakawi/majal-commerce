@@ -3,6 +3,7 @@ import { Response, Router } from 'express';
 import { rateLimit as expressRateLimit } from 'express-rate-limit';
 import { AuthConfig, AuthenticatedRequest, AuthRole, createUser, normalizeEmail, requireAuth, requireCsrf, validatePassword } from './auth';
 import { MajalDatabase, withTransaction } from './database';
+import { enforceIdentityEligibility } from './identity-store';
 import { SURFACE, notify, orgMemberIds } from './notify';
 
 /*
@@ -74,6 +75,7 @@ export function createTeamRouter(db: MajalDatabase, authConfig: AuthConfig) {
         if (used.changes === 0) throw new Error('INVITE_USED');
         const user = await createUser(tx, { name, email: row.email, phone: text(req.body?.phone, 7, 24) ?? '', password: password as string, role: row.role as AuthRole, hostBusinessId: row.organization_id });
         await tx.prepare('INSERT INTO organization_memberships(organization_id, user_id, role, status, created_at) VALUES(?,?,?,?,?)').run(row.organization_id, user.id, row.role, 'ACTIVE', now());
+        await enforceIdentityEligibility(tx, user.id);
       });
     } catch (error) {
       if (error instanceof Error && error.message === 'INVITE_USED') return jsonError(res, 409, 'استُخدمت هذه الدعوة.', 'INVITE_USED');
@@ -148,6 +150,7 @@ export function createTeamRouter(db: MajalDatabase, authConfig: AuthConfig) {
     await withTransaction(db, async tx => {
       await tx.prepare('UPDATE organization_memberships SET role = ?, status = ? WHERE organization_id = ? AND user_id = ?').run(role, status, orgId, req.params.userId);
       await tx.prepare('UPDATE users SET role = ?, status = ?, updated_at = ? WHERE id = ? AND host_business_id = ?').run(role, accountStatus, now(), req.params.userId, orgId);
+      await enforceIdentityEligibility(tx, req.params.userId); // «حسابٌ واحد»: staff roles drop every link
       await tx.prepare('DELETE FROM sessions WHERE user_id = ?').run(req.params.userId);
       await audit(tx, req, 'TEAM_MEMBER_CHANGED', req.params.userId, orgId, { role, status });
     });
@@ -163,6 +166,7 @@ export function createTeamRouter(db: MajalDatabase, authConfig: AuthConfig) {
       await tx.prepare('DELETE FROM organization_memberships WHERE organization_id = ? AND user_id = ?').run(orgId, req.params.userId);
       // The account stays (history, audit) but loses the tenant and every session.
       await tx.prepare("UPDATE users SET role = 'CONSUMER', host_business_id = NULL, updated_at = ? WHERE id = ? AND host_business_id = ?").run(now(), req.params.userId, orgId);
+      await enforceIdentityEligibility(tx, req.params.userId);
       await tx.prepare('DELETE FROM sessions WHERE user_id = ?').run(req.params.userId);
       await audit(tx, req, 'TEAM_MEMBER_REMOVED', req.params.userId, orgId, {});
     });
