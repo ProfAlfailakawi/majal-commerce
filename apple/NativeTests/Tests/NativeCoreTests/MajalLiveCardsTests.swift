@@ -111,6 +111,21 @@ final class MajalLiveCardsTests: XCTestCase {
         for text in all { XCTAssertLessThanOrEqual(text.count, 40, text) }
     }
 
+    func testAStaleCardIsMarkedOldAndTheWordsAreWholePhrases() {
+        let q = state("decide", "queue", count: 3, since: -3600)
+        XCTAssertFalse(MajalLiveCards.summary(q, now: now).isOld)
+        XCTAssertTrue(MajalLiveCards.summary(q, now: now, stale: true).isOld)
+        for kind in ["review", "verify"] {
+            let m = MajalLiveCards.summary(state(kind, "pending", step: 1, steps: 3), now: now)
+            XCTAssertEqual(m.title, "الحالة الآن")
+            XCTAssertNotEqual(m.title, "عند")
+        }
+        // a waiting list whose time has come never says «past due» and never shows 0:00
+        let past = MajalLiveCards.summary(state("waitlist", "waiting", count: 4, opens: -5), now: now)
+        XCTAssertEqual(past.hero, "حان الموعد")
+        XCTAssertFalse(past.hero.contains("0:00"))
+    }
+
     func testTheCompactIslandHasNoWords() {
         for st in [state("order", "received"), state("decide", "queue", count: 4, since: -60), state("gates", "gates", count: 5, cap: 7), state("mine", "live", cap: 40, sold: 12),
                    state("review", "pending", step: 1, steps: 3), state("waitlist", "waiting", count: 3, opens: 1200)] {
@@ -143,7 +158,7 @@ final class MajalLiveCardsTests: XCTestCase {
         "إطلاقك",
         "البيع جارٍ",
         "نفدت الكمية",
-        "عند",
+        "الحالة الآن",
         "قيد المراجعة",
         "المحطة 2 من 3",
         "2/3",
@@ -159,6 +174,7 @@ final class MajalLiveCardsTests: XCTestCase {
         "20:00",
         "3 ينتظرون",
         "قريب",
+        "حان الموعد",
         "Your order",
         "Being prepared",
         "Waiting to be handed over",
@@ -177,7 +193,7 @@ final class MajalLiveCardsTests: XCTestCase {
         "Your launch",
         "On sale",
         "Sold out",
-        "At",
+        "Status now",
         "Under review",
         "Station 2 of 3",
         "Approved",
@@ -189,6 +205,7 @@ final class MajalLiveCardsTests: XCTestCase {
         "12 waiting",
         "1h",
         "3 waiting",
-        "Near"
+        "Near",
+        "It is time"
     ]
 }

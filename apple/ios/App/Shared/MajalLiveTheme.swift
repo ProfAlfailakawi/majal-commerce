@@ -32,34 +32,61 @@ struct MajalPatternCard<Accessory: View>: View {
     let surface: LiveSurface
     var english = false
     var now = Date()
+    /// `context.isStale`: the system's word that this reading is old.
+    var stale = false
     let accessory: Accessory
 
-    init(state: MajalLiveState, surface: LiveSurface, english: Bool = false, now: Date = Date(), @ViewBuilder accessory: () -> Accessory) {
-        self.state = state; self.surface = surface; self.english = english; self.now = now; self.accessory = accessory()
+    init(state: MajalLiveState, surface: LiveSurface, english: Bool = false, now: Date = Date(), stale: Bool = false, @ViewBuilder accessory: () -> Accessory) {
+        self.state = state; self.surface = surface; self.english = english; self.now = now; self.stale = stale; self.accessory = accessory()
+    }
+
+    /// The waiting list's countdown is the system's own timer, so it keeps counting between pushes (the kit's hero is a fixed string).
+    private var ticking: Bool {
+        guard state.kind == "waitlist", let t = state.opensAt, t > now, !stale else { return false }
+        return surface == .lockScreen || surface == .expanded || surface == .small
     }
 
     var body: some View {
-        let summary = MajalLiveCards.summary(state, now: now, english: english)
-        LivePatternView(summary: summary, theme: MajalLiveTheme.theme(state.kind), surface: surface, english: english) { accessory }
-            .environment(\.colorScheme, .dark)
+        let summary = MajalLiveCards.summary(state, now: now, english: english, stale: stale)
+        Group {
+            if ticking, let t = state.opensAt {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label { Text(verbatim: summary.title ?? "") } icon: { Image(systemName: "person.2.fill") }
+                        .font(.caption.weight(.semibold)).foregroundStyle(Color(white: 0.7))
+                    Text(timerInterval: now...t, pauseTime: nil, countsDown: true, showsHours: t.timeIntervalSince(now) >= 3600)
+                        .font(.system(size: surface == .small ? 28 : 40, weight: .heavy, design: .rounded)).monospacedDigit()
+                        .foregroundStyle(summary.tone == .attention ? Color.orange : Color.white)
+                    if surface != .small, let f = summary.footnote { Text(verbatim: f).font(.footnote).foregroundStyle(Color(white: 0.7)) }
+                    if surface != .small { accessory }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, surface == .small ? 12 : 18)
+                .padding(.vertical, surface == .small ? 4 : 12)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: summary.spoken(english: english)))
+            } else {
+                LivePatternView(summary: summary, theme: MajalLiveTheme.theme(state.kind), surface: surface, english: english) { accessory }
+            }
+        }
+        .environment(\.colorScheme, .dark)
     }
 }
 
 extension MajalPatternCard where Accessory == EmptyView {
-    init(state: MajalLiveState, surface: LiveSurface, english: Bool = false, now: Date = Date()) {
-        self.init(state: state, surface: surface, english: english, now: now) { EmptyView() }
+    init(state: MajalLiveState, surface: LiveSurface, english: Bool = false, now: Date = Date(), stale: Bool = false) {
+        self.init(state: state, surface: surface, english: english, now: now, stale: stale) { EmptyView() }
     }
 }
 
 /// The island's compact and minimal regions are separate views.
 struct MajalPatternCompact {
-    static func leading(_ s: MajalLiveState, now: Date = Date()) -> some View {
-        LiveCompactLeading(summary: MajalLiveCards.summary(s, now: now), theme: MajalLiveTheme.theme(s.kind))
+    static func leading(_ s: MajalLiveState, now: Date = Date(), stale: Bool = false) -> some View {
+        LiveCompactLeading(summary: MajalLiveCards.summary(s, now: now, stale: stale), theme: MajalLiveTheme.theme(s.kind))
     }
-    static func trailing(_ s: MajalLiveState, now: Date = Date()) -> some View {
-        LiveCompactTrailing(summary: MajalLiveCards.summary(s, now: now), theme: MajalLiveTheme.theme(s.kind))
+    static func trailing(_ s: MajalLiveState, now: Date = Date(), stale: Bool = false) -> some View {
+        LiveCompactTrailing(summary: MajalLiveCards.summary(s, now: now, stale: stale), theme: MajalLiveTheme.theme(s.kind))
     }
-    static func minimal(_ s: MajalLiveState, now: Date = Date()) -> some View {
-        LiveMinimal(summary: MajalLiveCards.summary(s, now: now), theme: MajalLiveTheme.theme(s.kind))
+    static func minimal(_ s: MajalLiveState, now: Date = Date(), stale: Bool = false) -> some View {
+        LiveMinimal(summary: MajalLiveCards.summary(s, now: now, stale: stale), theme: MajalLiveTheme.theme(s.kind))
     }
 }

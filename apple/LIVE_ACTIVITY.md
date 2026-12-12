@@ -72,3 +72,12 @@ Seven more cards, all read-only and all drawn with the kit's shared patterns (`L
 **Never shown:** names, addresses, amounts, an order's contents, a product's title, a note, a registration number. The settlement, the cart, the payment link and loyalty are not cards. The Lock Screen strings are pinned in `MajalLiveCardsTests.testEveryLockScreenStringIsAStatusACountOrATime`.
 **Gallery.** `LIVE_GALLERY_DIR=<scratch> ~/.appstoreconnect/rel/heavy.sh apple/majal-live-gallery.sh` renders every state (the catalog is `apple/MajalLiveGallery`); the kit is copied to a scratch folder, never edited.
 **Deferred (section 8 decisions, not assumed):** a settlement or payout card, loyalty, a cart or checkout card, any pay button or link, spoken output, and mounting the kit's control-centre page (`LiveControlCenterView`).
+
+### Phase 7 review round (older apps, ages, words)
+- **A held card is ended for a better one only when the better card is held on a device of the same person** (proof the app follows `/cards`) **or is a launch about to open** (the server starts it). Otherwise the held card stays, and `/cards` swaps it when the new app comes forward. An older app therefore never loses a card to a replacement it cannot start, and never loops start/end. A waitlist of zero is not an event: no card.
+- **An ending gets its last render and its linger** even when something else is first («تم التسليم» is shown, not dropped).
+- **Alert text per kind:** `GATES_READY_ALERT` («جاهزية الإطلاق اكتملت») for the gates card, always with a sound (no other notification says it); `OPENED_ALERT` only for a sale opening.
+- **Age caps:** the decide card lives 24 h after its newest request, the gates card 24 h after the last change to that gate (a new change brings it back). Cards other than launch/fulfil are looked at every 15 minutes (`WAKE_SLOW_MS`), launch/fulfil keep the 3-minute interval.
+- **Stale:** `context.isStale` marks the new cards old (dimmed, never current); the push's stale-date is the opening for a waitlist countdown. The waiting list's hero is the system timer (`Text(timerInterval:)`), never `0:00`; at the time it reads «حان الموعد».
+- **/register** for the new kinds uses the membership-validated organisation, like `/cards` and the dispatch.
+- **App:** `/cards` runs beside the Phase 1 readings with an 8-second ceiling; a failed read clears `chosenCardKey` so Phase 1 is not stood down for a card that may be gone. Review and verify say «الحالة الآن» above the station name.

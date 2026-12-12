@@ -74,8 +74,10 @@ enum MajalLiveCards {
     }
 
     /// Every card's reading as one summary of the kit: one hero, a title, a footnote, one compact value, a tone and a shape.
-    static func summary(_ s: MajalLiveState, now: Date = Date(), english: Bool = false) -> LivePatternSummary {
+    static func summary(_ s: MajalLiveState, now: Date = Date(), english: Bool = false, stale: Bool = false) -> LivePatternSummary {
         var out = base(s, now: now, english: english)
+        // The system says this number is old (rule 13): drawn dimmed, never as current.
+        if stale { out.isOld = true }
         if let n = s.others, n > 0 {
             out.chip = LivePick(primary: nil, others: [LiveCandidate](repeating: LiveCandidate(key: "x", kind: s.kind, priority: .followOnly), count: n)).chip(english: english)
         }
@@ -127,10 +129,15 @@ enum MajalLiveCards {
         case "review", "verify":
             let names = stations(s.kind, english: english)
             let outcome: LiveApprovalPath.Outcome = (s.phase == "approved" || s.phase == "verified") ? .approved : ((s.phase == "returned" || s.phase == "action") ? .returned : .inProgress)
-            return LiveApprovalPath(stations: names, current: max(0, s.step ?? 1), outcome: outcome).summary(now: now, english: english)
+            var path = LiveApprovalPath(stations: names, current: max(0, s.step ?? 1), outcome: outcome).summary(now: now, english: english)
+            // The kit's «عند» / «At» reads as a dangling preposition above a station name: a full phrase instead.
+            if outcome == .inProgress { path.title = w(english, "الحالة الآن", "Status now") }
+            return path
         case "waitlist":
             var line = LiveDeadline(since: nil, target: s.opensAt, policy: LiveDeadlinePolicy(nearWithin: 30 * 60)).summary(now: now, english: english)
             line.title = w(english, "يفتح بعد", "Opens in")
+            // Past the opening is not «past due» for a waiting list: the sale is simply open (and the card is ending).
+            if let t = s.opensAt, t <= now { line.hero = w(english, "حان الموعد", "It is time"); line.title = nil }
             line.footnote = w(english, "\(s.count) ينتظرون", "\(s.count) waiting")
             return line
         default:
@@ -152,7 +159,7 @@ enum MajalLiveCards {
             st("mine", "live", cap: 40, sold: 12), st("mine", "live", cap: 40, sold: 36), st("mine", "live"), st("mine", "soldout", cap: 40, sold: 40),
             st("review", "pending", step: 1, steps: 3), st("review", "approved", step: 2, steps: 3), st("review", "returned", step: 2, steps: 3),
             st("verify", "pending", step: 1, steps: 3), st("verify", "verified", step: 2, steps: 3), st("verify", "action", step: 2, steps: 3),
-            st("waitlist", "waiting", count: 12, opens: 90 * 60), st("waitlist", "waiting", count: 3, opens: 20 * 60)
+            st("waitlist", "waiting", count: 12, opens: 90 * 60), st("waitlist", "waiting", count: 3, opens: 20 * 60), st("waitlist", "waiting", count: 3, opens: -5)
         ]
         var seen: [String] = []
         for english in [false, true] {

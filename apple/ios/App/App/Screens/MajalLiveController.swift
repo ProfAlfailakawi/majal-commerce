@@ -144,7 +144,11 @@ final class MajalLive {
     func refreshCards() async {
         let native = MajalNative.shared
         guard native.isSignedIn, !native.demo else { return }
-        guard let reply: MajalLiveCardsReply = try? await native.api.get("/api/v1/live-activity/cards", retries: 0) else { return }
+        guard let reply: MajalLiveCardsReply = try? await native.api.get("/api/v1/live-activity/cards", retries: 0) else {
+            // A failed reading changes no card on the Lock Screen, but it must not keep Phase 1 stood down for a card that may be gone.
+            chosenCardKey = nil
+            return
+        }
         syncCards(reply)
     }
 

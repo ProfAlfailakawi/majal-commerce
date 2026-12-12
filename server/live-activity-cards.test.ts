@@ -4,12 +4,12 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createUser } from './auth';
 import type { ApnsResult, LiveActivityPush } from './apns-push';
-import { dispatchLiveActivities, type LiveSender } from './live-activity';
+import { WAKE_SLOW_MS, dispatchLiveActivities, type LiveSender } from './live-activity';
 import {
   GATE_TOTAL, RANK, isBefore, kindOfKey, mineKey, orderKey, personCards, pickCandidate, readCard, readDecide, readGates, readMine, readOrder,
   readReview, readVerify, readWaitlist, readingForHeld, type Candidate, type UserRow
 } from './live-activity-cards';
-import { decidePush, liveAps, relevance, stateHash, toSwiftDate, type LiveContentState, type LiveReading } from './live-activity-state';
+import { GATES_READY_ALERT, OPENED_ALERT, decidePush, liveAps, relevance, stateHash, toSwiftDate, type LiveContentState, type LiveReading } from './live-activity-state';
 import { openTestDatabase } from './test-db';
 
 const password = `${randomBytes(12).toString('base64url')}-Aa1!`;
@@ -239,7 +239,7 @@ test('waitlist: marketing staff see how many wait for an opening inside three ho
     const u = await world(db); await launch(db, 'lch_w', { startsAt: NOW + 90 * 60_000 });
     const marketing = await userRow(db, u.marketing);
     assert.ok(over(await readWaitlist(db, await userRow(db, u.owner), NOW)), 'the card is the marketing role\'s');
-    assert.equal(st(await readWaitlist(db, marketing, NOW)).count, 0);
+    assert.ok(over(await readWaitlist(db, marketing, NOW)), 'nobody waiting is not an event: no card');
     for (const [i, who] of [u.buyer, u.other].entries()) {
       await db.prepare("INSERT INTO drop_waitlist(id,launch_id,user_id,phone,whatsapp_opt_in,status,created_at,updated_at) VALUES(?,'lch_w',?,'+96550001111',1,'WAITING',?,?)").run(`w${i}`, who, iso(NOW), iso(NOW));
     }
@@ -266,7 +266,8 @@ test('one card per person: the first of everything, and «N others» on it; a he
     assert.equal(person.others, 1);
     const shown = readingForHeld(person, 'verify');
     assert.equal(st(shown).others, 1);
-    assert.ok(over(readingForHeld(person, orderKey('o_a'))), 'the order card ends: one card on the screen');
+    assert.ok(over(readingForHeld(person, orderKey('o_a'), new Set(['verify']))), 'the order card ends once the better card is held: one card on the screen');
+    assert.ok(!over(readingForHeld(person, orderKey('o_a'), new Set([orderKey('o_a')]))), 'an older app never held the better card: the held card stays');
     assert.ok(over(readingForHeld(person, 'review')), 'a key that is not this person\'s is over');
   } finally { await db.close(); }
 });
@@ -343,4 +344,81 @@ test('the contract JSON pins the ranking table the Swift app holds', () => {
   for (const [kind, phase, rel] of json.relevance as Array<[string, string, number]>) {
     assert.equal(relevance({ kind: kind as LiveContentState['kind'], phase: phase as LiveContentState['phase'], title: '', sold: 0, cap: 0, count: 0, alerts: 0 }), rel, `${kind}/${phase}`);
   }
+});
+
+test('gate complete: its own alert words and its own sound, never the sale-opening text', async () => {
+  const db = await openTestDatabase();
+  try {
+    const u = await world(db);
+    await db.prepare("INSERT INTO contract_versions(id,collaboration_id,version_number,document_sha256,object_storage_key,status,created_at) VALUES('cv9','col_c',1,'h','k','FULLY_SIGNED',?)").run(iso(NOW));
+    for (const k of ['productionRecipeApproved', 'productNamePriceApproved', 'packagingDataCompleted', 'productionLocationSelected']) {
+      await db.prepare('INSERT INTO launch_gate_items(collaboration_id,gate_key,value,updated_by_user_id,updated_at) VALUES(?,?,1,?,?)').run('col_c', k, u.owner, iso(NOW));
+    }
+    await addToken(db, 'act-gates-1', HEX(100), u.owner, 'gates');
+    const { sender, sent } = fakeSender();
+    await dispatchLiveActivities({ db, sender, now: () => NOW });
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].push.priority, 10 - 5, 'first push at 6/7 is silent');
+    await db.prepare('INSERT INTO launch_gate_items(collaboration_id,gate_key,value,updated_by_user_id,updated_at) VALUES(?,?,1,?,?)').run('col_c', 'settlementConfigApproved', u.owner, iso(NOW + 1000));
+    // the owner has the app's alerts on: still a sound, because no other notification says this
+    await db.prepare("INSERT INTO apns_device_tokens(token,user_id,created_at,updated_at) VALUES('t1',?,?,?)").run(u.owner, iso(NOW), iso(NOW));
+    await dispatchLiveActivities({ db, sender, now: () => NOW + 60_000 });
+    const aps = sent[1].push.aps as Record<string, any>;
+    assert.equal(sent[1].push.priority, 10);
+    assert.equal(aps.alert.title, GATES_READY_ALERT.title);
+    assert.equal(aps.alert.sound, 'default');
+    assert.notEqual(aps.alert.title, OPENED_ALERT.title);
+    assert.ok(!JSON.stringify(aps.alert).includes('البيع'), 'never says a sale opened');
+  } finally { await db.close(); }
+});
+
+test('old app, new server: a held card is not ended for a better one the app has not started; a held better one replaces it', async () => {
+  const db = await openTestDatabase();
+  try {
+    const u = await world(db); await launch(db, 'lch_c');
+    await db.prepare("INSERT INTO creator_follows(user_id,creator_id,alerts_opt_in,created_at) VALUES(?,'cr_c',1,?)").run(u.buyer, iso(NOW));
+    await order(db, 'o_a', u.buyer, 'PAID', NOW - 60_000);
+    await addToken(db, 'act-l-1', HEX(100), u.buyer, 'launch:lch_c');
+    const { sender, sent } = fakeSender();
+    await dispatchLiveActivities({ db, sender, now: () => NOW });
+    assert.equal(sent.filter(s => (s.push.aps as any).event === 'end').length, 0, 'the order outranks the launch, but no app holds it yet');
+    assert.equal((await db.prepare('SELECT COUNT(*) AS c FROM live_activity_tokens').get<{ c: number | string }>())?.c.toString(), '1');
+    // the new app comes forward and starts the order card: now the launch gives way
+    await addToken(db, 'act-o-1', HEX(100, 'e'), u.buyer, orderKey('o_a'));
+    await dispatchLiveActivities({ db, sender, now: () => NOW + 60_000 });
+    assert.ok(sent.some(s => s.token === HEX(100) && (s.push.aps as any).event === 'end'));
+
+    // marketing staff: the Phase 1 queue card stays, and a launch opening with nobody waiting is no waitlist card at all
+    await db.prepare('UPDATE launches SET starts_at = ? WHERE id = ?').run(iso(NOW + 60 * 60_000), 'lch_c');
+    await order(db, 'p1', u.other, 'PAID', NOW - 600_000);
+    await addToken(db, 'act-f-1', HEX(100, 'f'), u.marketing, 'fulfil', 'org_c');
+    const before = sent.length;
+    await dispatchLiveActivities({ db, sender, now: () => NOW + 120_000 });
+    const m = sent.slice(before).filter(s => s.token === HEX(100, 'f'));
+    assert.ok(m.every(s => (s.push.aps as any).event !== 'end'), 'the queue card is not ended for a waitlist of zero');
+  } finally { await db.close(); }
+});
+
+test('an ending is rendered with its linger even when something else is first; old queues and old gates are not events; the newer cards wake slowly', async () => {
+  const db = await openTestDatabase();
+  try {
+    const u = await world(db); await launch(db, 'lch_c');
+    await order(db, 'o_d', u.buyer, 'FULFILLED', NOW - 60_000);
+    await db.prepare("INSERT INTO supplier_profiles(id,user_id,commercial_name,category,verification_status,created_at,updated_at) VALUES('sp7',?,'x','c','PENDING',?,?)").run(u.buyer, iso(NOW), iso(NOW));
+    await addToken(db, 'act-o-d', HEX(100), u.buyer, orderKey('o_d'));
+    await addToken(db, 'act-v-d', HEX(100, 'd'), u.buyer, 'verify');
+    const { sender, sent } = fakeSender();
+    const r = await dispatchLiveActivities({ db, sender, now: () => NOW });
+    const end = sent.find(s => s.token === HEX(100))!.push.aps as Record<string, any>;
+    assert.equal(end.event, 'end'); assert.equal(end['content-state'].phase, 'delivered'); assert.ok(end['dismissal-date'] > Math.floor(NOW / 1000), 'it lingers');
+    assert.equal(r.nextWakeAt, NOW + WAKE_SLOW_MS, 'only newer cards are held: back off to the slow interval');
+
+    // decide: the newest request is two days old
+    await db.prepare("INSERT INTO recipe_access_grants(id,product_id,creator_id,organization_id,disclosure_level,status,purpose,requested_by_user_id,created_at,updated_at) VALUES('g9','prod_c','cr_c','org_c',1,'REQUESTED','x',?,?,?)").run(u.owner, iso(NOW - 48 * 3_600_000), iso(NOW));
+    assert.ok(over(await readDecide(db, await userRow(db, u.creatorUser), NOW)), 'a request older than a day is not news');
+    assert.ok(!over(await readDecide(db, await userRow(db, u.creatorUser), NOW - 47 * 3_600_000)));
+    // gates: nothing changed for two days
+    assert.ok(!over(await readGates(db, await userRow(db, u.owner), NOW)));
+    assert.ok(over(await readGates(db, await userRow(db, u.owner), NOW + 3 * 86_400_000)), 'a gate stuck for days is not an event');
+  } finally { await db.close(); }
 });

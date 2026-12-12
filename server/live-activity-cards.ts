@@ -49,6 +49,9 @@ export const SERVER_STARTED_KINDS: readonly LiveKind[] = ['launch'];
 export const OUTCOME_WINDOW_MS = 10 * 60_000;
 /** Total steps of a launch gate: the host verified, the contract signed, and the five checks the host ticks. */
 export const GATE_KEYS = ['productionRecipeApproved', 'productNamePriceApproved', 'packagingDataCompleted', 'productionLocationSelected', 'settlementConfigApproved'] as const;
+/** The «waiting for you» card lives this long after the newest request, the gates card this long after the last change to the gate. */
+export const DECIDE_FRESH_MS = 24 * 3_600_000;
+export const GATES_FRESH_MS = 24 * 3_600_000;
 export const GATE_TOTAL = GATE_KEYS.length + 2;
 
 export type UserRow = { id: string; status: string; role: string; host_business_id: string | null };
@@ -166,7 +169,7 @@ async function approvalsQueue(db: MajalDatabase) {
 export const canDecide = (role: string) => role === 'CREATOR' || role === 'HOST_OWNER' || isAdminRole(role);
 
 /** «Waiting for you»: one count, the age of the oldest, nothing about what it is. Zero is a final «all handled». */
-export async function readDecide(db: MajalDatabase, user: UserRow): Promise<LiveReading & { newest?: number }> {
+export async function readDecide(db: MajalDatabase, user: UserRow, now = Date.now()): Promise<LiveReading & { newest?: number }> {
   if (!canDecide(user.role)) return over;
   let parts: ReturnType<typeof waiting>[];
   if (user.role === 'CREATOR') {
@@ -187,6 +190,8 @@ export async function readDecide(db: MajalDatabase, user: UserRow): Promise<Live
   }
   const oldest = Math.min(...parts.filter(p => p.count > 0 && Number.isFinite(p.oldest)).map(p => p.oldest));
   const newest = Math.max(...parts.filter(p => p.count > 0 && Number.isFinite(p.newest)).map(p => p.newest));
+  // An old queue is not news: the card lives DECIDE_FRESH_MS after the newest request arrived, and a new request brings it back.
+  if (Number.isFinite(newest) && now - newest > DECIDE_FRESH_MS) return over;
   const since = Number.isFinite(oldest) ? swiftOf(oldest) : undefined;
   return { over: false, state: since === undefined ? state : { ...state, since }, ...(Number.isFinite(newest) ? { newest } : {}) };
 }
@@ -205,13 +210,20 @@ export async function gateProgress(db: MajalDatabase, collab: GateRow): Promise<
 }
 
 /** The facility owner's collaboration that is signed but not yet live, the one nearest to ready. */
-export async function readGates(db: MajalDatabase, user: UserRow): Promise<LiveReading & { eventKey?: string }> {
+export async function readGates(db: MajalDatabase, user: UserRow, now = Date.now()): Promise<LiveReading & { eventKey?: string }> {
   if (user.role !== 'HOST_OWNER' || !user.host_business_id) return over;
   const rows = await db.prepare("SELECT id, organization_id, updated_at FROM collaborations WHERE organization_id = ? AND stage = 'SIGNED' ORDER BY updated_at DESC, id LIMIT 12").all<GateRow>(user.host_business_id);
   if (!rows.length) return over;
   const scored = await Promise.all(rows.map(async r => ({ r, done: await gateProgress(db, r) })));
   scored.sort((a, b) => b.done - a.done || (a.r.id < b.r.id ? -1 : 1));
   const best = scored[0];
+  // Stuck at 5/7 for days, or ready for days, is not an event: the card lives 24 h after the last change to that gate.
+  const last = await db.prepare(`SELECT MAX(t) AS t FROM (
+      SELECT MAX(updated_at) AS t FROM launch_gate_items WHERE collaboration_id = ?
+      UNION ALL SELECT MAX(created_at) FROM contract_versions WHERE collaboration_id = ?
+      UNION ALL SELECT updated_at FROM collaborations WHERE id = ?) x`).get<{ t: string | null }>(best.r.id, best.r.id, best.r.id);
+  const changed = ms(last?.t);
+  if (!Number.isFinite(changed) || now - changed > GATES_FRESH_MS) return over;
   const state: LiveContentState = { ...base('gates', best.done >= GATE_TOTAL ? 'ready' : 'gates'), count: best.done, cap: GATE_TOTAL };
   return { over: false, state, eventKey: `gates:${best.r.id}` };
 }
@@ -303,6 +315,8 @@ export async function readWaitlist(db: MajalDatabase, user: UserRow, now: number
   const row = await db.prepare(`SELECT COUNT(*) AS c FROM drop_waitlist w JOIN launches l ON l.id = w.launch_id
     WHERE l.organization_id = ? AND l.status = 'LIVE' AND l.starts_at > ? AND l.starts_at <= ? AND w.status = 'WAITING'`)
     .get<{ c: number | string }>(user.host_business_id, new Date(now).toISOString(), new Date(now + SOON_WINDOW_MS).toISOString());
+  // Nobody waiting is not an event: no card (a quiet organisation never gets a countdown to nothing).
+  if (num(row?.c) === 0) return over;
   return { over: false, state: { ...base('waitlist', 'waiting'), count: num(row?.c), opensAt: toSwiftDate(opens) } };
 }
 
@@ -343,10 +357,10 @@ export async function readCard(input: CandidateInput, key: string): Promise<{ re
     case 'order': return { reading: await readOrder(db, user.id, key.slice('order:'.length), now), eventKey: key };
     case 'mine': return { reading: await readMine(db, user, key.slice('mine:'.length), now), eventKey: key };
     case 'decide': {
-      const reading = await readDecide(db, user);
+      const reading = await readDecide(db, user, now);
       return { reading, eventKey: reading.newest !== undefined ? `decide:${reading.newest}` : 'decide' };
     }
-    case 'gates': { const r = await readGates(db, user); return { reading: r, eventKey: r.eventKey ?? 'gates' }; }
+    case 'gates': { const r = await readGates(db, user, now); return { reading: r, eventKey: r.eventKey ?? 'gates' }; }
     case 'review': return { reading: await readReview(db, user, now), eventKey: 'review' };
     case 'verify': return { reading: await readVerify(db, user, now), eventKey: 'verify' };
     case 'waitlist': return { reading: await readWaitlist(db, user, now), eventKey: 'waitlist' };
@@ -438,11 +452,21 @@ export async function personCards(input: CandidateInput): Promise<PersonCards> {
   return { candidates, primary, others: primary && !primary.reading.over && !primary.reading.final ? Math.max(0, live.length - 1) : 0 };
 }
 
-/** The reading a held card should show: its own, with the number of other moments; or over when it is not this person's first. */
-export function readingForHeld(person: PersonCards, key: string): LiveReading {
+/**
+ * The reading a held card should show. A held card is ended for a better one ONLY when the better one is itself held on a device of this
+ * person (proof that the app follows /cards) or is one the server starts by itself (a launch about to open). Otherwise an older app, which
+ * cannot start the better card, would be left with no card at all: the held card stays and /cards swaps it when the new app comes forward.
+ */
+export function readingForHeld(person: PersonCards, key: string, held: ReadonlySet<string> = new Set()): LiveReading {
   const mine = person.candidates.find(c => c.key === key);
   if (!mine || mine.reading.over) return over;
-  if (person.primary?.key !== key) return over;
+  // An ending always gets its last render and its linger (a delivered order is not dropped silently).
   if (mine.reading.final) return mine.reading;
-  return person.others > 0 ? { over: false, state: { ...mine.reading.state, others: person.others } } : mine.reading;
+  const primary = person.primary;
+  if (primary && primary.key !== key && !primary.reading.over && !primary.reading.final) {
+    const replacementWillShow = held.has(primary.key) || (primary.kind === 'launch' && !primary.reading.over && primary.reading.state?.phase === 'soon');
+    if (replacementWillShow) return over;
+    return mine.reading;
+  }
+  return person.others > 0 && primary?.key === key ? { over: false, state: { ...mine.reading.state, others: person.others } } : mine.reading;
 }

@@ -17,9 +17,9 @@ struct MajalLiveActivity: Widget {
                 if MajalLiveCards.isNew(context.state.kind) {
                     // Phase 7: the shared patterns drawn with Majal's identity (MajalLiveTheme).
                     LiveFamily {
-                        MajalPatternCard(state: context.state, surface: .small).padding(8)
+                        MajalPatternCard(state: context.state, surface: .small, stale: context.isStale).padding(8)
                     } full: {
-                        MajalPatternLock(state: context.state, key: context.attributes.identity.key)
+                        MajalPatternLock(state: context.state, stale: context.isStale, key: context.attributes.identity.key)
                     }
                 } else {
                     LiveFamily {
@@ -58,7 +58,7 @@ struct MajalLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     if MajalLiveCards.isNew(s.kind) {
                         // One card, one hide button (in the accessory slot), the pattern's own words and shape.
-                        MajalPatternCard(state: s, surface: .expanded) { MajalPatternHide(key: context.attributes.identity.key) }
+                        MajalPatternCard(state: s, surface: .expanded, stale: stale) { MajalPatternHide(key: context.attributes.identity.key) }
                             .liveCardLanguage(english: false)
                     } else {
                         VStack(spacing: 6) {
@@ -71,17 +71,17 @@ struct MajalLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                if MajalLiveCards.isNew(s.kind) { MajalPatternCompact.leading(s) }
+                if MajalLiveCards.isNew(s.kind) { MajalPatternCompact.leading(s, stale: stale) }
                 else { MajalGlyph(state: s).accessibilityLabel(Text(verbatim: MajalLiveText.spoken(s, stale: stale))) }
             } compactTrailing: {
-                if MajalLiveCards.isNew(s.kind) { MajalPatternCompact.trailing(s).frame(maxWidth: 52) }
+                if MajalLiveCards.isNew(s.kind) { MajalPatternCompact.trailing(s, stale: stale).frame(maxWidth: 52) }
                 else {
                     MajalBigValue(state: s, stale: stale)
                         .font(.system(.caption, design: .rounded).weight(.bold))
                         .frame(maxWidth: 52)
                 }
             } minimal: {
-                if MajalLiveCards.isNew(s.kind) { MajalPatternCompact.minimal(s) }
+                if MajalLiveCards.isNew(s.kind) { MajalPatternCompact.minimal(s, stale: stale) }
                 else { MajalGlyph(state: s).accessibilityLabel(Text(verbatim: MajalLiveText.spoken(s, stale: stale))) }
             }
             .keylineTint(MajalPalette.tint)
@@ -118,10 +118,11 @@ private struct MajalPatternHide: View {
 @available(iOS 16.2, *)
 private struct MajalPatternLock: View {
     let state: MajalLiveState
+    var stale = false
     let key: String
     @Environment(\.isLuminanceReduced) private var reduced
     var body: some View {
-        MajalPatternCard(state: state, surface: reduced ? .alwaysOn : .lockScreen) { if !reduced { MajalPatternHide(key: key) } }
+        MajalPatternCard(state: state, surface: reduced ? .alwaysOn : .lockScreen, stale: stale) { if !reduced { MajalPatternHide(key: key) } }
             .liveCardLanguage(english: false)
             .activityBackgroundTint(LiveDim.background(MajalPalette.deep, reduced))
             .activitySystemActionForegroundColor(LiveDim.color(MajalPalette.tint, reduced))

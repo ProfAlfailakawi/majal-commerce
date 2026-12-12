@@ -5,7 +5,7 @@ import type { MajalDatabase } from './database';
 import { LIVE_TOKEN_PATTERN, type ApnsResult, type LiveActivityPush } from './apns-push';
 import { kindOfKey, personCards, readCard, readingForHeld, type PersonCards } from './live-activity-cards';
 import {
-  ACTIVITY_MAX_MS, FINAL_LINGER_S, FULFIL_KEY, LAUNCH_KEY, OPENED_ALERT, SOON_WINDOW_MS, START_ALERT, WAKE_EVERY_MS,
+  ACTIVITY_MAX_MS, FINAL_LINGER_S, FULFIL_KEY, LAUNCH_KEY, GATES_READY_ALERT, OPENED_ALERT, SOON_WINDOW_MS, START_ALERT, WAKE_EVERY_MS,
   cardKindFor, decidePush, isHostRole, launchKey, launchReading, liveAps, readFulfil, readLaunch, stateHash, toSwiftDate,
   type LiveContentState, type LiveKind, type LiveReading
 } from './live-activity-state';
@@ -57,6 +57,7 @@ export const MAX_TOKEN_ROWS = 2000;
 /** Remote starts sent in one run; the rest continue in the next. */
 export const MAX_STARTS_PER_RUN = 300;
 const IN_CHUNK = 400;
+export const WAKE_SLOW_MS = 15 * 60_000;
 const marks = (n: number) => Array.from({ length: n }, () => '?').join(',');
 
 /** Users of these ids, in a few batched queries. `host_business_id` is the validated organisation (an ACTIVE membership in that role), or null. */
@@ -98,7 +99,7 @@ async function readingFor(row: TokenRow, user: UserRow | undefined, ctx: RunCont
     person = personCards({ db: ctx.db, user, now: ctx.now, held: ctx.held.get(user.id) ?? [], cache: ctx.cache });
     ctx.people.set(user.id, person);
   }
-  return readingForHeld(await person, row.card_key);
+  return readingForHeld(await person, row.card_key, new Set(ctx.held.get(user.id) ?? []));
 }
 
 type RunContext = { db: MajalDatabase; now: number; cache: Map<string, Promise<LiveReading>>; people: Map<string, Promise<PersonCards>>; held: Map<string, string[]> };
@@ -131,6 +132,7 @@ export async function dispatchLiveActivities(deps: DispatchDeps): Promise<Dispat
   const ctx: RunContext = { db, now: at, cache, people: new Map(), held };
   const opensAt: number[] = [];
   let counted = false;
+  let countedSlow = false;
 
   for (const row of rows) {
     if (expired()) { cut = true; break; }
@@ -142,7 +144,7 @@ export async function dispatchLiveActivities(deps: DispatchDeps): Promise<Dispat
     if (!reading.over && reading.state.phase === 'soon' && reading.state.opensAt !== undefined) opensAt.push((reading.state.opensAt + 978_307_200) * 1000);
     const hash = reading.over ? null : stateHash(reading.state);
     const decision = decidePush({ lastHash: row.last_hash, lastPhase: row.last_phase, lastPushAt: row.last_push_at, createdAt: row.created_at }, reading, hash, at);
-    if (!reading.over && reading.state.phase !== 'soon' && !reading.final) counted = true;
+    if (!reading.over && reading.state.phase !== 'soon' && !reading.final) { if (reading.state.kind === 'launch' || reading.state.kind === 'fulfil') counted = true; else countedSlow = true; }
     if (!decision) continue;
 
     if (decision.event === 'end') {
@@ -164,8 +166,13 @@ export async function dispatchLiveActivities(deps: DispatchDeps): Promise<Dispat
     // One sound only: the system notification of the sale opening already reaches a person who has the app's alerts on.
     let alert = undefined;
     if (decision.alert) {
-      alertUsers ??= await usersWithAlerts(db, rows.map(r => r.user_id));
-      alert = alertUsers.has(row.user_id) ? { ...OPENED_ALERT } : { ...OPENED_ALERT, sound: 'default' as const };
+      if (state.kind === 'gates') {
+        // No notification of the app says this, so this alert is the only sound.
+        alert = { ...GATES_READY_ALERT, sound: 'default' as const };
+      } else {
+        alertUsers ??= await usersWithAlerts(db, rows.map(r => r.user_id));
+        alert = alertUsers.has(row.user_id) ? { ...OPENED_ALERT } : { ...OPENED_ALERT, sound: 'default' as const };
+      }
     }
     let sent: ApnsResult;
     try {
@@ -186,7 +193,7 @@ export async function dispatchLiveActivities(deps: DispatchDeps): Promise<Dispat
     result.started = started.sent;
     if (started.more) cut = true;
   }
-  result.nextWakeAt = await nextWake(db, at, counted, opensAt);
+  result.nextWakeAt = await nextWake(db, at, counted, opensAt, countedSlow);
   // Cut short: continue a few seconds later instead of holding the wake-up open.
   if (cut) result.nextWakeAt = Math.min(result.nextWakeAt ?? Infinity, clock() + CONTINUE_AFTER_MS);
   return result;
@@ -198,9 +205,11 @@ const emptyState = (key: string): LiveContentState => {
 };
 
 /** When the next run is needed: soon while a counted card is up, at a sale's opening, and an hour before a scheduled one. */
-async function nextWake(db: MajalDatabase, at: number, counted: boolean, opens: number[]): Promise<number | null> {
+async function nextWake(db: MajalDatabase, at: number, counted: boolean, opens: number[], countedSlow = false): Promise<number | null> {
   const candidates: number[] = [];
   if (counted) candidates.push(at + WAKE_EVERY_MS);
+  // The newer cards change rarely: they are looked at every 15 minutes (the 12-minute repeat keeps them from going stale), not every 3.
+  else if (countedSlow) candidates.push(at + WAKE_SLOW_MS);
   candidates.push(...opens.filter(t => t > at));
   const anyStartToken = await db.prepare('SELECT 1 AS x FROM live_activity_start_tokens LIMIT 1').get();
   if (anyStartToken) {
@@ -363,7 +372,8 @@ export function createLiveActivityRouter(db: MajalDatabase, authConfig: AuthConf
     } else {
       // The newer cards are started by the signed-in app only (never by a start ticket), and only for a moment that is this person's own.
       if (req.liveActor!.viaTicket) return fail(res, 403, 'غير مسموح.', 'FORBIDDEN');
-      const { reading } = await readCard({ db, user, now: now(), held: [] }, key);
+      const validated = (await loadUsers(db, [user.id])).get(user.id) ?? user;
+      const { reading } = await readCard({ db, user: validated, now: now(), held: [] }, key);
       if (reading.over) return fail(res, 404, 'البطاقة غير متاحة.', 'NOT_FOUND');
     }
     const existing = await db.prepare('SELECT user_id FROM live_activity_tokens WHERE activity_id = ?').get<{ user_id: string }>(activityId);

@@ -168,6 +168,8 @@ export function decidePush(record: PushRecord, reading: LiveReading, hash: strin
 export type Alert = { title: string; body: string; sound?: 'default' };
 /** The words of the two alerts. No name, number or amount. */
 export const OPENED_ALERT: Alert = { title: 'فُتح البيع', body: 'إطلاق تتابعه صار متاحًا الآن.' };
+/** The facility owner's decisive moment: every launch gate is done. No notification of the app says this, so the card carries its own sound. */
+export const GATES_READY_ALERT: Alert = { title: 'جاهزية الإطلاق اكتملت', body: 'كل البنود جاهزة. افتح التطبيق لتبدأ الإطلاق.' };
 export const START_ALERT: Alert = { title: 'إطلاق ستتابعه يفتح قريبًا', body: 'ظهر على شاشة القفل ليبقى أمامك.' };
 
 /** The `aps` dictionary of one Live Activity push (Apple: «Starting and updating Live Activities with ActivityKit push notifications»). */
@@ -182,7 +184,10 @@ export function liveAps(
     aps['dismissal-date'] = timestamp + (options.lingerSeconds ?? 0);
   } else {
     // A countdown goes stale when the sale opens; a count, half an hour after the last push.
-    aps['stale-date'] = state.phase === 'soon' && state.opensAt !== undefined ? state.opensAt + SWIFT_EPOCH_S : timestamp + STALE_AFTER_S;
+    const opens = state.opensAt !== undefined ? state.opensAt + SWIFT_EPOCH_S : undefined;
+    // A countdown goes stale when the sale opens; a count, half an hour after the last push (a waitlist countdown: at the opening if that is sooner).
+    aps['stale-date'] = state.phase === 'soon' && opens !== undefined ? opens
+      : state.phase === 'waiting' && opens !== undefined ? Math.min(opens, timestamp + STALE_AFTER_S) : timestamp + STALE_AFTER_S;
     aps['relevance-score'] = relevance(state);
   }
   if (event === 'start') {
