@@ -172,9 +172,8 @@ final class MajalLiveNotice {
             builder.setShowWhen(false);
         }
         int progress = MajalLiveLogic.progress(card);
-        // Android 16 Live Updates where the system grants it; an ordinary ongoing notification elsewhere.
         if (progress >= 0) builder.setProgress(100, progress, false);
-        builder.setRequestPromotedOngoing(true);
+        // Merchant queue updates remain ordinary ongoing notifications.
         try {
             manager.notify(ID, builder.build());
         } catch (SecurityException refused) {
