@@ -62,8 +62,16 @@ enum MajalLiveBuild {
     /// Higher wins the Dynamic Island and the top of the Lock Screen when several cards are up. The same table as the server's
     /// `relevance` (server/live-activity-state.ts), so a card the server updates keeps its place; the contract test pins both.
     static func relevance(_ s: MajalLiveState) -> Double {
-        if s.kind == "fulfil" { return s.phase == "queue" ? 80 : 40 }
-        return s.phase == "live" ? 90 : s.phase == "soon" ? 50 : 40
+        switch s.kind {
+        case "fulfil": return s.phase == "queue" ? 80 : 40
+        case "decide": return s.phase == "queue" ? 75 : 40
+        case "order": return s.phase == "received" ? 70 : 40
+        case "gates": return s.phase == "ready" ? 68 : s.phase == "gates" ? 65 : 40
+        case "waitlist": return s.phase == "waiting" ? 55 : 40
+        case "mine": return s.phase == "live" ? 60 : s.phase == "soon" ? 50 : 40
+        case "review", "verify": return s.phase == "pending" ? 45 : 40
+        default: return s.phase == "live" ? 90 : s.phase == "soon" ? 50 : 40
+        }
     }
 
     private static func identity(_ i: MMarketItem) -> MajalLiveIdentity { MajalLiveIdentity(key: "launch:" + i.id, kind: "launch") }

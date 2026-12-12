@@ -66,6 +66,16 @@
 		1C4AB11514BAD0B4E24042E3 /* LiveKitViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAFD7CC3A3CEF6E467980D82 /* LiveKitViews.swift */; };
 		1D87991DB6F1B99C18FE4904 /* LiveKitOutbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0770B97D5EA72C99B0C6D7D4 /* LiveKitOutbox.swift */; };
 		3A60140CDC4FF0D712C2FB9E /* LiveKitCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A86FDBD1EA14BD535BFB7B89 /* LiveKitCoordinator.swift */; };
+		B700A91D952D26F8FEAAE744 /* MajalLiveCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D03A5D30A76C21AC444506F /* MajalLiveCards.swift */; };
+		76E877B4CAD18D7AC90761BB /* MajalLiveCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D03A5D30A76C21AC444506F /* MajalLiveCards.swift */; };
+		5EB2633AB7BF81091D3933F9 /* MajalLiveTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F42D5346179A88D3479A0AA5 /* MajalLiveTheme.swift */; };
+		9B990219233604B3CB0CD1B9 /* LiveKitPatterns.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E43D0A40BF4F835D2BC705F /* LiveKitPatterns.swift */; };
+		CFA1278A37102E59807CBA2E /* LiveKitPatterns.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E43D0A40BF4F835D2BC705F /* LiveKitPatterns.swift */; };
+		843047A25FB12B6375172D44 /* LiveKitCalm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B2F0BA0FE81D74624CAE040 /* LiveKitCalm.swift */; };
+		0F1914EDE5111C7DBEB13BD1 /* LiveKitCalm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B2F0BA0FE81D74624CAE040 /* LiveKitCalm.swift */; };
+		42209B16C75DC1F4D017854B /* LiveKitPatternViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1EE34F445A5DF86D9B096C8 /* LiveKitPatternViews.swift */; };
+		0F7D89821A814267C08A19FC /* LiveKitCalmState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 138BF07C40F4C541D15D0456 /* LiveKitCalmState.swift */; };
+		71DD67DCB4B8546A3912BF55 /* LiveKitCalmState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 138BF07C40F4C541D15D0456 /* LiveKitCalmState.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -150,6 +160,12 @@
 		AAFD7CC3A3CEF6E467980D82 /* LiveKitViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitViews.swift; sourceTree = "<group>"; };
 		0770B97D5EA72C99B0C6D7D4 /* LiveKitOutbox.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitOutbox.swift; sourceTree = "<group>"; };
 		A86FDBD1EA14BD535BFB7B89 /* LiveKitCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitCoordinator.swift; sourceTree = "<group>"; };
+		9D03A5D30A76C21AC444506F /* MajalLiveCards.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MajalLiveCards.swift; sourceTree = "<group>"; };
+		F42D5346179A88D3479A0AA5 /* MajalLiveTheme.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MajalLiveTheme.swift; sourceTree = "<group>"; };
+		3E43D0A40BF4F835D2BC705F /* LiveKitPatterns.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitPatterns.swift; sourceTree = "<group>"; };
+		7B2F0BA0FE81D74624CAE040 /* LiveKitCalm.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitCalm.swift; sourceTree = "<group>"; };
+		C1EE34F445A5DF86D9B096C8 /* LiveKitPatternViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitPatternViews.swift; sourceTree = "<group>"; };
+		138BF07C40F4C541D15D0456 /* LiveKitCalmState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitCalmState.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -242,6 +258,8 @@
 				C0FFEE6A0000000000000001 /* MajalOpenIntents.swift */,
 				06C78F047B6BB3971A81DE09 /* MajalLive.swift */,
 				0342DD0D41A6318997352988 /* MajalLiveAttributes.swift */,
+				F42D5346179A88D3479A0AA5 /* MajalLiveTheme.swift */,
+				9D03A5D30A76C21AC444506F /* MajalLiveCards.swift */,
 			);
 			name = Shared;
 			path = Shared;
@@ -296,6 +314,10 @@
 				AAFD7CC3A3CEF6E467980D82 /* LiveKitViews.swift */,
 				0770B97D5EA72C99B0C6D7D4 /* LiveKitOutbox.swift */,
 				A86FDBD1EA14BD535BFB7B89 /* LiveKitCoordinator.swift */,
+				138BF07C40F4C541D15D0456 /* LiveKitCalmState.swift */,
+				C1EE34F445A5DF86D9B096C8 /* LiveKitPatternViews.swift */,
+				7B2F0BA0FE81D74624CAE040 /* LiveKitCalm.swift */,
+				3E43D0A40BF4F835D2BC705F /* LiveKitPatterns.swift */,
 			);
 			name = LiveActivityKit;
 			path = ../../LiveActivityKit/Sources;
@@ -445,6 +467,10 @@
 				D5C399D0353BEA264A29D794 /* MajalRolesScreens.swift in Sources */,
 				2A3719BBB56EB0EA14503C2D /* MajalRoleModels.swift in Sources */,
 				A0A5469702A671454D61DE7C /* MajalLive.swift in Sources */,
+				0F7D89821A814267C08A19FC /* LiveKitCalmState.swift in Sources */,
+				843047A25FB12B6375172D44 /* LiveKitCalm.swift in Sources */,
+				9B990219233604B3CB0CD1B9 /* LiveKitPatterns.swift in Sources */,
+				B700A91D952D26F8FEAAE744 /* MajalLiveCards.swift in Sources */,
 				2AA5E6C7CC81627EB2F34BC2 /* MajalLiveAttributes.swift in Sources */,
 				924FEA055C68A3BCC2D3F259 /* MajalLiveBuild.swift in Sources */,
 				888D76096B5A8625ECB8CB42 /* MajalLiveController.swift in Sources */,
@@ -464,6 +490,12 @@
 				7BBAA6C6D154265B7BA685D9 /* MajalShared.swift in Sources */,
 				C0FFEE6A0000000000000003 /* MajalOpenIntents.swift in Sources */,
 				FA73F036F01A690A473F7D4D /* MajalLive.swift in Sources */,
+				71DD67DCB4B8546A3912BF55 /* LiveKitCalmState.swift in Sources */,
+				42209B16C75DC1F4D017854B /* LiveKitPatternViews.swift in Sources */,
+				0F1914EDE5111C7DBEB13BD1 /* LiveKitCalm.swift in Sources */,
+				CFA1278A37102E59807CBA2E /* LiveKitPatterns.swift in Sources */,
+				5EB2633AB7BF81091D3933F9 /* MajalLiveTheme.swift in Sources */,
+				76E877B4CAD18D7AC90761BB /* MajalLiveCards.swift in Sources */,
 				C81CC46AEABD4EE22281A7B7 /* MajalLiveAttributes.swift in Sources */,
 				D27BB4B060FE77169D59045B /* MajalLiveActivity.swift in Sources */,
 				A4DFF027B87F4E753DB70B9F /* LiveKitCore.swift in Sources */,

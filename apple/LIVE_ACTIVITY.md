@@ -51,3 +51,24 @@ opened or left and about every 15 minutes, with one sound when a countdown becom
 ## Tests
 `server/live-activity.test.ts` (state, dispatch, routes, wake), `apple/NativeTests` (`MajalLiveTests`, with the JSON
 contract `majal-live-contract.json` that both sides read), `google/android` (`MajalLiveLogicTest`).
+
+## Phase 7: what a person waits for (cards beyond the launch and the queue)
+Seven more cards, all read-only and all drawn with the kit's shared patterns (`LivePatternView`) in Majal's own colours (`MajalLiveTheme`: midnight navy and brass, system symbols only, no image, so no logo).
+
+| Card | Who | What it says | Pattern | Server key |
+|---|---|---|---|---|
+| order | a buyer | «قيد التجهيز» until the order is handed over, then «تم التسليم» | approval path (2 stations) | `order:<id>` |
+| decide | creator, facility owner, supervisor | how many decisions wait (access requests, offers, signatures; a supervisor's approval queues) and how long the oldest has waited | queue | `decide` |
+| gates | facility owner | launch readiness «5/7», then «جاهز للإطلاق» (the one decisive moment: priority 10 and one sound) | numbered steps | `gates` |
+| mine | creator | units left of the cap while the creator's own launch sells; «نفدت الكمية» | drain gauge | `mine:<launch>` |
+| review | creator | a product waiting for the administration's review, then «تم الاعتماد» or «أُعيد بملاحظات» (never the note) | approval path (3 stations) | `review` |
+| verify | supplier | the supplier verification status only (never the registration number or the note) | approval path (3 stations) | `verify` |
+| waitlist | marketing staff | how many people wait for the next opening inside 3 hours, and when it opens | deadline | `waitlist` |
+
+**One card per person.** The server lists every moment a person could be shown, ranks them with the kit's comparator (class, earlier end, written rank; the table is in `server/live-activity-cards.ts` `RANK` and `MajalLiveCards.rank`, pinned by `majal-live-contract.json`), keeps the first and ends any held card that is not first. The first carries «و2 غيرها». A device that holds a Phase 1 card with nothing better beside it keeps it exactly as before.
+**How they start.** The app asks `GET /live-activity/cards` when it opens or comes forward (`MajalNative.refreshOutside`), starts the card the server named (when the system allows Live Activities; nothing is asked of the person), and registers its update token; the server keeps it fresh and ends it. Only a launch is started by the server's push-to-start. Nothing new runs always-on: the same Cloud Tasks wake-ups (and the 60-second loop that runs only while the instance serves someone) carry these readings.
+**Priority.** 5 is silent. 10 is only for a decisive moment: a sale opening (launch) and a launch gate becoming complete. A change of count or phase on a newer card is a silent 5; its first push is a 5.
+**«إخفاء».** Remembers the event (a new event of the same card shows again), not the card.
+**Never shown:** names, addresses, amounts, an order's contents, a product's title, a note, a registration number. The settlement, the cart, the payment link and loyalty are not cards. The Lock Screen strings are pinned in `MajalLiveCardsTests.testEveryLockScreenStringIsAStatusACountOrATime`.
+**Gallery.** `LIVE_GALLERY_DIR=<scratch> ~/.appstoreconnect/rel/heavy.sh apple/majal-live-gallery.sh` renders every state (the catalog is `apple/MajalLiveGallery`); the kit is copied to a scratch folder, never edited.
+**Deferred (section 8 decisions, not assumed):** a settlement or payout card, loyalty, a cart or checkout card, any pay button or link, spoken output, and mounting the kit's control-centre page (`LiveControlCenterView`).

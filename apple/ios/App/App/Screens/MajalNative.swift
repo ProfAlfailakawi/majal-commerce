@@ -254,6 +254,7 @@ final class MajalNative: ObservableObject {
         let role = self.role
         outsideTask = Task { @MainActor in
             await majalRefreshUnread()   // the rail bell's badge
+            await MajalLive.shared.refreshCards()   // Phase 7: the one card the server picks for this person (before the Phase 1 readings below)
             await MajalMarketModel().load(force: force)
             if Task.isCancelled { return }
             if MRole.isHost(role) { await MajalWarRoomModel().loadRoom(force: force) }

@@ -34,7 +34,7 @@ export interface LiveContentState {
   since?: number;
   /** Phase 7: how many other moments wait behind this one («و2 غيرها»). Left out when 0. */
   others?: number;
-  /** Phase 7: a path card's current station and how many stations it has (review, verify). Left out otherwise. */
+  /** Phase 7: a path card's current station (0-based: 1 is under review, 2 the decision) and how many stations it has (review, verify). Left out otherwise. */
   step?: number;
   steps?: number;
 }

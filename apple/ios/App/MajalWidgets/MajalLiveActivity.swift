@@ -13,10 +13,21 @@ import ActivityKit
 struct MajalLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: MajalLiveAttributes.self) { context in
-            LiveFamily {
-                MajalSmall(state: context.state, stale: context.isStale)
-            } full: {
-                MajalLockScreen(state: context.state, stale: context.isStale, key: context.attributes.identity.key)
+            Group {
+                if MajalLiveCards.isNew(context.state.kind) {
+                    // Phase 7: the shared patterns drawn with Majal's identity (MajalLiveTheme).
+                    LiveFamily {
+                        MajalPatternCard(state: context.state, surface: .small).padding(8)
+                    } full: {
+                        MajalPatternLock(state: context.state, key: context.attributes.identity.key)
+                    }
+                } else {
+                    LiveFamily {
+                        MajalSmall(state: context.state, stale: context.isStale)
+                    } full: {
+                        MajalLockScreen(state: context.state, stale: context.isStale, key: context.attributes.identity.key)
+                    }
+                }
             }
             .widgetURL(MajalLink.url(MajalLiveLink.destination(context.state)))
         } dynamicIsland: { context in
@@ -26,35 +37,52 @@ struct MajalLiveActivity: Widget {
             return DynamicIsland {
                 // Every expanded region opens the screen the card is about (the launch, or the war room).
                 DynamicIslandExpandedRegion(.leading) {
-                    Link(destination: destination) { MajalGlyph(state: s).font(.title2).padding(.leading, 4) }
-                        .liveDirection(english: false).accessibilityLabel(Text(verbatim: MajalLiveText.openLabel(s)))
+                    if !MajalLiveCards.isNew(s.kind) {
+                        Link(destination: destination) { MajalGlyph(state: s).font(.title2).padding(.leading, 4) }
+                            .liveDirection(english: false).accessibilityLabel(Text(verbatim: MajalLiveText.openLabel(s)))
+                    }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Link(destination: destination) { MajalBigValue(state: s, stale: stale).font(.system(.title3, design: .rounded).weight(.heavy)).padding(.trailing, 4) }
+                    if !MajalLiveCards.isNew(s.kind) {
+                        Link(destination: destination) { MajalBigValue(state: s, stale: stale).font(.system(.title3, design: .rounded).weight(.heavy)).padding(.trailing, 4) }
+                    }
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Link(destination: destination) {
-                        Text(MajalLiveText.headline(s)).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                    if !MajalLiveCards.isNew(s.kind) {
+                        Link(destination: destination) {
+                            Text(MajalLiveText.headline(s)).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                        }
+                        .liveDirection(english: false).liveTypeCap()
                     }
-                    .liveDirection(english: false).liveTypeCap()
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 6) {
-                        MajalMeter(state: s, compact: true, reduced: false)
-                        MajalWaiting(state: s, reduced: false)
-                        if stale { MajalStaleLine(state: s, reduced: false) }
-                        if #available(iOS 17.0, *) { MajalLiveHideButton(key: context.attributes.identity.key) }
+                    if MajalLiveCards.isNew(s.kind) {
+                        // One card, one hide button (in the accessory slot), the pattern's own words and shape.
+                        MajalPatternCard(state: s, surface: .expanded) { MajalPatternHide(key: context.attributes.identity.key) }
+                            .liveCardLanguage(english: false)
+                    } else {
+                        VStack(spacing: 6) {
+                            MajalMeter(state: s, compact: true, reduced: false)
+                            MajalWaiting(state: s, reduced: false)
+                            if stale { MajalStaleLine(state: s, reduced: false) }
+                            if #available(iOS 17.0, *) { MajalLiveHideButton(key: context.attributes.identity.key) }
+                        }
+                        .liveDirection(english: false).liveTypeCap()
                     }
-                    .liveDirection(english: false).liveTypeCap()
                 }
             } compactLeading: {
-                MajalGlyph(state: s).accessibilityLabel(Text(verbatim: MajalLiveText.spoken(s, stale: stale)))
+                if MajalLiveCards.isNew(s.kind) { MajalPatternCompact.leading(s) }
+                else { MajalGlyph(state: s).accessibilityLabel(Text(verbatim: MajalLiveText.spoken(s, stale: stale))) }
             } compactTrailing: {
-                MajalBigValue(state: s, stale: stale)
-                    .font(.system(.caption, design: .rounded).weight(.bold))
-                    .frame(maxWidth: 52)
+                if MajalLiveCards.isNew(s.kind) { MajalPatternCompact.trailing(s).frame(maxWidth: 52) }
+                else {
+                    MajalBigValue(state: s, stale: stale)
+                        .font(.system(.caption, design: .rounded).weight(.bold))
+                        .frame(maxWidth: 52)
+                }
             } minimal: {
-                MajalGlyph(state: s).accessibilityLabel(Text(verbatim: MajalLiveText.spoken(s, stale: stale)))
+                if MajalLiveCards.isNew(s.kind) { MajalPatternCompact.minimal(s) }
+                else { MajalGlyph(state: s).accessibilityLabel(Text(verbatim: MajalLiveText.spoken(s, stale: stale))) }
             }
             .keylineTint(MajalPalette.tint)
             .widgetURL(MajalLink.url(MajalLiveLink.destination(s)))
@@ -77,9 +105,42 @@ private struct MajalLiveHideButton: View {
     }
 }
 
+/// The Phase 7 hide button (the same intent as Phase 1), in the pattern card's accessory slot.
+@available(iOS 16.2, *)
+private struct MajalPatternHide: View {
+    let key: String
+    var body: some View {
+        if #available(iOS 17.0, *) { MajalLiveHideButton(key: key) }
+    }
+}
+
+/// The Phase 7 Lock Screen card: the shared pattern on Majal's midnight navy. The Always-On display dims it (the kit does the dimming).
+@available(iOS 16.2, *)
+private struct MajalPatternLock: View {
+    let state: MajalLiveState
+    let key: String
+    @Environment(\.isLuminanceReduced) private var reduced
+    var body: some View {
+        MajalPatternCard(state: state, surface: reduced ? .alwaysOn : .lockScreen) { if !reduced { MajalPatternHide(key: key) } }
+            .liveCardLanguage(english: false)
+            .activityBackgroundTint(LiveDim.background(MajalPalette.deep, reduced))
+            .activitySystemActionForegroundColor(LiveDim.color(MajalPalette.tint, reduced))
+    }
+}
+
 /// Where a tap opens: the destinations the app's own dock already has.
 enum MajalLiveLink {
-    static func destination(_ s: MajalLiveState) -> String { s.kind == "fulfil" ? "HOST:WAR_ROOM" : "CONSUMER" }
+    /// A tap opens the app where the card's subject lives: the war room, the market, or the person's own surface (a role id the app already knows).
+    static func destination(_ s: MajalLiveState) -> String {
+        switch s.kind {
+        case "fulfil": return "HOST:WAR_ROOM"
+        case "gates", "waitlist": return "HOST"
+        case "mine", "review": return "CREATOR"
+        case "verify": return "SUPPLIER"
+        case "decide": return ""
+        default: return "CONSUMER"
+        }
+    }
 }
 
 /// Arabic words, Latin digits (a number goes through String, never a localized formatter).
