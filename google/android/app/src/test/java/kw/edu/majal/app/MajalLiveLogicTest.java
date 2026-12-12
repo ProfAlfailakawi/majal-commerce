@@ -8,6 +8,13 @@ import org.junit.Test;
 
 public class MajalLiveLogicTest {
 
+    @Test public void expiryPreventsStaleQueueAndZeroCountdown() {
+        long now = 1_000_000L;
+        assertEquals(30 * 60 * 1000L, MajalLiveLogic.timeoutMs(queue("queue", 2, 0, now - 5000), now));
+        assertEquals(10_000L, MajalLiveLogic.timeoutMs(launch("soon", 0, 40, now + 10_000), now));
+        assertEquals(1L, MajalLiveLogic.timeoutMs(launch("soon", 0, 40, now - 1), now));
+    }
+
     private static MajalLiveLogic.Card launch(String phase, int sold, int cap, long opensAt) {
         return new MajalLiveLogic.Card("launch:L1", "launch", phase, "مجبوس الدياي", sold, cap, 0, 0, opensAt, 0);
     }

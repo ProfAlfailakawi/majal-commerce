@@ -163,6 +163,7 @@ final class MajalLiveNotice {
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setOnlyAlertOnce(!alert)
             .setOngoing(true)
+            .setTimeoutAfter(MajalLiveLogic.timeoutMs(card, System.currentTimeMillis()))
             .addAction(0, "إخفاء", PendingIntent.getBroadcast(context, 1, hide, flags));
         long clock = MajalLiveLogic.clockMs(card, System.currentTimeMillis());
         if (clock > 0) {

@@ -78,6 +78,15 @@ final class MajalLiveLogic {
 
     static boolean countsDown(Card card) { return "soon".equals(card.phase); }
 
+    /** A missed job must never leave an old count or a countdown at 0:00 on the phone. */
+    static long timeoutMs(Card card, long nowMs) {
+        long maxAge = 30 * 60 * 1000L;
+        if ("soon".equals(card.phase) && card.opensAtMs > 0) {
+            return Math.max(1, Math.min(maxAge, card.opensAtMs - nowMs));
+        }
+        return maxAge;
+    }
+
     /** One sound, only when a countdown has just turned into the sale being open. */
     static boolean alerts(String previousPhase, String phase) {
         return "soon".equals(previousPhase) && "live".equals(phase);
