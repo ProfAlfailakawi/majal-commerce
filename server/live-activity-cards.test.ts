@@ -308,7 +308,7 @@ test('dispatch: an order card updates silently, ends with a short linger when ha
     assert.equal(sent.length, 2);
     assert.equal((sent[1].push.aps as Record<string, any>).event, 'end');
     assert.equal((sent[1].push.aps as Record<string, any>)['content-state'].phase, 'delivered');
-    assert.equal((await db.prepare('SELECT COUNT(*) AS c FROM live_activity_tokens').get<{ c: number }>())?.c, 0);
+    assert.equal(Number((await db.prepare('SELECT COUNT(*) AS c FROM live_activity_tokens').get<{ c: number | string }>())?.c), 0);
 
     // A Phase 1 launch card held by a follower, with nothing else to show, is untouched by the new cards.
     await db.prepare("INSERT INTO creator_follows(user_id,creator_id,alerts_opt_in,created_at) VALUES(?,'cr_c',1,?)").run(u.other, iso(NOW));
@@ -333,7 +333,7 @@ test('dispatch: a second moment ends the card that is not first, and the first o
     assert.equal(byToken.get(HEX(100))?.event, 'end', 'the order card gives way');
     assert.equal(byToken.get(HEX(100, 'd'))?.event, 'update');
     assert.equal(byToken.get(HEX(100, 'd'))?.['content-state'].others, 1);
-    assert.equal((await db.prepare('SELECT COUNT(*) AS c FROM live_activity_tokens').get<{ c: number }>())?.c, 1);
+    assert.equal(Number((await db.prepare('SELECT COUNT(*) AS c FROM live_activity_tokens').get<{ c: number | string }>())?.c), 1);
   } finally { await db.close(); }
 });
 
