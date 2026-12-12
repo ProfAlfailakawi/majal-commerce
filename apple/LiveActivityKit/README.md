@@ -14,6 +14,9 @@ each repository at `apple/LiveActivityKit/`. The source of truth is `ProfAlfaila
 | `Sources/LiveKitControlCenter.swift` | app | `LiveControlCenterView`: one settings page (cards, alerts, quiet hours), injected model, system colours only |
 | `Sources/LiveKitPatterns.swift` | app and widgets | the shared patterns, pure: long job, shared card, queue, approval path, deadline, audio, widget handoff, broadcast gate, stand scale, shape geometry. See `PATTERNS.md` |
 | `Sources/LiveKitPatternViews.swift` | app and widgets | `LiveTheme`, `LiveSurface`, `LivePatternView` (one hero, seven surfaces), the nine progress shapes, `LivePriorityChip` |
+| `Sources/LiveKitSeasons.swift` | app and widgets | Phase 10 seasons, pure: Umm al-Qura Ramadan table 1445-1465 AH, injected exam and competition windows, season visuals. See `BEAUTY.md` |
+| `Sources/LiveKitCelebration.swift` | app and widgets | Phase 10 celebration rules, pure: the four endings, the once-only gate, the freshness rule |
+| `Sources/LiveKitCelebrationViews.swift` | app and widgets | Phase 10 drawing: render style (tinted/clear), celebration phase and driver, season on `LiveTheme` |
 | `Tests/.../LiveGallery.swift` | tests only | the screenshot gallery catalog and renderer. See `GALLERY.md` |
 
 ## Rules it enforces
@@ -23,7 +26,7 @@ each repository at `apple/LiveActivityKit/`. The source of truth is `ProfAlfaila
 - «Unregister» is written down before it is sent, and retried at the next launch.
 - A failed `Activity.request` is logged.
 
-The calm charter files (`CALM.md`) and the pattern files (`PATTERNS.md`, `GALLERY.md`) are new and additive: no app lists them in its Xcode project yet, so apps compile as before.
+The calm charter files (`CALM.md`), the pattern files (`PATTERNS.md`, `GALLERY.md`) and the Phase 10 files (`BEAUTY.md`) are new and additive: no app lists them in its Xcode project yet, so apps compile as before.
 
 ## Adopt it in another app
 1. `node scripts/sync-live-activity-kit.mjs <repo-root>` from the source repository (see Drift), or `cp -R` without `.build`.

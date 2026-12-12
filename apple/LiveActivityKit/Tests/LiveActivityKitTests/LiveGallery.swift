@@ -112,6 +112,48 @@ enum LiveGalleryCatalog {
                 LiveAudioGlyph(control: control, isPlaying: false, color: .pink)
             })
         })
+
+        // Phase 10: celebration, seasons, tinted/clear. Same cards, with the environment the kit's views read.
+        func addEnv(_ pattern: String, _ state: String, _ theme: LiveTheme, style: LiveRenderStyle = .fullColor,
+                    phase: LiveCelebrationPhase = .rest, _ summary: @escaping (Bool) -> LivePatternSummary) {
+            out.append(LiveGalleryEntry(pattern: pattern, state: state) { surface, english in
+                AnyView(card(summary(english), theme, surface, english)
+                    .environment(\.liveRenderStyle, style).environment(\.liveCelebrationPhase, phase))
+            })
+        }
+        func ending(_ e: LiveCelebrationEnding) -> (Bool) -> LivePatternSummary {
+            { english in
+                var s = LiveSharedCard(participants: 5, completed: 5, status: .complete).summary(now: now, english: english)
+                s.hero = e.word(english: english); s.title = nil; s.footnote = nil; s.compactValue = ""
+                s.tone = .done; s.compactGlyph = "checkmark"
+                return s
+            }
+        }
+        let endingThemes: [(LiveCelebrationEnding, LiveTheme)] = [(.delivered, orders), (.tested, academic), (.recovered, ops), (.handedIn, steps)]
+        for (e, theme) in endingThemes {
+            addEnv("celebration", "\(e.rawValue)-rest", theme, phase: .rest, ending(e))
+            addEnv("celebration", "\(e.rawValue)-peak", theme, phase: .peak, ending(e))
+        }
+        // The ring and the severity badge celebrate too (not only the glyph disc).
+        addEnv("celebration", "ring-peak", turn, phase: .peak, ending(.tested))
+        addEnv("celebration", "severity-peak", severity, phase: .peak, ending(.recovered))
+        // Seasons: the same card with the season off and on; only a symbol and a tint change.
+        let seasonCard = { (english: Bool) in LiveQueue(count: 3, oldestSince: at(-120)).summary(now: now, english: english) }
+        addEnv("season", "off", admin, seasonCard)
+        addEnv("season", "ramadan", admin.seasoned(.ramadan), seasonCard)
+        addEnv("season", "exams", admin.seasoned(.exams), seasonCard)
+        addEnv("season", "competition", admin.seasoned(.competition), seasonCard)
+        addEnv("season", "ramadan-on-ring", turn.seasoned(.ramadan)) {
+            var s = LiveQueue(count: 3, oldestSince: at(-120)).summary(now: now, english: $0); s.progress.fraction = 0.7; return s }
+        // Tinted and clear (best effort): everything white, tone carried by the word and the shape.
+        for (name, style) in [("accented", LiveRenderStyle.accented), ("vibrant", .vibrant)] {
+            addEnv("tinted", "\(name)-queue-hot", admin, style: style) { LiveQueue(count: 9, oldestSince: at(-47 * 60)).summary(now: now, english: $0) }
+            addEnv("tinted", "\(name)-deadline-near", academic, style: style) {
+                LiveDeadline(since: at(-3 * 86_400), target: at(5 * 3600 + 20 * 60)).summary(now: now, english: $0) }
+            addEnv("tinted", "\(name)-shared-filling", orders, style: style) {
+                LiveSharedCard(participants: 5, completed: 3, status: .inProgress).summary(now: now, english: $0) }
+            addEnv("tinted", "\(name)-done", orders.seasoned(.ramadan), style: style, ending(.delivered))
+        }
         return out
     }
 }
@@ -122,6 +164,8 @@ enum LiveGalleryChrome {
     /// The accessibility sizes the gallery also renders (the card caps text at accessibility1, so 3 shows the cap holds).
     static let accessibilitySizes: [(name: String, size: DynamicTypeSize)] = [("ax1", .accessibility1), ("ax3", .accessibility3)]
     static let accessibilitySurfaces: [LiveSurface] = [.lockScreen, .expanded, .small, .stand]
+    /// How much the system may scale the Lock Screen card on a stand (Apple documents 2x; 1.8 and 2.4 bracket it).
+    static let standScales: [Double] = [1.8, 2.4]
 
     @MainActor
     static func framed(_ card: AnyView, surface: LiveSurface, english: Bool, scheme: ColorScheme,
@@ -192,6 +236,19 @@ enum LiveGalleryRenderer {
                     html += "</tr>"
                 }
             }
+            // The stand: the system draws the Lock Screen card scaled up (Apple: 2x in StandBy). These two bracket it.
+            for factor in LiveGalleryChrome.standScales {
+                html += "<tr><th>lockScreen x\(factor)</th>"
+                for english in [false, true] {
+                    let file = "lockScreen-light-\(english ? "en" : "ar")-x\(factor).png"
+                    let view = LiveGalleryChrome.framed(entry.make(.lockScreen, english), surface: .lockScreen, english: english, scheme: .light)
+                    guard let data = png(view, scale: 2 * CGFloat(factor)) else { throw CocoaError(.fileWriteUnknown) }
+                    try data.write(to: folder.appendingPathComponent(file))
+                    html += "<td><img src=\"\(entry.id)/\(file)\"></td>"
+                    count += 1
+                }
+                html += "</tr>"
+            }
             html += "</table>"
         }
         try html.write(to: dir.appendingPathComponent("index.html"), atomically: true, encoding: .utf8)
@@ -208,6 +265,7 @@ final class LiveGalleryTests: XCTestCase {
         }
         let n = try LiveGalleryRenderer.writeAll(LiveGalleryCatalog.entries, to: URL(fileURLWithPath: path, isDirectory: true))
         let perEntry = LiveSurface.allCases.count * 4 + LiveGalleryChrome.accessibilitySizes.count * LiveGalleryChrome.accessibilitySurfaces.count * 2
+            + LiveGalleryChrome.standScales.count * 2
         XCTAssertEqual(n, LiveGalleryCatalog.entries.count * perEntry)
     }
 
@@ -265,7 +323,8 @@ final class LiveGalleryTests: XCTestCase {
 
     func testCatalogCoversEveryPatternAndEveryProgressShape() {
         let entries = LiveGalleryCatalog.entries
-        XCTAssertEqual(Set(entries.map(\.pattern)), ["longJob", "sharedCard", "queue", "approvalPath", "deadline", "audio"])
+        XCTAssertEqual(Set(entries.map(\.pattern)), ["longJob", "sharedCard", "queue", "approvalPath", "deadline", "audio",
+                                                       "celebration", "season", "tinted"])
         XCTAssertEqual(Set(entries.map(\.id)).count, entries.count, "state ids must be unique")
         let themes = [LiveGalleryCatalog.orders, LiveGalleryCatalog.admin, LiveGalleryCatalog.turn, LiveGalleryCatalog.ops,
                       LiveGalleryCatalog.severity, LiveGalleryCatalog.stock, LiveGalleryCatalog.academic, LiveGalleryCatalog.sound,

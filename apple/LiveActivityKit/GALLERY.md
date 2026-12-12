@@ -12,14 +12,14 @@ LIVE_GALLERY_DIR=<scratch folder> ~/.appstoreconnect/rel/heavy.sh swift test --f
 open <scratch folder>/index.html
 ```
 
-It writes `<pattern>-<state>/<surface>-<light|dark>-<ar|en>.png` (2x), plus `<surface>-light-<ar|en>-<ax1|ax3>.png` for the accessibility text sizes, and one `index.html` contact sheet, and nothing else
+It writes `<pattern>-<state>/<surface>-<light|dark>-<ar|en>.png` (2x), plus `<surface>-light-<ar|en>-<ax1|ax3>.png` for the accessibility text sizes, plus `lockScreen-light-<ar|en>-x1.8.png` and `-x2.4.png` (the Lock Screen card scaled as the system scales it in StandBy), and one `index.html` contact sheet, and nothing else
 outside that folder. Without `LIVE_GALLERY_DIR` the writing test is skipped. A smoke test that renders every state on every
 surface in both languages, checks each picture is a real, non-blank PNG, and that Arabic and English differ, runs in every
 `swift test`.
 
 ## What a catalog entry is
 `LiveGalleryEntry(pattern:state:make:)`; `make(surface, english)` returns the bare card; `LiveGalleryChrome.framed` adds the picture frame (size, background, language, appearance, text size). The catalog already covers the six patterns that
-have a view, with example themes for all nine progress shapes. The example colours and symbols are for the gallery only.
+have a view, plus Phase 10's `celebration` (rest and peak frame for each of the four endings), `season` (off, Ramadan, exams, competition) and `tinted` (accented and vibrant) entries (`BEAUTY.md`), with example themes for all nine progress shapes. The example colours and symbols are for the gallery only.
 
 ## How an app PR attaches its gallery
 1. In the app's worktree, copy the kit (`node scripts/sync-live-activity-kit.mjs`), add the app's own entries to a catalog file in
