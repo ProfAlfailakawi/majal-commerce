@@ -176,6 +176,37 @@ enum MajalLiveCards {
     }
 }
 
+// MARK: - Phase 10: the one celebration and the season touch (apple/LiveActivityKit/BEAUTY.md)
+//
+// Only ONE ending of Majal celebrates (charter 4.4 «تم التوصيل»): a customer's own order that was handed over, as a read-only status.
+// Never a launch, a decision, a review, a verification, a gate or a stock card, and never any payment, refund or dispute state (none of
+// those has a card at all). Visual only: no sound and no speech. Nothing here knows an amount, a name or a payment.
+//
+// There is no per-person switch: a widget extension cannot read the app's settings without an App Group (none exists, and none is
+// added). The two switches below are compile-time kill flags; turning one off is a one-line revert and ships with the next build.
+
+enum MajalLiveBeauty {
+    /// Kill flag: false and no card ever celebrates.
+    static let celebrationEnabled = true
+    /// Kill flag: false and no card ever carries a season symbol.
+    static let seasonsEnabled = true
+
+    /// Where the extension (and the app) remember which endings already played. The extension keeps its own copy: no App Groups.
+    static var store: LiveCalmStore { LiveCalmStore(prefix: "majal.live") }
+
+    /// The request a card passes to `liveCelebration`, or nil when it must stay still.
+    /// Needs a delivered order card with a real `finalAt` from the server, data that is not old, and the app's key for the order.
+    static func celebration(_ s: MajalLiveState, key: String, slot: String = "lock", stale: Bool = false, enabled: Bool = celebrationEnabled) -> LiveCelebrationRequest? {
+        guard enabled, s.kind == "order", s.phase == "delivered", let finalAt = s.finalAt, !key.isEmpty else { return nil }
+        return LiveCelebrationRequest(ending: .delivered, eventKey: key + ":delivered", finalAt: finalAt, isOld: stale, slot: slot)
+    }
+
+    /// The season now. Ramadan only (computed on the device by the kit); Majal knows no exam or competition dates, so it injects none.
+    static func season(now: Date, enabled: Bool = seasonsEnabled) -> LiveSeason {
+        enabled ? LiveSeasonCalendar.current(now: now) : .none
+    }
+}
+
 /// What `GET /api/v1/live-activity/cards` answers: the one card this person should hold, or none.
 struct MajalLiveCardsReply: Decodable, Equatable {
     struct Card: Decodable, Equatable {

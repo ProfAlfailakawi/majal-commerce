@@ -93,5 +93,5 @@ Any style can draw any pattern; the pairing in the plan (table 4.2) is the app's
 ## Not verified yet
 Compiled on macOS (SwiftPM, Swift 5 and 6 language modes) and for iOS (`xcodebuild`, generic iOS). Rendered on macOS with
 `ImageRenderer`. Not run on a device or an iOS simulator, not placed inside a real `ActivityConfiguration`, and the Apple
-documentation for broadcast channels (iOS 18), tinted and clear styles, and update budgets was not re-read in this phase.
+documentation for broadcast channels (iOS 18) and update budgets was not re-read in this phase (tinted/clear, StandBy and animation limits were read in Phase 10: see `BEAUTY.md`).
 `LiveBroadcastGate` is a pure decision about when one batch goes out; the sending is server work.

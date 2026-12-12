@@ -32,6 +32,17 @@ enum LiveDim {
     static func background(_ color: Color, _ reduced: Bool) -> Color { reduced ? .black : color }
 }
 
+/// Phase 10: passes the system's `widgetRenderingMode` to the kit's cards as `LiveRenderStyle`. Apple documents that mode for widgets;
+/// whether a Live Activity ever reports `accented` or `vibrant` is not confirmed, so on a Live Activity this is a harmless no-op
+/// (it stays `.fullColor`) unless the system sets it. Put it once around the card.
+struct LiveRenderStyleReader<Content: View>: View {
+    @Environment(\.widgetRenderingMode) private var mode
+    @ViewBuilder var content: () -> Content
+    var body: some View {
+        content().environment(\.liveRenderStyle, mode == .accented ? .accented : (mode == .vibrant ? .vibrant : .fullColor))
+    }
+}
+
 /// Chooses the designed small view (Apple Watch Smart Stack, CarPlay) or the Lock Screen view.
 struct LiveFamily<Small: View, Full: View>: View {
     @ViewBuilder var small: () -> Small

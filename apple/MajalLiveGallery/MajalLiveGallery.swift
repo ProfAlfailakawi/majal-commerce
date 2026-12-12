@@ -25,6 +25,17 @@ enum MajalLiveGalleryCatalog {
         }
     }
 
+    /// Phase 10: the same card with the environment the kit's views read (the celebration's peak frame, a tinted style) and an optional season.
+    @MainActor private static func envCard(_ s: MajalLiveState, _ surface: LiveSurface, _ english: Bool, season: LiveSeason? = nil, style: LiveRenderStyle = .fullColor,
+                                           phase: LiveCelebrationPhase = .rest) -> AnyView {
+        let view = MajalPatternCard(state: s, surface: surface, english: english, now: now, season: season)
+            .environment(\.liveRenderStyle, style).environment(\.liveCelebrationPhase, phase)
+        switch surface {
+        case .lockScreen, .stand, .small: return AnyView(view.background(MajalPalette.deep))
+        default: return AnyView(view)
+        }
+    }
+
     static var entries: [LiveGalleryEntry] {
         var out: [LiveGalleryEntry] = []
         func add(_ pattern: String, _ stateName: String, _ s: MajalLiveState) {
@@ -50,6 +61,26 @@ enum MajalLiveGalleryCatalog {
         add("verify", "needs-action", state("verify", "action", step: 2, steps: 3))
         add("waitlist", "opens-in-ninety", state("waitlist", "waiting", count: 12, opens: 90 * 60))
         add("waitlist", "opens-in-twenty", state("waitlist", "waiting", count: 3, opens: 20 * 60))
+
+        // Phase 10 (charter 4.4, 4.6, 4.5). The only celebration is the delivered order: its peak frame (the check bounces, a soft halo) and its rest frame.
+        // Seasons: Ramadan only, shown on three cards (the card itself decides from the date). Tinted and clear are best effort and unverified on a device.
+        func addEnv(_ pattern: String, _ stateName: String, _ s: MajalLiveState, season: LiveSeason? = nil, style: LiveRenderStyle = .fullColor, phase: LiveCelebrationPhase = .rest) {
+            out.append(LiveGalleryEntry(pattern: pattern, state: stateName) { surface, english in envCard(s, surface, english, season: season, style: style, phase: phase) })
+        }
+        let delivered = MajalLiveState(kind: "order", phase: "delivered", title: "", opensAt: nil, sold: 0, cap: 0, count: 0, alerts: 0, since: nil, others: nil,
+                                       step: nil, steps: nil, finalAt: at(-3))
+        addEnv("celebration", "delivered-rest", delivered, phase: .rest)
+        addEnv("celebration", "delivered-peak", delivered, phase: .peak)
+        addEnv("season", "order-received-off", state("order", "received", since: -300))
+        addEnv("season", "order-received-ramadan", state("order", "received", since: -300), season: .ramadan)
+        addEnv("season", "decide-ramadan", state("decide", "queue", count: 5, since: -5 * 3600), season: .ramadan)
+        addEnv("season", "delivered-ramadan", delivered, season: .ramadan)
+        for (name, style) in [("accented", LiveRenderStyle.accented), ("vibrant", .vibrant)] {
+            addEnv("tinted", "\(name)-order-received", state("order", "received", since: -300), style: style)
+            addEnv("tinted", "\(name)-delivered", delivered, season: .ramadan, style: style)
+            addEnv("tinted", "\(name)-decide-hot", state("decide", "queue", count: 9, since: -30 * 3600, others: 2), style: style)
+            addEnv("tinted", "\(name)-mine-nearly-out", state("mine", "live", cap: 40, sold: 36), style: style)
+        }
         return out
     }
 }

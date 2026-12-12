@@ -112,7 +112,8 @@ export async function readOrder(db: MajalDatabase, userId: string, orderId: stri
     return { over: false, state: { ...base('order', 'received'), since: swiftOf(Math.min(changed, now)) } };
   }
   if (row.status === 'FULFILLED' && Number.isFinite(changed) && now - changed <= OUTCOME_WINDOW_MS) {
-    const final = base('order', 'delivered');
+    // finalAt is the order's own update time (a real moment, never `now`): the app plays its one celebration only if it is seconds old.
+    const final: LiveContentState = { ...base('order', 'delivered'), finalAt: toSwiftDate(changed) };
     return { over: false, state: final, final };
   }
   return over;

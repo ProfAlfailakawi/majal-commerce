@@ -11,7 +11,18 @@ import Foundation
 // MARK: - Shared vocabulary
 
 /// How loud a moment is. The theme maps it to a colour; the Always-On display dims it.
-enum LiveTone: Equatable, Sendable { case calm, attention, urgent, done, muted }
+enum LiveTone: Equatable, Sendable {
+    case calm, attention, urgent, done, muted
+
+    /// A glyph that says "look" without colour, drawn only in the tinted and clear styles (where every colour becomes one colour).
+    var cueSymbol: String? {
+        switch self {
+        case .attention: return "exclamationmark.circle"
+        case .urgent: return "exclamationmark.triangle.fill"
+        case .calm, .done, .muted: return nil
+        }
+    }
+}
 
 /// Three bands that warm with waiting time (queue pattern).
 enum LiveHeat: Int, Comparable, Codable, CaseIterable, Sendable {

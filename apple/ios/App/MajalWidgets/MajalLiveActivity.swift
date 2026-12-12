@@ -13,7 +13,8 @@ import ActivityKit
 struct MajalLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: MajalLiveAttributes.self) { context in
-            Group {
+            // Phase 10: tinted/clear styles reach the shared cards through the kit's reader (a no-op until the system sets a mode).
+            LiveRenderStyleReader { Group {
                 if MajalLiveCards.isNew(context.state.kind) {
                     // Phase 7: the shared patterns drawn with Majal's identity (MajalLiveTheme).
                     LiveFamily {
@@ -28,6 +29,7 @@ struct MajalLiveActivity: Widget {
                         MajalLockScreen(state: context.state, stale: context.isStale, key: context.attributes.identity.key)
                     }
                 }
+            }
             }
             .widgetURL(MajalLink.url(MajalLiveLink.destination(context.state)))
         } dynamicIsland: { context in
@@ -58,8 +60,10 @@ struct MajalLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     if MajalLiveCards.isNew(s.kind) {
                         // One card, one hide button (in the accessory slot), the pattern's own words and shape.
-                        MajalPatternCard(state: s, surface: .expanded, stale: stale) { MajalPatternHide(key: context.attributes.identity.key) }
-                            .liveCardLanguage(english: false)
+                        LiveRenderStyleReader {
+                            MajalPatternCard(state: s, surface: .expanded, stale: stale, identityKey: context.attributes.identity.key, slot: "expanded") { MajalPatternHide(key: context.attributes.identity.key) }
+                                .liveCardLanguage(english: false)
+                        }
                     } else {
                         VStack(spacing: 6) {
                             MajalMeter(state: s, compact: true, reduced: false)
@@ -71,17 +75,17 @@ struct MajalLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                if MajalLiveCards.isNew(s.kind) { MajalPatternCompact.leading(s, stale: stale) }
+                if MajalLiveCards.isNew(s.kind) { LiveRenderStyleReader { MajalPatternCompact.leading(s, stale: stale) } }
                 else { MajalGlyph(state: s).accessibilityLabel(Text(verbatim: MajalLiveText.spoken(s, stale: stale))) }
             } compactTrailing: {
-                if MajalLiveCards.isNew(s.kind) { MajalPatternCompact.trailing(s, stale: stale).frame(maxWidth: 52) }
+                if MajalLiveCards.isNew(s.kind) { LiveRenderStyleReader { MajalPatternCompact.trailing(s, stale: stale) }.frame(maxWidth: 52) }
                 else {
                     MajalBigValue(state: s, stale: stale)
                         .font(.system(.caption, design: .rounded).weight(.bold))
                         .frame(maxWidth: 52)
                 }
             } minimal: {
-                if MajalLiveCards.isNew(s.kind) { MajalPatternCompact.minimal(s, stale: stale) }
+                if MajalLiveCards.isNew(s.kind) { LiveRenderStyleReader { MajalPatternCompact.minimal(s, stale: stale) } }
                 else { MajalGlyph(state: s).accessibilityLabel(Text(verbatim: MajalLiveText.spoken(s, stale: stale))) }
             }
             .keylineTint(MajalPalette.tint)
@@ -122,7 +126,7 @@ private struct MajalPatternLock: View {
     let key: String
     @Environment(\.isLuminanceReduced) private var reduced
     var body: some View {
-        MajalPatternCard(state: state, surface: reduced ? .alwaysOn : .lockScreen, stale: stale) { if !reduced { MajalPatternHide(key: key) } }
+        MajalPatternCard(state: state, surface: reduced ? .alwaysOn : .lockScreen, stale: stale, identityKey: key) { if !reduced { MajalPatternHide(key: key) } }
             .liveCardLanguage(english: false)
             .activityBackgroundTint(LiveDim.background(MajalPalette.deep, reduced))
             .activitySystemActionForegroundColor(LiveDim.color(MajalPalette.tint, reduced))

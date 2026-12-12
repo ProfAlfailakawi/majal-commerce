@@ -158,6 +158,7 @@ test('the contract with the Swift app: the same JSON decodes there and its relev
   const contract = JSON.parse(readFileSync(new URL('../apple/NativeTests/Tests/NativeCoreTests/majal-live-contract.json', import.meta.url), 'utf8')) as {
     cases: Array<{ name: string; state: LiveContentState; relevance: number }>;
     start: { attributes: unknown; opensAtUnix: number };
+    delivered: { state: LiveContentState; relevance: number };
   };
   const built: LiveContentState[] = [
     { kind: 'launch', phase: 'soon', title: 'مجبوس الدياي', opensAt: toSwiftDate(Date.UTC(2026, 11, 11, 15, 0, 0)), sold: 0, cap: 40, count: 0, alerts: 0 },
@@ -171,6 +172,10 @@ test('the contract with the Swift app: the same JSON decodes there and its relev
     assert.deepEqual(contract.cases[i].state, JSON.parse(JSON.stringify(state)), contract.cases[i].name);
     assert.equal(contract.cases[i].relevance, relevance(state), contract.cases[i].name);
   });
+  // Phase 10: the delivered ending carries the optional finalAt (a real time); the five cases above stay exactly as they were.
+  const delivered: LiveContentState = { kind: 'order', phase: 'delivered', title: '', sold: 0, cap: 0, count: 0, alerts: 0, finalAt: toSwiftDate(Date.UTC(2026, 11, 11, 14, 30, 0)) };
+  assert.deepEqual(contract.delivered.state, JSON.parse(JSON.stringify(delivered)));
+  assert.equal(contract.delivered.relevance, relevance(delivered));
   assert.equal(contract.start.opensAtUnix, Date.UTC(2026, 11, 11, 15, 0, 0) / 1000);
   assert.deepEqual(liveAps('start', built[0], { now: NOW, identity: { key: 'launch:lch_l', kind: 'launch', ticket: 'TICKET-TICKET-TICKET-TICKET-1' } }).attributes, contract.start.attributes);
 });

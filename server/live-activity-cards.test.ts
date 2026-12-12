@@ -118,6 +118,7 @@ test('order: a paid order is followed until handed over; pending, cancelled and 
     await order(db, 'o_pend', u.buyer, 'PENDING_PAYMENT'); await order(db, 'o_canc', u.buyer, 'CANCELLED'); await order(db, 'o_ref', u.buyer, 'REFUNDED');
     const s = st(await readOrder(db, u.buyer, 'o_paid', NOW));
     assert.equal(s.kind, 'order'); assert.equal(s.phase, 'received'); assert.equal(s.since, toSwiftDate(NOW - 5 * 60_000));
+    assert.equal(s.finalAt, undefined, 'only the delivered ending carries finalAt');
     for (const id of ['o_pend', 'o_canc', 'o_ref']) assert.ok(over(await readOrder(db, u.buyer, id, NOW)), id);
     assert.ok(over(await readOrder(db, u.other, 'o_paid', NOW)), 'not another person\'s order');
     assert.ok(over(await readOrder(db, u.buyer, 'o_paid', NOW + 9 * 3_600_000)), 'the system ends it at eight hours');
@@ -126,6 +127,8 @@ test('order: a paid order is followed until handed over; pending, cancelled and 
     await db.prepare("UPDATE orders SET status='FULFILLED', updated_at=? WHERE id='o_paid'").run(iso(NOW));
     const done = await readOrder(db, u.buyer, 'o_paid', NOW + 60_000);
     assert.ok(!done.over && done.final?.phase === 'delivered');
+    assert.equal(done.final?.finalAt, toSwiftDate(NOW), 'the ending carries its own time, not the time of the read');
+    assert.equal((await readOrder(db, u.buyer, 'o_paid', NOW + 5 * 60_000)).final?.finalAt, toSwiftDate(NOW), 'a later read still names the moment it happened');
     assert.ok(over(await readOrder(db, u.buyer, 'o_paid', NOW + 30 * 60_000)), 'a delivered order is gone after its short ending');
   } finally { await db.close(); }
 });

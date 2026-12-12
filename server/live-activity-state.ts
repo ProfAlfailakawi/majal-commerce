@@ -37,6 +37,9 @@ export interface LiveContentState {
   /** Phase 7: a path card's current station (0-based: 1 is under review, 2 the decision) and how many stations it has (review, verify). Left out otherwise. */
   step?: number;
   steps?: number;
+  /** Phase 10: when a final «delivered» card's ending really happened (the order's own update time, never the push time). The app celebrates only
+   *  from this, and only within seconds of it. Optional: left out of every other card, and an older app ignores it. */
+  finalAt?: number;
 }
 
 /** What a card is, as read now: its state, or the word that it is over. */
