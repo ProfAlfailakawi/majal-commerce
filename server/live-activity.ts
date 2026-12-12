@@ -119,6 +119,13 @@ function willPushStart(ctx: RunContext, userId: string, device: string | null, l
         ? await ctx.db.prepare('SELECT 1 AS x FROM live_activity_start_tokens WHERE user_id = ? LIMIT 1').get(userId)
         : await ctx.db.prepare('SELECT 1 AS x FROM live_activity_start_tokens WHERE user_id = ? AND device_id = ? LIMIT 1').get(userId, device);
       if (!tok) return false;
+      // The same predicate remoteStarts uses: only a launch opening within START_LEAD_MS is pushed, and one claim per device and launch.
+      const inLead = await ctx.db.prepare('SELECT 1 AS x FROM launches WHERE id = ? AND status = \'LIVE\' AND starts_at > ? AND starts_at <= ?').get(launchId, iso(ctx.now), iso(ctx.now + START_LEAD_MS));
+      if (!inLead) return false;
+      const claimed = device == null
+        ? await ctx.db.prepare('SELECT 1 AS x FROM live_activity_starts WHERE user_id = ? AND card_key = ? LIMIT 1').get(userId, launchKey(launchId))
+        : await ctx.db.prepare('SELECT 1 AS x FROM live_activity_starts WHERE device_id = ? AND card_key = ? LIMIT 1').get(device, launchKey(launchId));
+      if (claimed) return false;
       const why = await ctx.db.prepare(`SELECT 1 AS x WHERE ? IN (SELECT cf.user_id FROM creator_follows cf JOIN collaborations c ON c.creator_id = cf.creator_id JOIN launches l ON l.collaboration_id = c.id WHERE l.id = ? AND cf.alerts_opt_in = 1)
           OR ? IN (SELECT w.user_id FROM drop_waitlist w WHERE w.launch_id = ? AND w.status = 'WAITING')`).get(userId, launchId, userId, launchId);
       return !!why;

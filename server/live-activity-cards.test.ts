@@ -445,8 +445,18 @@ test('a soon launch counts as a replacement only when the server will really sta
     assert.ok(!sent.some(s => s.token === HEX(100) && (s.push.aps as any).event === 'end'), 'no start token on this device: the verify card stays');
     // alerts on and a start token on this device: the launch is pushed there, so verify gives way
     await addStart(db, 'dA', u.buyer);
+    // two hours away: remoteStarts only pushes inside the last hour, so nothing starts yet and the verify card stays
+    await db.prepare('UPDATE launches SET starts_at = ? WHERE id = ?').run(iso(NOW + 2 * 3_600_000), 'lch_s');
     await dispatchLiveActivities({ db, sender, now: () => NOW + 2000 });
-    assert.ok(sent.some(s => s.token === HEX(100) && (s.push.aps as any).event === 'end'), 'the launch will start on this device: one card');
+    assert.ok(!sent.some(s => s.token === HEX(100) && (s.push.aps as any).event === 'end'), 'a launch 2 h away is not push-started yet: the verify card stays');
+    // a start already claimed for this device and launch will not come again
+    await db.prepare('UPDATE launches SET starts_at = ? WHERE id = ?').run(iso(NOW + 30 * 60_000), 'lch_s');
+    await db.prepare("INSERT INTO live_activity_starts(device_id,card_key,user_id,ticket_hash,created_at,expires_at) VALUES('dA','launch:lch_s',?,'h',?,?)").run(u.buyer, iso(NOW), iso(NOW + 3_600_000));
+    await dispatchLiveActivities({ db, sender, now: () => NOW + 3000 });
+    assert.ok(!sent.some(s => s.token === HEX(100) && (s.push.aps as any).event === 'end'), 'already claimed: it will not come again, the verify card stays');
+    await db.prepare('DELETE FROM live_activity_starts').run();
+    await dispatchLiveActivities({ db, sender, now: () => NOW + 4000 });
+    assert.ok(sent.some(s => s.token === HEX(100) && (s.push.aps as any).event === 'end'), '30 min away with a start token and alerts on: it will start here, so verify gives way');
   } finally { await db.close(); }
 });
 
