@@ -35,3 +35,29 @@ localStorage، hidden buttons، client-side role checks، روابط ثابتة�
 - الطلب التجريبي يبقى `PENDING_PAYMENT` ولا يرفع المبيعات أو ينشئ مستحقات.
 - التوقيع والتسوية مدخلان مقفولان إنتاجيًا حتى ربط الهوية والدفع في طبقة موثوقة.
 - هذه الضوابط تغطي Auth/MFA/DB وحدود التكامل، لكنها لا تستبدل نقل جميع Domain mutations إلى API، PostgreSQL متعدد النسخ، Object Storage/KMS، مزودي الدفع/PACI/الإشعارات، Monitoring/Backups والاختبارات القانونية المطلوبة قبل التشغيل التجاري.
+
+## Notification privacy
+
+A push (APNs and FCM/web push) shows only the kind of event, chosen from the inbox category in `server/push-privacy.ts`. It never carries names, product, recipe, job or launch titles, amounts, dates or free text (admin notes, rejection reasons). Full text stays in the login-protected inbox. The url, thread-id (category), collapse-id (dedupe key) and entity ids are unchanged. Email is a separate channel and is not changed.
+
+| Category | Push title | Push body |
+|---|---|---|
+| ORDER | تحديث على طلب | افتح التطبيق للتفاصيل. |
+| SETTLEMENT | تحديث على مستحقاتك | افتح التطبيق للتفاصيل. |
+| RECIPE_ACCESS | تحديث على إذن الوصفة | افتح التطبيق للتفاصيل. |
+| OFFER | تحديث على عرض تجاري | افتح التطبيق للتفاصيل. |
+| CONTRACT | تحديث على عقد | افتح التطبيق للتفاصيل. |
+| LAUNCH | تحديث على إطلاقك | افتح التطبيق للتفاصيل. |
+| LAUNCH_SOON | إطلاق ينفتح قريبًا | افتح التطبيق للتفاصيل. |
+| DROP_WAITLIST | فُتح إطلاق كنت تنتظره | افتح التطبيق للتفاصيل. |
+| CREATOR_FOLLOW | إطلاق جديد ممن تتابعهم | افتح التطبيق للتفاصيل. |
+| JOB_APPLICATION | طلب توظيف جديد | افتح التطبيق للتفاصيل. |
+| JOB_REVIEW | تحديث على إعلان وظيفة | افتح التطبيق للتفاصيل. |
+| VERIFICATION | تحديث على توثيق حسابك | افتح التطبيق للتفاصيل. |
+| PRODUCT_REVIEW | تحديث على أحد منتجاتك | افتح التطبيق للتفاصيل. |
+| REVIEW | تقييم جديد من عميل | افتح التطبيق للتفاصيل. |
+| TEAM | تحديث في فريقك | افتح التطبيق للتفاصيل. |
+| ADMIN_REVIEW | بانتظار قرارك | افتح تبويب الاعتمادات. |
+| any other | لديك إشعار جديد | افتح التطبيق للتفاصيل. |
+
+Live Activity pushes are separate and unchanged. A new category must be added to the table; `server/push-privacy.test.ts` fails otherwise.
