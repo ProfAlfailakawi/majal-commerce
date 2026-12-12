@@ -27,8 +27,8 @@ function fakeSender() {
 /** One small world: a creator with a product, a host organisation with an owner and a marketing member, a consumer, a supplier and an admin. */
 async function world(db: TestDb) {
   const t = iso(NOW);
-  const mk = async (email: string, role: string, host?: string, accountType?: 'SUPPLIER') =>
-    (await createUser(db, { name: 'شخص ' + email[0], email, phone: undefined, password, role: role as 'CONSUMER', hostBusinessId: host, accountType })).id;
+  const mk = async (email: string, role: string, host?: string) =>
+    (await createUser(db, { name: 'شخص ' + email[0], email, phone: undefined, password, role: role as 'CONSUMER', hostBusinessId: host })).id;
   const creatorUser = await mk('creator@cards.test', 'CREATOR');
   await db.prepare("INSERT INTO creator_profiles(id,user_id,display_name,specialty,created_at,updated_at) VALUES('cr_c',?,'أم سالم','b',?,?)").run(creatorUser, t, t);
   await db.prepare("INSERT INTO organizations(id,commercial_name,organization_type,verification_status,created_at,updated_at) VALUES('org_c','مطبخ','HOST','VERIFIED',?,?)").run(t, t);
@@ -42,7 +42,7 @@ async function world(db: TestDb) {
   return {
     creatorUser, owner, marketing,
     buyer: await mk('buyer@cards.test', 'CONSUMER'), other: await mk('other@cards.test', 'CONSUMER'),
-    supplier: await mk('supplier@cards.test', 'CONSUMER', undefined, 'SUPPLIER'), admin: await mk('admin@cards.test', 'ADMIN')
+    supplier: await mk('supplier@cards.test', 'CONSUMER'), admin: await mk('admin@cards.test', 'ADMIN')
   };
 }
 const userRow = async (db: TestDb, id: string): Promise<UserRow> => {
