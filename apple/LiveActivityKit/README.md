@@ -9,6 +9,9 @@ each repository at `apple/LiveActivityKit/`. The source of truth is `ProfAlfaila
 | `Sources/LiveKitOutbox.swift` | app | native POST (no WebView), «unregister» queue that survives relaunch |
 | `Sources/LiveKitCoordinator.swift` | app | start, update, end, orphan cleanup, update and push-to-start tokens, dismissal and switch-off observers |
 | `Sources/LiveKitViews.swift` | app and widgets | numeric transition, Dynamic Type cap, direction and digits, VoiceOver sentence, Always-On colours, watch family |
+| `Sources/LiveKitCalm.swift` | app | calm charter rules, pure: priority pick and «و2 غيرها», lifetime and freshness, countdown, quiet hours, alert verdict, fallback decision, permission moment |
+| `Sources/LiveKitCalmState.swift` | app | what the charter remembers: hide memory, the person's switches, counters and their export, `LiveCalmStore` |
+| `Sources/LiveKitControlCenter.swift` | app | `LiveControlCenterView`: one settings page (cards, alerts, quiet hours), injected model, system colours only |
 
 ## Rules it enforces
 - A card whose state is `ended` or `dismissed` is never ended again; only its token is dropped (the final card keeps its time).
@@ -17,8 +20,10 @@ each repository at `apple/LiveActivityKit/`. The source of truth is `ProfAlfaila
 - «Unregister» is written down before it is sent, and retried at the next launch.
 - A failed `Activity.request` is logged.
 
+The calm charter files are new and additive: no app lists them in its Xcode project yet, so apps compile as before. See `CALM.md`.
+
 ## Adopt it in another app
-1. `cp -R <Order-New-2026>/apple/LiveActivityKit <repo>/apple/` (no `.build` folder).
+1. `node scripts/sync-live-activity-kit.mjs <repo-root>` from the source repository (see Drift), or `cp -R` without `.build`.
 2. Add the four sources to the app target by relative path; add Core and Views to the widget extension too.
 3. Conform your controller to `LiveHost` (key, registration bodies, swipe), create one `LiveCoordinator`, and call
    `start()` from `didFinishLaunching`.
@@ -29,4 +34,7 @@ each repository at `apple/LiveActivityKit/`. The source of truth is `ProfAlfaila
 ## Drift
 `MANIFEST.sha256` lists every file. `node verify.mjs` fails when a file differs from it or a new file is not listed.
 Compare two copies with `node verify.mjs --against <other>/apple/LiveActivityKit`.
-Change the kit only in the source repository, run `node verify.mjs --write`, then copy the folder to the others.
+Change the kit only in the source repository, run `node verify.mjs --write`, then copy the folder to the others with
+`node scripts/sync-live-activity-kit.mjs <repo-root>...` (run it in a worktree of each repository, on a branch). It copies the manifest's
+files plus `MANIFEST.sha256` and `.gitignore`, removes any other file in the destination's kit folder, and fails unless the copy is
+byte-identical. `--check` changes nothing and exits 1 if a copy differs.
