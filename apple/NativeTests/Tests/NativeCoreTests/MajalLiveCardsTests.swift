@@ -170,7 +170,6 @@ final class MajalLiveCardsTests: XCTestCase {
         "يفتح بعد",
         "1س 30د",
         "12 ينتظرون",
-        "1س",
         "20:00",
         "3 ينتظرون",
         "قريب",
@@ -203,7 +202,6 @@ final class MajalLiveCardsTests: XCTestCase {
         "Opens in",
         "1h 30m",
         "12 waiting",
-        "1h",
         "3 waiting",
         "Near",
         "It is time"

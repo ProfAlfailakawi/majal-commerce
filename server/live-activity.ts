@@ -31,7 +31,7 @@ const nowIso = (ms: number) => new Date(ms).toISOString();
 const iso = (ms: number) => nowIso(ms);
 
 type TokenRow = {
-  activity_id: string; token: string; user_id: string; card_key: string; org_id: string | null; created_at: string;
+  activity_id: string; token: string; user_id: string; card_key: string; org_id: string | null; device_id: string | null; created_at: string;
   last_hash: string | null; last_phase: string | null; last_push_at: string | null;
 };
 type UserRow = { id: string; status: string; role: string; host_business_id: string | null };
@@ -99,10 +99,36 @@ async function readingFor(row: TokenRow, user: UserRow | undefined, ctx: RunCont
     person = personCards({ db: ctx.db, user, now: ctx.now, held: ctx.held.get(user.id) ?? [], cache: ctx.cache });
     ctx.people.set(user.id, person);
   }
-  return readingForHeld(await person, row.card_key, new Set(ctx.held.get(user.id) ?? []));
+  const p = await person;
+  // Per device: a card is ended for a better one only when THIS device holds it, or will be push-started it (an old app on another device proves nothing).
+  const shows = new Set<string>((ctx.heldOn.get(user.id) ?? []).filter(h => row.device_id != null && h.device === row.device_id).map(h => h.key));
+  const primary = p.primary;
+  if (primary && primary.kind === 'launch' && !primary.reading.over && primary.reading.state?.phase === 'soon' && !shows.has(primary.key)) {
+    if (await willPushStart(ctx, user.id, row.device_id, primary.key.slice('launch:'.length))) shows.add(primary.key);
+  }
+  return readingForHeld(p, row.card_key, shows);
 }
 
-type RunContext = { db: MajalDatabase; now: number; cache: Map<string, Promise<LiveReading>>; people: Map<string, Promise<PersonCards>>; held: Map<string, string[]> };
+/** True only when remoteStarts would open this launch on this device: a start token there, and the person follows with alerts on or waits for it. */
+function willPushStart(ctx: RunContext, userId: string, device: string | null, launchId: string): Promise<boolean> {
+  const id = `${userId}|${device ?? ''}|${launchId}`;
+  let r = ctx.starts.get(id);
+  if (!r) {
+    r = (async () => {
+      const tok = device == null
+        ? await ctx.db.prepare('SELECT 1 AS x FROM live_activity_start_tokens WHERE user_id = ? LIMIT 1').get(userId)
+        : await ctx.db.prepare('SELECT 1 AS x FROM live_activity_start_tokens WHERE user_id = ? AND device_id = ? LIMIT 1').get(userId, device);
+      if (!tok) return false;
+      const why = await ctx.db.prepare(`SELECT 1 AS x WHERE ? IN (SELECT cf.user_id FROM creator_follows cf JOIN collaborations c ON c.creator_id = cf.creator_id JOIN launches l ON l.collaboration_id = c.id WHERE l.id = ? AND cf.alerts_opt_in = 1)
+          OR ? IN (SELECT w.user_id FROM drop_waitlist w WHERE w.launch_id = ? AND w.status = 'WAITING')`).get(userId, launchId, userId, launchId);
+      return !!why;
+    })();
+    ctx.starts.set(id, r);
+  }
+  return r;
+}
+
+type RunContext = { db: MajalDatabase; now: number; cache: Map<string, Promise<LiveReading>>; people: Map<string, Promise<PersonCards>>; held: Map<string, string[]>; heldOn: Map<string, Array<{ key: string; device: string | null }>>; starts: Map<string, Promise<boolean>> };
 
 /**
  * One run: opens cards an hour before a followed launch, updates every registered card whose reading changed (or is due a
@@ -120,7 +146,7 @@ export async function dispatchLiveActivities(deps: DispatchDeps): Promise<Dispat
   if (!sender.configured()) return result;
 
   // The least recently pushed first, so a run cut short by its budget never starves the same cards.
-  const rows = await db.prepare(`SELECT activity_id, token, user_id, card_key, org_id, created_at, last_hash, last_phase, last_push_at FROM live_activity_tokens
+  const rows = await db.prepare(`SELECT activity_id, token, user_id, card_key, org_id, device_id, created_at, last_hash, last_phase, last_push_at FROM live_activity_tokens
     ORDER BY COALESCE(last_push_at, '') LIMIT ${MAX_TOKEN_ROWS}`).all<TokenRow>();
   if (rows.length >= MAX_TOKEN_ROWS) console.warn(JSON.stringify({ severity: 'WARNING', event: 'live_tokens_limit_hit', limit: MAX_TOKEN_ROWS }));
   const users = await loadUsers(db, rows.map(r => r.user_id));
@@ -129,7 +155,9 @@ export async function dispatchLiveActivities(deps: DispatchDeps): Promise<Dispat
   const cache = new Map<string, Promise<LiveReading>>();
   const held = new Map<string, string[]>();
   for (const r of rows) held.set(r.user_id, [...(held.get(r.user_id) ?? []), r.card_key]);
-  const ctx: RunContext = { db, now: at, cache, people: new Map(), held };
+  const heldOn = new Map<string, Array<{ key: string; device: string | null }>>();
+  for (const r of rows) heldOn.set(r.user_id, [...(heldOn.get(r.user_id) ?? []), { key: r.card_key, device: r.device_id ?? null }]);
+  const ctx: RunContext = { db, now: at, cache, people: new Map(), held, heldOn, starts: new Map() };
   const opensAt: number[] = [];
   let counted = false;
   let countedSlow = false;
@@ -141,7 +169,7 @@ export async function dispatchLiveActivities(deps: DispatchDeps): Promise<Dispat
     if (Number.isFinite(born) && at - born > ACTIVITY_MAX_MS) { await db.prepare('DELETE FROM live_activity_tokens WHERE activity_id = ?').run(row.activity_id); result.dropped++; continue; }
     const reading = await readingFor(row, users.get(row.user_id), ctx);
     const endState = !reading.over ? reading.final ?? reading.state : undefined;
-    if (!reading.over && reading.state.phase === 'soon' && reading.state.opensAt !== undefined) opensAt.push((reading.state.opensAt + 978_307_200) * 1000);
+    if (!reading.over && (reading.state.phase === 'soon' || reading.state.kind === 'waitlist') && reading.state.opensAt !== undefined) opensAt.push((reading.state.opensAt + 978_307_200) * 1000);
     const hash = reading.over ? null : stateHash(reading.state);
     const decision = decidePush({ lastHash: row.last_hash, lastPhase: row.last_phase, lastPushAt: row.last_push_at, createdAt: row.created_at }, reading, hash, at);
     if (!reading.over && reading.state.phase !== 'soon' && !reading.final) { if (reading.state.kind === 'launch' || reading.state.kind === 'fulfil') counted = true; else countedSlow = true; }

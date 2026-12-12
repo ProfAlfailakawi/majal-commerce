@@ -221,7 +221,8 @@ export async function readGates(db: MajalDatabase, user: UserRow, now = Date.now
   const last = await db.prepare(`SELECT MAX(t) AS t FROM (
       SELECT MAX(updated_at) AS t FROM launch_gate_items WHERE collaboration_id = ?
       UNION ALL SELECT MAX(created_at) FROM contract_versions WHERE collaboration_id = ?
-      UNION ALL SELECT updated_at FROM collaborations WHERE id = ?) x`).get<{ t: string | null }>(best.r.id, best.r.id, best.r.id);
+      UNION ALL SELECT updated_at FROM collaborations WHERE id = ?
+      UNION ALL SELECT updated_at FROM organizations WHERE id = ?) x`).get<{ t: string | null }>(best.r.id, best.r.id, best.r.id, best.r.organization_id);
   const changed = ms(last?.t);
   if (!Number.isFinite(changed) || now - changed > GATES_FRESH_MS) return over;
   const state: LiveContentState = { ...base('gates', best.done >= GATE_TOTAL ? 'ready' : 'gates'), count: best.done, cap: GATE_TOTAL };
@@ -464,8 +465,8 @@ export function readingForHeld(person: PersonCards, key: string, held: ReadonlyS
   if (mine.reading.final) return mine.reading;
   const primary = person.primary;
   if (primary && primary.key !== key && !primary.reading.over && !primary.reading.final) {
-    const replacementWillShow = held.has(primary.key) || (primary.kind === 'launch' && !primary.reading.over && primary.reading.state?.phase === 'soon');
-    if (replacementWillShow) return over;
+    // `held`: the keys that will certainly be on THIS device (held there, or a launch the server will push-start there).
+    if (held.has(primary.key)) return over;
     return mine.reading;
   }
   return person.others > 0 && primary?.key === key ? { over: false, state: { ...mine.reading.state, others: person.others } } : mine.reading;

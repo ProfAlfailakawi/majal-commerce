@@ -136,6 +136,8 @@ enum MajalLiveCards {
         case "waitlist":
             var line = LiveDeadline(since: nil, target: s.opensAt, policy: LiveDeadlinePolicy(nearWithin: 30 * 60)).summary(now: now, english: english)
             line.title = w(english, "يفتح بعد", "Opens in")
+            // The compact and minimal islands never show a static clock (it would sit frozen between pushes): an icon.
+            if line.compactGlyph == nil { line.compactValue = ""; line.compactGlyph = "person.2.fill" }
             // Past the opening is not «past due» for a waiting list: the sale is simply open (and the card is ending).
             if let t = s.opensAt, t <= now { line.hero = w(english, "حان الموعد", "It is time"); line.title = nil }
             line.footnote = w(english, "\(s.count) ينتظرون", "\(s.count) waiting")

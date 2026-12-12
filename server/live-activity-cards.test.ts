@@ -54,8 +54,10 @@ const launch = (db: TestDb, id: string, opts: { status?: string; cap?: number | 
     .run(id, opts.status ?? 'LIVE', opts.cap === undefined ? 10 : opts.cap, iso(opts.startsAt ?? NOW - 60_000), iso(NOW), iso(NOW));
 const order = (db: TestDb, id: string, buyer: string, status: string, at = NOW, launchId = 'lch_c', units = 1) =>
   db.prepare('INSERT INTO orders(id,launch_id,consumer_user_id,units,unit_price_fils,total_fils,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)').run(id, launchId, buyer, units, 10000, units * 10000, status, iso(at), iso(at));
-const addToken = (db: TestDb, activityId: string, token: string, user: string, key: string, org: string | null = null, at = NOW) =>
-  db.prepare('INSERT INTO live_activity_tokens(activity_id,token,user_id,card_key,org_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?)').run(activityId, token, user, key, org, iso(at), iso(at));
+const addToken = (db: TestDb, activityId: string, token: string, user: string, key: string, org: string | null = null, at = NOW, device: string | null = null) =>
+  db.prepare('INSERT INTO live_activity_tokens(activity_id,token,user_id,card_key,org_id,device_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)').run(activityId, token, user, key, org, device, iso(at), iso(at));
+const addStart = (db: TestDb, device: string, user: string) =>
+  db.prepare('INSERT INTO live_activity_start_tokens(token,device_id,user_id,created_at,updated_at) VALUES(?,?,?,?,?)').run(HEX(200, device), device, user, iso(NOW), iso(NOW));
 const over = (r: LiveReading) => r.over;
 const st = (r: LiveReading) => { assert.ok(!r.over && r.state, 'expected a card'); return r.state!; };
 
@@ -326,8 +328,8 @@ test('dispatch: a second moment ends the card that is not first, and the first o
     const u = await world(db); await launch(db, 'lch_c');
     await order(db, 'o_a', u.buyer, 'PAID', NOW - 60_000);
     await db.prepare("INSERT INTO supplier_profiles(id,user_id,commercial_name,category,verification_status,created_at,updated_at) VALUES('sp8',?,'x','c','PENDING',?,?)").run(u.buyer, iso(NOW), iso(NOW));
-    await addToken(db, 'act-order-2', HEX(100), u.buyer, orderKey('o_a'));
-    await addToken(db, 'act-verify-2', HEX(100, 'd'), u.buyer, 'verify');
+    await addToken(db, 'act-order-2', HEX(100), u.buyer, orderKey('o_a'), null, NOW, 'dA');
+    await addToken(db, 'act-verify-2', HEX(100, 'd'), u.buyer, 'verify', null, NOW, 'dA');
     const { sender, sent } = fakeSender();
     await dispatchLiveActivities({ db, sender, now: () => NOW });
     const byToken = new Map(sent.map(s => [s.token, s.push.aps as Record<string, any>]));
@@ -378,13 +380,13 @@ test('old app, new server: a held card is not ended for a better one the app has
     const u = await world(db); await launch(db, 'lch_c');
     await db.prepare("INSERT INTO creator_follows(user_id,creator_id,alerts_opt_in,created_at) VALUES(?,'cr_c',1,?)").run(u.buyer, iso(NOW));
     await order(db, 'o_a', u.buyer, 'PAID', NOW - 60_000);
-    await addToken(db, 'act-l-1', HEX(100), u.buyer, 'launch:lch_c');
+    await addToken(db, 'act-l-1', HEX(100), u.buyer, 'launch:lch_c', null, NOW, 'dA');
     const { sender, sent } = fakeSender();
     await dispatchLiveActivities({ db, sender, now: () => NOW });
     assert.equal(sent.filter(s => (s.push.aps as any).event === 'end').length, 0, 'the order outranks the launch, but no app holds it yet');
     assert.equal((await db.prepare('SELECT COUNT(*) AS c FROM live_activity_tokens').get<{ c: number | string }>())?.c.toString(), '1');
     // the new app comes forward and starts the order card: now the launch gives way
-    await addToken(db, 'act-o-1', HEX(100, 'e'), u.buyer, orderKey('o_a'));
+    await addToken(db, 'act-o-1', HEX(100, 'e'), u.buyer, orderKey('o_a'), null, NOW, 'dA');
     await dispatchLiveActivities({ db, sender, now: () => NOW + 60_000 });
     assert.ok(sent.some(s => s.token === HEX(100) && (s.push.aps as any).event === 'end'));
 
@@ -420,5 +422,69 @@ test('an ending is rendered with its linger even when something else is first; o
     // gates: nothing changed for two days
     assert.ok(!over(await readGates(db, await userRow(db, u.owner), NOW)));
     assert.ok(over(await readGates(db, await userRow(db, u.owner), NOW + 3 * 86_400_000)), 'a gate stuck for days is not an event');
+  } finally { await db.close(); }
+});
+
+test('a soon launch counts as a replacement only when the server will really start it on that device; held is per device', async () => {
+  const db = await openTestDatabase();
+  try {
+    const u = await world(db);
+    await db.prepare("INSERT INTO launches(id,collaboration_id,product_id,organization_id,status,quantity_cap,starts_at,created_at,updated_at) VALUES('lch_s','col_c','prod_c','org_c','LIVE',10,?,?,?)").run(iso(NOW + 30 * 60_000), iso(NOW), iso(NOW));
+    await db.prepare("INSERT INTO supplier_profiles(id,user_id,commercial_name,category,verification_status,created_at,updated_at) VALUES('sp8',?,'x','c','PENDING',?,?)").run(u.buyer, iso(NOW), iso(NOW));
+    await db.prepare("INSERT INTO creator_follows(user_id,creator_id,alerts_opt_in,created_at) VALUES(?,'cr_c',0,?)").run(u.buyer, iso(NOW));
+    await addToken(db, 'act-v', HEX(100), u.buyer, 'verify', null, NOW, 'dA');
+    await addStart(db, 'dA', u.buyer);
+    const { sender, sent } = fakeSender();
+    await dispatchLiveActivities({ db, sender, now: () => NOW });
+    assert.ok(!sent.some(s => s.token === HEX(100) && (s.push.aps as any).event === 'end'), 'follows without alerts: nothing will start, the verify card stays');
+    // alerts on, but the start token is on another device: still nothing starts on dA
+    await db.prepare('UPDATE creator_follows SET alerts_opt_in = 1 WHERE user_id = ?').run(u.buyer);
+    await db.prepare('DELETE FROM live_activity_start_tokens').run();
+    await addStart(db, 'dB', u.buyer);
+    await dispatchLiveActivities({ db, sender, now: () => NOW + 1000 });
+    assert.ok(!sent.some(s => s.token === HEX(100) && (s.push.aps as any).event === 'end'), 'no start token on this device: the verify card stays');
+    // alerts on and a start token on this device: the launch is pushed there, so verify gives way
+    await addStart(db, 'dA', u.buyer);
+    await dispatchLiveActivities({ db, sender, now: () => NOW + 2000 });
+    assert.ok(sent.some(s => s.token === HEX(100) && (s.push.aps as any).event === 'end'), 'the launch will start on this device: one card');
+  } finally { await db.close(); }
+});
+
+test('mixed devices: the device that holds the better card is not a reason to end the older card on the other', async () => {
+  const db = await openTestDatabase();
+  try {
+    const u = await world(db); await launch(db, 'lch_c');
+    await db.prepare("INSERT INTO creator_follows(user_id,creator_id,alerts_opt_in,created_at) VALUES(?,'cr_c',1,?)").run(u.buyer, iso(NOW));
+    await order(db, 'o_a', u.buyer, 'PAID', NOW - 60_000);
+    await addToken(db, 'act-o', HEX(100, 'a'), u.buyer, orderKey('o_a'), null, NOW, 'dA');
+    await addToken(db, 'act-l-A', HEX(100, 'b'), u.buyer, 'launch:lch_c', null, NOW, 'dA');
+    await addToken(db, 'act-l-B', HEX(100, 'c'), u.buyer, 'launch:lch_c', null, NOW, 'dB');
+    const { sender, sent } = fakeSender();
+    await dispatchLiveActivities({ db, sender, now: () => NOW });
+    const ended = (t: string) => sent.some(s => s.token === t && (s.push.aps as any).event === 'end');
+    assert.ok(ended(HEX(100, 'b')), 'device A holds the order card: its launch card ends');
+    assert.ok(!ended(HEX(100, 'c')), 'device B (an old app) holds only the launch card: it stays');
+  } finally { await db.close(); }
+});
+
+test('the waitlist opening is a wake-up of its own; a gate verified by the organisation brings the card back', async () => {
+  const db = await openTestDatabase();
+  try {
+    const u = await world(db); await launch(db, 'lch_w', { startsAt: NOW + 87 * 60_000 });
+    await db.prepare("INSERT INTO drop_waitlist(id,launch_id,user_id,phone,whatsapp_opt_in,status,created_at,updated_at) VALUES('w1','lch_w',?,'+96550001111',1,'WAITING',?,?)").run(u.buyer, iso(NOW), iso(NOW));
+    await addToken(db, 'act-w', HEX(100), u.marketing, 'waitlist', 'org_c', NOW, 'dA');
+    const { sender } = fakeSender();
+    const r = await dispatchLiveActivities({ db, sender, now: () => NOW });
+    assert.equal(r.nextWakeAt, NOW + WAKE_SLOW_MS, 'the slow wake comes first');
+    const r2 = await dispatchLiveActivities({ db, sender, now: () => NOW + 80 * 60_000 });
+    assert.equal(r2.nextWakeAt, NOW + 87 * 60_000, 'near the opening the opening itself is the next wake, not 15 minutes later');
+
+    const old = iso(NOW - 3 * 86_400_000);
+    await db.prepare('UPDATE collaborations SET updated_at = ? WHERE id = ?').run(old, 'col_c');
+    await db.prepare('UPDATE organizations SET updated_at = ? WHERE id = ?').run(old, 'org_c');
+    const owner = await userRow(db, u.owner);
+    assert.ok(over(await readGates(db, owner, NOW)), 'nothing changed for three days');
+    await db.prepare('UPDATE organizations SET updated_at = ? WHERE id = ?').run(iso(NOW), 'org_c');
+    assert.ok(!over(await readGates(db, owner, NOW)), 'the organisation was verified just now: the card is back');
   } finally { await db.close(); }
 });
