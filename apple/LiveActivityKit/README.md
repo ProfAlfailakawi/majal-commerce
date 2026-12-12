@@ -12,6 +12,9 @@ each repository at `apple/LiveActivityKit/`. The source of truth is `ProfAlfaila
 | `Sources/LiveKitCalm.swift` | app | calm charter rules, pure: priority pick and «و2 غيرها», lifetime and freshness, countdown, quiet hours, alert verdict, fallback decision, permission moment |
 | `Sources/LiveKitCalmState.swift` | app | what the charter remembers: hide memory, the person's switches, counters and their export, `LiveCalmStore` |
 | `Sources/LiveKitControlCenter.swift` | app | `LiveControlCenterView`: one settings page (cards, alerts, quiet hours), injected model, system colours only |
+| `Sources/LiveKitPatterns.swift` | app and widgets | the shared patterns, pure: long job, shared card, queue, approval path, deadline, audio, widget handoff, broadcast gate, stand scale, shape geometry. See `PATTERNS.md` |
+| `Sources/LiveKitPatternViews.swift` | app and widgets | `LiveTheme`, `LiveSurface`, `LivePatternView` (one hero, seven surfaces), the nine progress shapes, `LivePriorityChip` |
+| `Tests/.../LiveGallery.swift` | tests only | the screenshot gallery catalog and renderer. See `GALLERY.md` |
 
 ## Rules it enforces
 - A card whose state is `ended` or `dismissed` is never ended again; only its token is dropped (the final card keeps its time).
@@ -20,7 +23,7 @@ each repository at `apple/LiveActivityKit/`. The source of truth is `ProfAlfaila
 - «Unregister» is written down before it is sent, and retried at the next launch.
 - A failed `Activity.request` is logged.
 
-The calm charter files are new and additive: no app lists them in its Xcode project yet, so apps compile as before. See `CALM.md`.
+The calm charter files (`CALM.md`) and the pattern files (`PATTERNS.md`, `GALLERY.md`) are new and additive: no app lists them in its Xcode project yet, so apps compile as before.
 
 ## Adopt it in another app
 1. `node scripts/sync-live-activity-kit.mjs <repo-root>` from the source repository (see Drift), or `cp -R` without `.build`.

@@ -16,6 +16,8 @@ sources until it adopts them.
 | 10, 11 No double news, fallback | `LiveFallbackPolicy.delivery`: card visible means no ordinary notification; otherwise at most one, at the decisive moment, silent in quiet hours; `enabled` is the flag. A decision only: no server. | `LiveKitCalm.swift` |
 | 12 Measure the nuisance | `LiveMetrics`: shown, hidden, tapped per kind; `export()` has only counts and rates; `needsAttention()`. | `LiveKitCalmState.swift` |
 
+The shared patterns that draw a card (long job, queue, deadline, priority chip and the others) are in `PATTERNS.md`; the screenshot gallery is in `GALLERY.md`.
+
 ## How an app uses it (per-app work, later)
 1. Build `[LiveCandidate]` from what the app knows, one per moment. Give each a `priority` class, an `endsAt` if it has one,
    the role's written `rank`, and an `eventKey` that changes with the event.
