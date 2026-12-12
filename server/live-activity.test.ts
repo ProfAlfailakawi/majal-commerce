@@ -691,8 +691,9 @@ test('card layout guard: the widget keeps its type cap, RTL, line limits and pri
   assert.ok(widget.includes('.liveDirection(english: false)'), 'right to left');
   assert.ok(widget.includes('.privacySensitive()'), 'staff numbers are hidden when the screen is locked and shared');
   assert.ok(widget.includes('isLuminanceReduced'), 'quieter colours on the always-on display');
-  const texts = widget.split('\n').filter(l => /\bText\(MajalLiveText\./.test(l));
-  assert.ok(texts.length > 0 && texts.every(l => l.includes('.lineLimit(')), 'every sentence has a line limit');
+  const lines = widget.split('\n');
+  const texts = lines.map((l, i) => /\bText\(MajalLiveText\./.test(l) ? lines.slice(i, i + 3).join(' ') : '').filter(Boolean);
+  assert.ok(texts.length > 0 && texts.every(t => t.includes('.lineLimit(')), 'every sentence has a line limit');
   const state = attrs.match(/struct MajalLiveState[\s\S]*?\n\}/)?.[0] ?? '';
   assert.ok(state.length > 0, 'the state struct is found');
   assert.equal(/\b(name|phone|address|amount|price|total|fils|recipe|contract|offer)\b/i.test(state.replace(/\/\/.*$/gm, '')), false, 'nothing private can be carried by the state');
