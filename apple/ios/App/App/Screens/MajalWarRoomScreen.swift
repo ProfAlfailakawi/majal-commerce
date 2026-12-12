@@ -59,8 +59,9 @@ final class MajalWarRoomModel: ObservableObject {
         if let r = room.value {
             MajalCompanion.shared.update(MajalBriefingBuild.warRoom(r, account: native.account, role: native.role))
             // The Lock Screen's Live Activity: paid orders waiting to be handed over (counts only), ended when the queue is empty.
+            // Only a reading the network just confirmed may touch the card: a cached one (offline or failed refresh) must not overwrite a newer server push.
             let role = native.role
-            MajalLive.shared.sync(kind: "fulfil", plan: MajalLiveBuild.fulfil(room: r, role: role)) { _ in MajalLiveBuild.fulfilFinal(room: r, role: role) }
+            if room.staleReason == nil, case .loaded(_, false, _) = room.state { MajalLive.shared.sync(kind: "fulfil", plan: MajalLiveBuild.fulfil(room: r, role: role)) { _ in MajalLiveBuild.fulfilFinal(room: r, role: role) } }
         }
     }
 

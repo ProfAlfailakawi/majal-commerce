@@ -17,9 +17,11 @@ Not done: spoken output of any kind.
 ## When it starts
 - In the app: when the market (consumer) or the war room (staff) loads and there is something to show.
 - From the server (iOS 17.2+): an hour before a launch opens, on the phones of people who follow its creator with alerts
-  on or are on its waitlist, once per device and launch. The start carries a one-time ticket for that card only, so the
+  on or are on its waitlist, once per device and launch (a person's second phone is started too: the card's registration names the phone that holds it, and only that phone is skipped). The start carries a one-time ticket for that card only, so the
   app can register the card's update token even when it was launched in the background with no page.
   The server only reads launches, orders and stock; nothing in payment, cart, checkout or loyalty code calls it.
+
+The app moves a card only from a reading the network just confirmed; a cached or failed refresh never overwrites what the server pushed.
 
 ## Updates, alerts, end
 Push on every change; priority 10 when the phase moves, 5 for a count; repeated at priority 5 before the 30-minute stale

@@ -1880,6 +1880,17 @@ const migrations = [
       );
       CREATE INDEX IF NOT EXISTS idx_live_activity_starts_ticket ON live_activity_starts(ticket_hash);
     `
+  },
+  {
+    /*
+     * Live Activity: which device holds a running card. Additive and nullable (a card registered by an older app keeps
+     * NULL). It lets the server tell "this person already has the card on THIS phone" from "on another phone", so a
+     * second device of the same person is still sent the remote start. Nothing here is read by payment code.
+     */
+    version: 36,
+    sql: `
+      ALTER TABLE live_activity_tokens ADD COLUMN device_id TEXT;
+    `
   }
 ] as const;
 
