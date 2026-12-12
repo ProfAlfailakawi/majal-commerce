@@ -164,6 +164,8 @@ final class MajalLiveHost: LiveHost {
         let identity = activity.attributes.identity
         var body = ["activityId": activity.id, "token": token, "key": identity.key]
         if let ticket = identity.ticket, !ticket.isEmpty { body["ticket"] = ticket; return body }
+        // Which phone holds this card: lets the server still start the card on this person's other phone.
+        body["deviceId"] = Self.deviceID()
         // Signed in on this device, and a person who can have a card at all.
         let native = MajalNative.shared
         guard native.isSignedIn, !native.demo, !MRole.isAdmin(native.role) else { return nil }

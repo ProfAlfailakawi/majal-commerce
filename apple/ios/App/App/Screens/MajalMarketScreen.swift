@@ -27,7 +27,8 @@ final class MajalMarketModel: ObservableObject {
             MajalCompanion.shared.index(MajalSpot.items(from: items))
         }
         await loadFollows()
-        if let items = resource.value?.items {
+        // Only a reading the network just confirmed may touch the card: a cached one (offline or failed refresh) must not overwrite a newer server push.
+        if resource.staleReason == nil, case .loaded(_, false, _) = resource.state, let items = resource.value?.items {
             // The Lock Screen's Live Activity: a launch by a creator the person follows (or waits for), about to open or selling now.
             let role = native.role
             MajalLive.shared.sync(kind: "launch", plan: MajalLiveBuild.launch(items: items, follows: follows, role: role, running: MajalLive.shared.runningKeys(kind: "launch"))) { key in MajalLiveBuild.launchFinal(key: key, items: items) }

@@ -640,3 +640,70 @@ test('the wake route is a quiet path: it does not keep the database awake', asyn
   activityTracker({ method: 'POST', path: '/api/v1/live-activity/register' } as never, {} as never, () => undefined);
   assert.equal(isActive(Date.now(), 1000), true);
 });
+
+// ------------------------------------------------------------------------------------------------ Phase 1 fixes (Dec 12)
+
+test('remote start: a second device of the same person is still sent the start; the device that holds the card is not', async () => {
+  const db = await openTestDatabase();
+  try {
+    const u = await seed(db, { startsAt: iso(NOW + 50 * 60_000) });
+    await follow(db, u.follower);
+    const reg = (token: string, device: string) =>
+      db.prepare('INSERT INTO live_activity_start_tokens(token,user_id,device_id,created_at,updated_at) VALUES(?,?,?,?,?)').run(token, u.follower, device, iso(NOW), iso(NOW));
+    await reg(START, 'device-phone-1'); await reg(HEX(120, '2'), 'device-phone-2');
+    // Phone 1 already runs the card (its device is recorded with the token).
+    await db.prepare('INSERT INTO live_activity_tokens(activity_id,token,user_id,card_key,org_id,device_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)')
+      .run('act-phone-0001', TOKEN, u.follower, 'launch:lch_l', null, 'device-phone-1', iso(NOW), iso(NOW));
+    const { sender, sent } = fakeSender();
+    const r = await dispatchLiveActivities({ db, sender, now: () => NOW });
+    assert.equal(r.started, 1);
+    assert.deepEqual(sent.filter(s => s.push.aps.event === 'start').map(s => s.token), [HEX(120, '2')], 'only the other phone is started');
+  } finally { await db.close(); }
+});
+
+test('register stores which device holds the card (from the page, or from the ticket the server sent), and keeps it when a later call omits it', async () => {
+  const h = await harness();
+  try {
+    const u = await seed(h.db, { startsAt: iso(NOW + 600_000) });
+    const follower = await h.login('follower@live.test');
+    const body = { activityId: 'act-dev-0001', token: TOKEN, key: 'launch:lch_l' };
+    const dev = (id: string) => h.db.prepare('SELECT device_id FROM live_activity_tokens WHERE activity_id = ?').get<{ device_id: string | null }>(id).then(r => r?.device_id);
+    assert.equal((await h.post('/live-activity/register', { ...body, deviceId: 'device-phone-1' }, follower)).status, 200);
+    assert.equal(await dev('act-dev-0001'), 'device-phone-1');
+    assert.equal((await h.post('/live-activity/register', { ...body, token: TOKEN2 }, follower)).status, 200);
+    assert.equal(await dev('act-dev-0001'), 'device-phone-1', 'an older app that omits it does not erase it');
+    assert.equal((await h.post('/live-activity/register', { ...body, activityId: 'act-dev-0002', deviceId: 'bad id!' }, follower)).status, 200);
+    assert.equal(await dev('act-dev-0002'), null, 'a malformed device id is ignored');
+    const ticket = 'T'.repeat(32);
+    const { createHash } = await import('node:crypto');
+    await h.db.prepare('INSERT INTO live_activity_starts(device_id,card_key,user_id,ticket_hash,created_at,expires_at) VALUES(?,?,?,?,?,?)')
+      .run('device-phone-2', 'launch:lch_l', u.follower, createHash('sha256').update(ticket).digest('hex'), iso(NOW), iso(NOW + 9 * 3_600_000));
+    assert.equal((await h.post('/live-activity/register', { activityId: 'act-dev-0003', token: TOKEN, key: 'launch:lch_l', ticket, deviceId: 'device-forged-9' })).status, 200);
+    assert.equal(await dev('act-dev-0003'), 'device-phone-2', 'with a ticket the device is the one the server sent the start to');
+  } finally { await h.close(); }
+});
+
+test('card layout guard: the widget keeps its type cap, RTL, line limits and privacy marks, and never reads a name, phone or amount', () => {
+  const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const widget = read('../apple/ios/App/MajalWidgets/MajalLiveActivity.swift');
+  const attrs = read('../apple/ios/App/Shared/MajalLive.swift');
+  assert.ok((widget.match(/\.liveTypeCap\(\)/g) ?? []).length >= 2, 'text stops growing at the first accessibility size on every surface');
+  assert.ok(widget.includes('.liveDirection(english: false)'), 'right to left');
+  assert.ok(widget.includes('.privacySensitive()'), 'staff numbers are hidden when the screen is locked and shared');
+  assert.ok(widget.includes('isLuminanceReduced'), 'quieter colours on the always-on display');
+  const texts = widget.split('\n').filter(l => /\bText\(MajalLiveText\./.test(l));
+  assert.ok(texts.length > 0 && texts.every(l => l.includes('.lineLimit(')), 'every sentence has a line limit');
+  const state = attrs.match(/struct MajalLiveState[\s\S]*?\n\}/)?.[0] ?? '';
+  assert.ok(state.length > 0, 'the state struct is found');
+  assert.equal(/\b(name|phone|address|amount|price|total|fils|recipe|contract|offer)\b/i.test(state.replace(/\/\/.*$/gm, '')), false, 'nothing private can be carried by the state');
+});
+
+test('app side: a cached reading never moves the card, and a card registration names its device', () => {
+  const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const market = read('../apple/ios/App/App/Screens/MajalMarketScreen.swift');
+  const room = read('../apple/ios/App/App/Screens/MajalWarRoomScreen.swift');
+  const controller = read('../apple/ios/App/App/Screens/MajalLiveController.swift');
+  assert.match(market, /resource\.staleReason == nil, case \.loaded\(_, false, _\) = resource\.state, let items = resource\.value\?\.items \{\s*\n\s*\/\/ The Lock Screen's Live Activity/);
+  assert.match(room, /if room\.staleReason == nil, case \.loaded\(_, false, _\) = room\.state \{ MajalLive\.shared\.sync\(/);
+  assert.match(controller, /body\["deviceId"\] = Self\.deviceID\(\)/);
+});

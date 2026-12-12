@@ -227,7 +227,7 @@ async function remoteStarts(deps: DispatchDeps, at: number, expired: () => boole
         WHERE u.status = 'ACTIVE' AND u.role NOT LIKE 'HOST!_%' ESCAPE '!' AND u.role NOT IN ('ADMIN','SUPER_ADMIN')
           AND (t.user_id IN (SELECT cf.user_id FROM creator_follows cf JOIN collaborations c ON c.creator_id = cf.creator_id JOIN launches l ON l.collaboration_id = c.id WHERE l.id = ? AND cf.alerts_opt_in = 1)
                OR t.user_id IN (SELECT w.user_id FROM drop_waitlist w WHERE w.launch_id = ? AND w.status = 'WAITING'))
-          AND NOT EXISTS (SELECT 1 FROM live_activity_tokens a WHERE a.user_id = t.user_id AND a.card_key = ?)
+          AND NOT EXISTS (SELECT 1 FROM live_activity_tokens a WHERE a.user_id = t.user_id AND a.card_key = ? AND (a.device_id = t.device_id OR a.device_id IS NULL))
           AND NOT EXISTS (SELECT 1 FROM live_activity_starts s WHERE s.device_id = t.device_id AND s.card_key = ?)
         LIMIT ${MAX_STARTS_PER_RUN + 1}`).all<{ token: string; device_id: string; user_id: string }>(launch.id, launch.id, key, key);
     for (const target of targets) {
@@ -289,7 +289,7 @@ const DEVICE_ID = /^[A-Za-z0-9-]{8,64}$/;
 const TICKET = /^[A-Za-z0-9_-]{24,64}$/;
 const textOf = (v: unknown) => typeof v === 'string' ? v.trim() : '';
 
-type Actor = { userId: string; viaTicket: boolean; hostBusinessId?: string };
+type Actor = { userId: string; viaTicket: boolean; hostBusinessId?: string; deviceId?: string };
 type LiveRequest = AuthenticatedRequest & { liveActor?: Actor };
 
 export interface LiveRouterOptions {
@@ -317,7 +317,7 @@ export function createLiveActivityRouter(db: MajalDatabase, authConfig: AuthConf
   };
 
   const sessionActor = (req: LiveRequest, res: Response, next: NextFunction) => {
-    void authenticated(req, res, () => csrf(req, res, () => { req.liveActor = { userId: req.auth!.user.id, viaTicket: false, hostBusinessId: req.auth!.user.hostBusinessId }; next(); }));
+    void authenticated(req, res, () => csrf(req, res, () => { req.liveActor = { userId: req.auth!.user.id, viaTicket: false, hostBusinessId: req.auth!.user.hostBusinessId, deviceId: DEVICE_ID.test(textOf(req.body?.deviceId)) ? textOf(req.body?.deviceId) : undefined }; next(); }));
   };
   /**
    * A card's update token is registered by the signed-in page, or by the app on its own with the one-time ticket the
@@ -329,9 +329,10 @@ export function createLiveActivityRouter(db: MajalDatabase, authConfig: AuthConf
     if (!ticket) return sessionActor(req, res, next);
     if (!TICKET.test(ticket)) return fail(res, 403, 'غير مسموح.', 'FORBIDDEN');
     const key = textOf(req.body?.key);
-    const row = await db.prepare('SELECT user_id FROM live_activity_starts WHERE ticket_hash = ? AND card_key = ? AND expires_at > ?').get<{ user_id: string }>(sha256(ticket), key, iso(now()));
+    const row = await db.prepare('SELECT user_id, device_id FROM live_activity_starts WHERE ticket_hash = ? AND card_key = ? AND expires_at > ?').get<{ user_id: string; device_id: string }>(sha256(ticket), key, iso(now()));
     if (!row) return fail(res, 403, 'غير مسموح.', 'FORBIDDEN');
-    req.liveActor = { userId: row.user_id, viaTicket: true };
+    // The device is the one the server sent the start to, never one the body names.
+    req.liveActor = { userId: row.user_id, viaTicket: true, deviceId: row.device_id };
     next();
   };
 
@@ -359,9 +360,10 @@ export function createLiveActivityRouter(db: MajalDatabase, authConfig: AuthConf
     }
     const stamp = iso(now());
     // A new token for the same card replaces the old one (the app may re-request it); last_hash is kept so a change is still detected.
-    await db.prepare(`INSERT INTO live_activity_tokens(activity_id, token, user_id, card_key, org_id, created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(activity_id) DO UPDATE SET token = excluded.token, card_key = excluded.card_key, org_id = excluded.org_id, updated_at = excluded.updated_at`)
-      .run(activityId, token, user.id, key, orgId, stamp, stamp);
+    await db.prepare(`INSERT INTO live_activity_tokens(activity_id, token, user_id, card_key, org_id, device_id, created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(activity_id) DO UPDATE SET token = excluded.token, card_key = excluded.card_key, org_id = excluded.org_id,
+        device_id = COALESCE(excluded.device_id, live_activity_tokens.device_id), updated_at = excluded.updated_at`)
+      .run(activityId, token, user.id, key, orgId, req.liveActor!.deviceId ?? null, stamp, stamp);
     await askForRun();
     res.json({ ok: true });
   });
