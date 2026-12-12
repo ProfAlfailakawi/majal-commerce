@@ -32,6 +32,10 @@ struct MajalLiveState: Codable, Hashable {
     /// Phase 7: a path card's current station (0-based: 1 is «under review», 2 the decision) and how many stations it has (review, verify).
     var step: Int?
     var steps: Int?
+    /// Phase 10: when a final «delivered» order card's ending really happened (the order's own update time on the server, never the time
+    /// of the push or of the render). Only this lets the card play its one celebration, and only if it is seconds old. Absent from an older
+    /// server and from every other card: then nothing celebrates.
+    var finalAt: Date?
 
     var remaining: Int? { cap > 0 ? max(0, cap - sold) : nil }
     /// 0...1 of the cap sold; 0 without a cap.

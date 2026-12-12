@@ -8,7 +8,8 @@ import SwiftUI
 enum MajalLiveTheme {
     /// One theme per kind: the symbol and the progress shape change, the colours are the app's. (The kit's dots trail draws left to right
     /// in Arabic too, so the cards that read right to left use the numbered steps or the badge instead.)
-    static func theme(_ kind: String) -> LiveTheme {
+    /// `season` is for the gallery; the card itself asks the clock (Ramadan only), and only while `MajalLiveBeauty.seasonsEnabled`.
+    static func theme(_ kind: String, now: Date = Date(), season: LiveSeason? = nil) -> LiveTheme {
         let (symbol, progress): (String, LiveProgressStyle) = {
             switch kind {
             case "order": return ("bag.fill", .numberedSteps)
@@ -21,7 +22,8 @@ enum MajalLiveTheme {
             default: return ("sparkles", .drainGauge)
             }
         }()
-        return LiveTheme(accent: MajalPalette.tint, symbol: symbol, progress: progress, warm: .orange, hot: .red, done: .green)
+        let theme = LiveTheme(accent: MajalPalette.tint, symbol: symbol, progress: progress, warm: .orange, hot: .red, done: .green)
+        return theme.seasoned(season ?? MajalLiveBeauty.season(now: now))
     }
 }
 
@@ -34,10 +36,17 @@ struct MajalPatternCard<Accessory: View>: View {
     var now = Date()
     /// `context.isStale`: the system's word that this reading is old.
     var stale = false
+    /// Phase 10: the activity's key (`order:<id>`) and which presentation this is («lock» or «expanded»). Without a key nothing celebrates.
+    var identityKey = ""
+    var slot = "lock"
+    /// For the gallery only: a season shown whatever the date is.
+    var season: LiveSeason?
     let accessory: Accessory
 
-    init(state: MajalLiveState, surface: LiveSurface, english: Bool = false, now: Date = Date(), stale: Bool = false, @ViewBuilder accessory: () -> Accessory) {
-        self.state = state; self.surface = surface; self.english = english; self.now = now; self.stale = stale; self.accessory = accessory()
+    init(state: MajalLiveState, surface: LiveSurface, english: Bool = false, now: Date = Date(), stale: Bool = false, identityKey: String = "", slot: String = "lock",
+         season: LiveSeason? = nil, @ViewBuilder accessory: () -> Accessory) {
+        self.state = state; self.surface = surface; self.english = english; self.now = now; self.stale = stale
+        self.identityKey = identityKey; self.slot = slot; self.season = season; self.accessory = accessory()
     }
 
     /// The waiting list's countdown is the system's own timer, so it keeps counting between pushes (the kit's hero is a fixed string).
@@ -65,7 +74,8 @@ struct MajalPatternCard<Accessory: View>: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: summary.spoken(english: english)))
             } else {
-                LivePatternView(summary: summary, theme: MajalLiveTheme.theme(state.kind), surface: surface, english: english) { accessory }
+                LivePatternView(summary: summary, theme: MajalLiveTheme.theme(state.kind, now: now, season: season), surface: surface, english: english) { accessory }
+                    .liveCelebration(MajalLiveBeauty.celebration(state, key: identityKey, slot: slot, stale: stale), store: MajalLiveBeauty.store)
             }
         }
         .environment(\.colorScheme, .dark)
@@ -73,8 +83,9 @@ struct MajalPatternCard<Accessory: View>: View {
 }
 
 extension MajalPatternCard where Accessory == EmptyView {
-    init(state: MajalLiveState, surface: LiveSurface, english: Bool = false, now: Date = Date(), stale: Bool = false) {
-        self.init(state: state, surface: surface, english: english, now: now, stale: stale) { EmptyView() }
+    init(state: MajalLiveState, surface: LiveSurface, english: Bool = false, now: Date = Date(), stale: Bool = false, identityKey: String = "", slot: String = "lock",
+         season: LiveSeason? = nil) {
+        self.init(state: state, surface: surface, english: english, now: now, stale: stale, identityKey: identityKey, slot: slot, season: season) { EmptyView() }
     }
 }
 

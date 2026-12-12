@@ -1,5 +1,5 @@
 {
- "_about": "Pinned by server/live-activity.test.ts (what the server pushes) and MajalLiveTests.swift (what the app decodes). Dates are seconds since 2001-01-01 UTC, Swift's default. Phase 7 adds `rank` (the one-card ordering table) and `relevance` ([kind, phase, score]): both sides read the same rows.",
+ "_about": "Pinned by server/live-activity.test.ts (what the server pushes) and MajalLiveTests.swift (what the app decodes). Dates are seconds since 2001-01-01 UTC, Swift's default. Phase 7 adds `rank` (the one-card ordering table) and `relevance` ([kind, phase, score]): both sides read the same rows. Phase 10 adds `delivered`, kept apart from `cases` so the five-case contract is unchanged: a final order card with the optional `finalAt` (when it really happened); an app or server without it still works.",
  "cases": [
   {
    "name": "soon",
@@ -69,6 +69,20 @@
    "relevance": 40
   }
  ],
+ "delivered": {
+  "name": "delivered",
+  "state": {
+   "kind": "order",
+   "phase": "delivered",
+   "title": "",
+   "sold": 0,
+   "cap": 0,
+   "count": 0,
+   "alerts": 0,
+   "finalAt": 818692200
+  },
+  "relevance": 40
+ },
  "start": {
   "attributes": {
    "identity": {
