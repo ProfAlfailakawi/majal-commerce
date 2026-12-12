@@ -104,16 +104,22 @@ export function pickCandidate(candidates: Candidate[]): { primary?: Candidate; o
  * payment itself stays on the page. The card carries the time the order was paid, and the word that it was handed over.
  */
 export async function readOrder(db: MajalDatabase, userId: string, orderId: string, now: number): Promise<LiveReading> {
-  const row = await db.prepare('SELECT status, created_at, updated_at FROM orders WHERE id = ? AND consumer_user_id = ?').get<{ status: string; created_at: string; updated_at: string }>(orderId, userId);
+  const row = await db.prepare('SELECT status, created_at, updated_at, fulfilled_at FROM orders WHERE id = ? AND consumer_user_id = ?')
+    .get<{ status: string; created_at: string; updated_at: string; fulfilled_at: string | null }>(orderId, userId);
   if (!row) return over;
   const changed = ms(row.updated_at);
   if (row.status === 'PAID') {
     if (!Number.isFinite(changed) || now - changed > ACTIVITY_MAX_MS) return over;
     return { over: false, state: { ...base('order', 'received'), since: swiftOf(Math.min(changed, now)) } };
   }
-  if (row.status === 'FULFILLED' && Number.isFinite(changed) && now - changed <= OUTCOME_WINDOW_MS) {
-    // finalAt is the order's own update time (a real moment, never `now`): the app plays its one celebration only if it is seconds old.
-    const final: LiveContentState = { ...base('order', 'delivered'), finalAt: toSwiftDate(changed) };
+  if (row.status === 'FULFILLED') {
+    // finalAt is the moment of hand-over itself (orders.fulfilled_at, written once when the order is delivered), never updated_at (any
+    // later edit moves that) and never `now`. Without a valid fulfilled_at the ending still shows, but with no finalAt: no celebration.
+    const handedOver = row.fulfilled_at ? ms(row.fulfilled_at) : NaN;
+    const valid = Number.isFinite(handedOver);
+    const at = valid ? handedOver : changed;
+    if (!Number.isFinite(at) || now - at > OUTCOME_WINDOW_MS) return over;
+    const final: LiveContentState = { ...base('order', 'delivered'), ...(valid ? { finalAt: toSwiftDate(handedOver) } : {}) };
     return { over: false, state: final, final };
   }
   return over;

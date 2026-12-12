@@ -124,12 +124,25 @@ test('order: a paid order is followed until handed over; pending, cancelled and 
     assert.ok(over(await readOrder(db, u.buyer, 'o_paid', NOW + 9 * 3_600_000)), 'the system ends it at eight hours');
     const text = JSON.stringify(await readOrder(db, u.buyer, 'o_paid', NOW));
     for (const bad of ['10000', 'fils', 'total', 'unit', 'lch_c', 'prod_c', 'طبق', 'buyer']) assert.ok(!text.includes(bad), `leaks ${bad}`);
-    await db.prepare("UPDATE orders SET status='FULFILLED', updated_at=? WHERE id='o_paid'").run(iso(NOW));
+    await db.prepare("UPDATE orders SET status='FULFILLED', fulfilled_at=?, updated_at=? WHERE id='o_paid'").run(iso(NOW), iso(NOW));
     const done = await readOrder(db, u.buyer, 'o_paid', NOW + 60_000);
     assert.ok(!done.over && done.final?.phase === 'delivered');
     assert.equal(done.final?.finalAt, toSwiftDate(NOW), 'the ending carries its own time, not the time of the read');
     assert.equal((await readOrder(db, u.buyer, 'o_paid', NOW + 5 * 60_000)).final?.finalAt, toSwiftDate(NOW), 'a later read still names the moment it happened');
     assert.ok(over(await readOrder(db, u.buyer, 'o_paid', NOW + 30 * 60_000)), 'a delivered order is gone after its short ending');
+    // finalAt comes from the dedicated fulfilled_at column only: a fresh updated_at never makes a celebration.
+    await order(db, 'o_late', u.buyer, 'FULFILLED', NOW);
+    await db.prepare("UPDATE orders SET fulfilled_at=? WHERE id='o_late'").run(iso(NOW - 3 * 3_600_000));
+    assert.ok(over(await readOrder(db, u.buyer, 'o_late', NOW)), 'updated_at fresh but handed over long ago: nothing, so no finalAt');
+    await order(db, 'o_null', u.buyer, 'FULFILLED', NOW);
+    const nul = await readOrder(db, u.buyer, 'o_null', NOW + 60_000);
+    assert.ok(!nul.over && nul.final?.phase === 'delivered', 'a delivered order with no fulfilled_at still ends quietly');
+    assert.equal(nul.final?.finalAt, undefined, 'null fulfilled_at: no finalAt, and no fallback to updated_at or now');
+    assert.ok(!('finalAt' in (nul.state ?? {})), 'the key is omitted, not null');
+    await db.prepare("UPDATE orders SET fulfilled_at='not a date' WHERE id='o_null'").run();
+    assert.equal((await readOrder(db, u.buyer, 'o_null', NOW + 60_000)).final?.finalAt, undefined, 'an invalid fulfilled_at: no finalAt');
+    await db.prepare("UPDATE orders SET fulfilled_at=?, updated_at=? WHERE id='o_null'").run(iso(NOW - 60_000), iso(NOW));
+    assert.equal((await readOrder(db, u.buyer, 'o_null', NOW + 30_000)).final?.finalAt, toSwiftDate(NOW - 60_000), 'finalAt is fulfilled_at, not updated_at');
   } finally { await db.close(); }
 });
 

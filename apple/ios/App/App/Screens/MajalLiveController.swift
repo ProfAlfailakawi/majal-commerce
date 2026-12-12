@@ -117,6 +117,9 @@ final class MajalLive {
         #endif
     }
 
+    // The Phase 7 card types (MajalLiveCards, MajalLiveCardsReply) live in Shared/MajalLiveCards.swift, which the Mac target does not
+    // compile. The Mac has no Live Activity, so everything that touches them is iOS-only and `refreshCards` is a no-op there.
+    #if canImport(ActivityKit) && os(iOS)
     static func kind(ofKey key: String) -> String { MajalLiveCards.kind(ofKey: key) }
 
     // MARK: Phase 7: the one card, from the server's pick
@@ -136,12 +139,14 @@ final class MajalLive {
         }
         return out
     }
+    #endif
 
     /// Reads the server's pick (the first of everything this person waits for) and keeps ONE card on the Lock Screen.
     /// A failed reading changes nothing. Starts a Phase 7 card only when the system allows Live Activities (a person who
     /// switched them off, or never allowed them, gets nothing; a device that already holds a Phase 1 card keeps it unless a
     /// better moment exists).
     func refreshCards() async {
+        #if canImport(ActivityKit) && os(iOS)
         let native = MajalNative.shared
         guard native.isSignedIn, !native.demo else { return }
         guard let reply: MajalLiveCardsReply = try? await native.api.get("/api/v1/live-activity/cards", retries: 0) else {
@@ -150,10 +155,11 @@ final class MajalLive {
             return
         }
         syncCards(reply)
+        #endif
     }
 
+    #if canImport(ActivityKit) && os(iOS)
     func syncCards(_ reply: MajalLiveCardsReply) {
-        #if canImport(ActivityKit) && os(iOS)
         guard #available(iOS 16.2, *) else { return }
         let c = host.coordinator
         c.refreshStartRegistration()
@@ -183,10 +189,8 @@ final class MajalLive {
         } else {
             c.request(MajalLiveAttributes(identity: MajalLiveIdentity(key: card.key, kind: card.kind)), content: content)
         }
-        #endif
     }
 
-    #if canImport(ActivityKit) && os(iOS)
     @available(iOS 16.2, *)
     static func isLive(_ state: ActivityState) -> Bool { state == .active || state == .stale }
 
