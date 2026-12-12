@@ -1,5 +1,5 @@
 {
- "_about": "Pinned by server/live-activity.test.ts (what the server pushes) and MajalLiveTests.swift (what the app decodes). Dates are seconds since 2001-01-01 UTC, Swift's default.",
+ "_about": "Pinned by server/live-activity.test.ts (what the server pushes) and MajalLiveTests.swift (what the app decodes). Dates are seconds since 2001-01-01 UTC, Swift's default. Phase 7 adds `rank` (the one-card ordering table) and `relevance` ([kind, phase, score]): both sides read the same rows.",
  "cases": [
   {
    "name": "soon",
@@ -78,5 +78,111 @@
    }
   },
   "opensAtUnix": 1797001200
- }
+ },
+ "rank": {
+  "launchSoon": 10,
+  "mineSoon": 12,
+  "waitlist": 14,
+  "fulfil": 18,
+  "decide": 20,
+  "gates": 22,
+  "review": 30,
+  "verify": 32,
+  "order": 34,
+  "launch": 36,
+  "mine": 38,
+  "final": 90
+ },
+ "relevance": [
+  [
+   "fulfil",
+   "queue",
+   80
+  ],
+  [
+   "fulfil",
+   "clear",
+   40
+  ],
+  [
+   "decide",
+   "queue",
+   75
+  ],
+  [
+   "decide",
+   "clear",
+   40
+  ],
+  [
+   "order",
+   "received",
+   70
+  ],
+  [
+   "order",
+   "delivered",
+   40
+  ],
+  [
+   "gates",
+   "ready",
+   68
+  ],
+  [
+   "gates",
+   "gates",
+   65
+  ],
+  [
+   "waitlist",
+   "waiting",
+   55
+  ],
+  [
+   "mine",
+   "live",
+   60
+  ],
+  [
+   "mine",
+   "soldout",
+   40
+  ],
+  [
+   "review",
+   "pending",
+   45
+  ],
+  [
+   "review",
+   "approved",
+   40
+  ],
+  [
+   "verify",
+   "pending",
+   45
+  ],
+  [
+   "verify",
+   "verified",
+   40
+  ],
+  [
+   "launch",
+   "live",
+   90
+  ],
+  [
+   "launch",
+   "soon",
+   50
+  ],
+  [
+   "launch",
+   "soldout",
+   40
+  ]
+ ]
 }

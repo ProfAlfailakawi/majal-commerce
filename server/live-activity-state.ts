@@ -15,8 +15,11 @@ import { stockAlert } from './commerce-ops';
 const SWIFT_EPOCH_S = 978_307_200;
 export const toSwiftDate = (ms: number) => Math.floor(ms / 1000) - SWIFT_EPOCH_S;
 
-export type LiveKind = 'launch' | 'fulfil';
-export type LivePhase = 'soon' | 'live' | 'soldout' | 'queue' | 'clear';
+/** launch, fulfil: the first two cards. order, decide, gates, mine, review, verify, waitlist: phase 7 (live-activity-cards.ts). */
+export type LiveKind = 'launch' | 'fulfil' | 'order' | 'decide' | 'gates' | 'mine' | 'review' | 'verify' | 'waitlist';
+export type LivePhase =
+  | 'soon' | 'live' | 'soldout' | 'queue' | 'clear'
+  | 'received' | 'delivered' | 'gates' | 'ready' | 'pending' | 'approved' | 'returned' | 'verified' | 'action' | 'waiting';
 
 /** Exactly the keys of `MajalLiveState` (apple/ios/App/Shared/MajalLive.swift); a null date is left out. */
 export interface LiveContentState {
@@ -29,6 +32,11 @@ export interface LiveContentState {
   count: number;
   alerts: number;
   since?: number;
+  /** Phase 7: how many other moments wait behind this one («و2 غيرها»). Left out when 0. */
+  others?: number;
+  /** Phase 7: a path card's current station and how many stations it has (review, verify). Left out otherwise. */
+  step?: number;
+  steps?: number;
 }
 
 /** What a card is, as read now: its state, or the word that it is over. */
@@ -113,8 +121,16 @@ export const stateHash = (state: LiveContentState) => createHash('sha1').update(
 
 /** Higher wins the Dynamic Island and the top of the Lock Screen when several cards are up. */
 export function relevance(state: LiveContentState): number {
-  if (state.kind === 'fulfil') return state.phase === 'queue' ? 80 : 40;
-  return state.phase === 'live' ? 90 : state.phase === 'soon' ? 50 : 40;
+  switch (state.kind) {
+    case 'fulfil': return state.phase === 'queue' ? 80 : 40;
+    case 'decide': return state.phase === 'queue' ? 75 : 40;
+    case 'order': return state.phase === 'received' ? 70 : 40;
+    case 'gates': return state.phase === 'ready' ? 68 : state.phase === 'gates' ? 65 : 40;
+    case 'waitlist': return state.phase === 'waiting' ? 55 : 40;
+    case 'mine': return state.phase === 'live' ? 60 : state.phase === 'soon' ? 50 : 40;
+    case 'review': case 'verify': return state.phase === 'pending' ? 45 : 40;
+    default: return state.phase === 'live' ? 90 : state.phase === 'soon' ? 50 : 40;
+  }
 }
 
 export type PushRecord = { lastHash?: string | null; lastPhase?: string | null; lastPushAt?: string | null; createdAt?: string | null };
@@ -141,7 +157,12 @@ export function decidePush(record: PushRecord, reading: LiveReading, hash: strin
     return { event: 'update', priority: 5, heartbeat: true, alert: false };
   }
   const moved = (record.lastPhase ?? null) !== phase;
-  return { event: 'update', priority: moved ? 10 : 5, heartbeat: false, alert: record.lastPhase === 'soon' && phase === 'live' };
+  // The decisive moments (one sound each): a sale opening (launch, mine) and a launch gate becoming complete.
+  const alert = (record.lastPhase === 'soon' && phase === 'live') || (record.lastPhase === 'gates' && phase === 'ready');
+  // Priority 10 is for decisive moments only. The first two cards keep their old rule (any phase move); the newer cards
+  // send 10 only where a sound goes with it, and everything else is a silent 5.
+  const legacy = reading.state!.kind === 'launch' || reading.state!.kind === 'fulfil';
+  return { event: 'update', priority: (legacy ? moved : alert) ? 10 : 5, heartbeat: false, alert };
 }
 
 export type Alert = { title: string; body: string; sound?: 'default' };

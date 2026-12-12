@@ -3,6 +3,7 @@ import { Router, type NextFunction, type RequestHandler, type Response } from 'e
 import { AuthenticatedRequest, AuthConfig, requireAuth, requireCsrf } from './auth';
 import type { MajalDatabase } from './database';
 import { LIVE_TOKEN_PATTERN, type ApnsResult, type LiveActivityPush } from './apns-push';
+import { kindOfKey, personCards, readCard, readingForHeld, type PersonCards } from './live-activity-cards';
 import {
   ACTIVITY_MAX_MS, FINAL_LINGER_S, FULFIL_KEY, LAUNCH_KEY, OPENED_ALERT, SOON_WINDOW_MS, START_ALERT, WAKE_EVERY_MS,
   cardKindFor, decidePush, isHostRole, launchKey, launchReading, liveAps, readFulfil, readLaunch, stateHash, toSwiftDate,
@@ -83,20 +84,24 @@ async function usersWithAlerts(db: MajalDatabase, ids: string[]) {
   return have;
 }
 
-/** What this person's token is allowed to show right now; undefined means: end it. */
-function readingFor(row: TokenRow, user: UserRow | undefined, cache: Map<string, Promise<LiveReading>>, deps: Required<Pick<DispatchDeps, 'db'>> & { now: number }): Promise<LiveReading> | undefined {
-  if (!user || user.status !== 'ACTIVE') return undefined;
-  const kind = cardKindFor(user.role);
-  if (row.card_key === FULFIL_KEY) {
-    if (kind !== 'fulfil' || !user.host_business_id || user.host_business_id !== row.org_id) return undefined;
-    const key = `fulfil:${row.org_id}`;
-    if (!cache.has(key)) cache.set(key, readFulfil(deps.db, row.org_id!, deps.now));
-    return cache.get(key)!;
+/**
+ * What this person's token is allowed to show right now (over: end it). A person holds ONE card: the first of everything they
+ * could be shown (live-activity-cards.ts), so a held card that is not the first is ended, and the first one carries
+ * «and N others». A phase-1 card (a launch or the fulfilment queue) with nothing better beside it behaves as it always did.
+ */
+async function readingFor(row: TokenRow, user: UserRow | undefined, ctx: RunContext): Promise<LiveReading> {
+  if (!user || user.status !== 'ACTIVE') return { over: true };
+  if (row.card_key === FULFIL_KEY && (!user.host_business_id || user.host_business_id !== row.org_id)) return { over: true };
+  if (kindOfKey(row.card_key) === null) return { over: true };
+  let person = ctx.people.get(user.id);
+  if (!person) {
+    person = personCards({ db: ctx.db, user, now: ctx.now, held: ctx.held.get(user.id) ?? [], cache: ctx.cache });
+    ctx.people.set(user.id, person);
   }
-  if (kind !== 'launch' || !LAUNCH_KEY.test(row.card_key)) return undefined;
-  if (!cache.has(row.card_key)) cache.set(row.card_key, readLaunch(deps.db, row.card_key.slice('launch:'.length), deps.now));
-  return cache.get(row.card_key)!;
+  return readingForHeld(await person, row.card_key);
 }
+
+type RunContext = { db: MajalDatabase; now: number; cache: Map<string, Promise<LiveReading>>; people: Map<string, Promise<PersonCards>>; held: Map<string, string[]> };
 
 /**
  * One run: opens cards an hour before a followed launch, updates every registered card whose reading changed (or is due a
@@ -121,6 +126,9 @@ export async function dispatchLiveActivities(deps: DispatchDeps): Promise<Dispat
   let alertUsers: Set<string> | null = null;
   let cut = false;
   const cache = new Map<string, Promise<LiveReading>>();
+  const held = new Map<string, string[]>();
+  for (const r of rows) held.set(r.user_id, [...(held.get(r.user_id) ?? []), r.card_key]);
+  const ctx: RunContext = { db, now: at, cache, people: new Map(), held };
   const opensAt: number[] = [];
   let counted = false;
 
@@ -129,7 +137,7 @@ export async function dispatchLiveActivities(deps: DispatchDeps): Promise<Dispat
     const born = Date.parse(row.created_at);
     // The system ends a card after eight hours by itself: nothing more to say to it.
     if (Number.isFinite(born) && at - born > ACTIVITY_MAX_MS) { await db.prepare('DELETE FROM live_activity_tokens WHERE activity_id = ?').run(row.activity_id); result.dropped++; continue; }
-    const reading = await (readingFor(row, users.get(row.user_id), cache, { db, now: at }) ?? Promise.resolve<LiveReading>({ over: true }));
+    const reading = await readingFor(row, users.get(row.user_id), ctx);
     const endState = !reading.over ? reading.final ?? reading.state : undefined;
     if (!reading.over && reading.state.phase === 'soon' && reading.state.opensAt !== undefined) opensAt.push((reading.state.opensAt + 978_307_200) * 1000);
     const hash = reading.over ? null : stateHash(reading.state);
@@ -184,9 +192,10 @@ export async function dispatchLiveActivities(deps: DispatchDeps): Promise<Dispat
   return result;
 }
 
-const emptyState = (key: string): LiveContentState => key === FULFIL_KEY
-  ? { kind: 'fulfil', phase: 'clear', title: '', sold: 0, cap: 0, count: 0, alerts: 0 }
-  : { kind: 'launch', phase: 'soldout', title: '', sold: 0, cap: 0, count: 0, alerts: 0 };
+const emptyState = (key: string): LiveContentState => {
+  const kind = kindOfKey(key) ?? 'launch';
+  return { kind, phase: kind === 'launch' ? 'soldout' : 'clear', title: '', sold: 0, cap: 0, count: 0, alerts: 0 };
+};
 
 /** When the next run is needed: soon while a counted card is up, at a sale's opening, and an hour before a scheduled one. */
 async function nextWake(db: MajalDatabase, at: number, counted: boolean, opens: number[]): Promise<number | null> {
@@ -338,7 +347,7 @@ export function createLiveActivityRouter(db: MajalDatabase, authConfig: AuthConf
 
   router.post('/register', options.limits.register, actor, async (req: LiveRequest, res) => {
     const activityId = textOf(req.body?.activityId), token = textOf(req.body?.token).toLowerCase(), key = textOf(req.body?.key);
-    if (!ACTIVITY_ID.test(activityId) || !LIVE_TOKEN_PATTERN.test(token) || !(key === FULFIL_KEY || LAUNCH_KEY.test(key))) return fail(res, 400, 'بيانات غير صالحة.', 'INVALID');
+    if (!ACTIVITY_ID.test(activityId) || !LIVE_TOKEN_PATTERN.test(token) || kindOfKey(key) === null) return fail(res, 400, 'بيانات غير صالحة.', 'INVALID');
     const user = await db.prepare('SELECT id, status, role, host_business_id FROM users WHERE id = ?').get<UserRow>(req.liveActor!.userId);
     if (!user || user.status !== 'ACTIVE') return fail(res, 403, 'غير مسموح.', 'FORBIDDEN');
     const kind: LiveKind | null = cardKindFor(user.role);
@@ -347,10 +356,15 @@ export function createLiveActivityRouter(db: MajalDatabase, authConfig: AuthConf
       // The organisation is the signed-in session's own (membership already checked there), never one the device names.
       if (kind !== 'fulfil' || req.liveActor!.viaTicket || !req.liveActor!.hostBusinessId) return fail(res, 403, 'غير مسموح.', 'FORBIDDEN');
       orgId = req.liveActor!.hostBusinessId;
-    } else {
+    } else if (LAUNCH_KEY.test(key)) {
       if (kind !== 'launch') return fail(res, 403, 'غير مسموح.', 'FORBIDDEN');
       const reading = await readLaunch(db, key.slice('launch:'.length), now());
       if (reading.over) return fail(res, 404, 'الإطلاق غير متاح.', 'NOT_FOUND');
+    } else {
+      // The newer cards are started by the signed-in app only (never by a start ticket), and only for a moment that is this person's own.
+      if (req.liveActor!.viaTicket) return fail(res, 403, 'غير مسموح.', 'FORBIDDEN');
+      const { reading } = await readCard({ db, user, now: now(), held: [] }, key);
+      if (reading.over) return fail(res, 404, 'البطاقة غير متاحة.', 'NOT_FOUND');
     }
     const existing = await db.prepare('SELECT user_id FROM live_activity_tokens WHERE activity_id = ?').get<{ user_id: string }>(activityId);
     if (existing && existing.user_id !== user.id) return fail(res, 403, 'غير مسموح.', 'FORBIDDEN');
@@ -426,6 +440,19 @@ export function createLiveActivityRouter(db: MajalDatabase, authConfig: AuthConf
         sinceMs: s.since !== undefined ? (s.since + 978_307_200) * 1000 : null
       }
     });
+  });
+
+  // The card this person should hold now (the first of everything they wait for), for the app to start. Words, counts and times only.
+  router.get('/cards', options.limits.state, authenticated, async (req: AuthenticatedRequest, res) => {
+    const u = req.auth!.user;
+    const user: UserRow = { id: u.id, status: 'ACTIVE', role: u.role, host_business_id: u.hostBusinessId ?? null };
+    const heldRows = await db.prepare('SELECT card_key FROM live_activity_tokens WHERE user_id = ?').all<{ card_key: string }>(user.id);
+    const person = await personCards({ db, user, now: now(), held: heldRows.map(r => r.card_key) });
+    const first = person.primary && !person.primary.reading.over && !person.primary.reading.final ? person.primary : undefined;
+    if (!first || first.reading.over) return res.json({ card: null });
+    const reading = readingForHeld(person, first.key);
+    if (reading.over) return res.json({ card: null });
+    res.json({ card: { key: first.key, kind: first.kind, eventKey: first.eventKey, state: reading.state } });
   });
 
   return router;
