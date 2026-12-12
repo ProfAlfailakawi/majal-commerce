@@ -1,6 +1,7 @@
 package kw.edu.majal.app;
 
 import android.Manifest;
+import android.app.Notification;
 import android.app.PendingIntent;
 import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
@@ -22,6 +23,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import org.json.JSONObject;
+import kw.edu.livekit.LivePrivacy;
 
 /**
  * The ongoing notification for a launch the person follows, or a host's queue. Android has no Live Activity and this app
@@ -145,6 +147,11 @@ final class MajalLiveNotice {
         Intent hide = new Intent(context, MajalLiveHideReceiver.class).putExtra(MajalLiveHideReceiver.KEY, card.key);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         String line = MajalLiveLogic.line(card);
+        Notification publicVersion = new NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.mipmap.ic_launcher_foreground)
+            .setContentTitle(LivePrivacy.publicTitle("unknown", false))
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .build();
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, alert ? ALERTS : CHANNEL)
             .setSmallIcon(R.mipmap.ic_launcher_foreground)
             .setContentTitle(MajalLiveLogic.headline(card))
@@ -152,9 +159,11 @@ final class MajalLiveNotice {
             .setSubText(MajalLiveLogic.eyebrow(card))
             .setContentIntent(PendingIntent.getActivity(context, 0, open, flags))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setOnlyAlertOnce(!alert)
             .setOngoing(true)
+            .setTimeoutAfter(MajalLiveLogic.timeoutMs(card, System.currentTimeMillis()))
             .addAction(0, "إخفاء", PendingIntent.getBroadcast(context, 1, hide, flags));
         long clock = MajalLiveLogic.clockMs(card, System.currentTimeMillis());
         if (clock > 0) {
@@ -164,9 +173,8 @@ final class MajalLiveNotice {
             builder.setShowWhen(false);
         }
         int progress = MajalLiveLogic.progress(card);
-        // Android 16 Live Updates where the system grants it; an ordinary ongoing notification elsewhere.
         if (progress >= 0) builder.setProgress(100, progress, false);
-        builder.setRequestPromotedOngoing(true);
+        // Merchant queue updates remain ordinary ongoing notifications.
         try {
             manager.notify(ID, builder.build());
         } catch (SecurityException refused) {

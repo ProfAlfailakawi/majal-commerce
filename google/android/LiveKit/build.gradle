@@ -1,0 +1,12 @@
+apply plugin: 'com.android.library'
+
+android {
+    namespace = 'kw.edu.livekit'
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig { minSdkVersion rootProject.ext.minSdkVersion }
+}
+
+dependencies {
+    implementation "androidx.core:core:1.17.0"
+    testImplementation "junit:junit:$junitVersion"
+}

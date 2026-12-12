@@ -15,3 +15,6 @@ var/
 # مخرجات مولَّدة: بناء QA مؤقت، وذاكرة Firebase CLI لرفع الاستضافة
 /tmp/
 .firebase/
+
+# Native Firebase config stays in Google Drive, never in Git.
+/google/android/app/google-services.json
