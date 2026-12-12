@@ -11,6 +11,9 @@ import ActivityKit
 @MainActor
 final class MajalLive {
     static let shared = MajalLive()
+    /// Phase 7: the key of the card chosen as this person's one card when it is a Phase 7 kind. While it is set, the Phase 1
+    /// readings (a followed launch, the fulfilment queue) stand down: one card on the Lock Screen.
+    private(set) var chosenCardKey: String?
     /// The card that ended on its own (sold out, queue cleared) stays on the Lock Screen this long.
     static let lingerAfterEnd: TimeInterval = 8 * 60
     /// What the market and the war room know refreshes when the app loads them or the server pushes; past this the card is marked possibly out of date.
@@ -56,6 +59,11 @@ final class MajalLive {
         c.refreshStartRegistration()
         // A card that already ended is never ended again (it keeps its time); a stale one is live and is updated, not rebuilt.
         let live = c.activities.filter { $0.attributes.identity.kind == kind && Self.isLive($0.activityState) }
+        // Phase 7 chose a different card for this person: this reading stands down (the other card is the one card).
+        if plan != nil, chosenCardKey != nil {
+            for a in live { c.end(a) }
+            return
+        }
         // The person hid this event's card («إخفاء» on the card): not started again until the event ends or another takes its place.
         let hiddenKey = MajalLiveDismissal.key(kind: kind)
         let hidden = UserDefaults.standard.string(forKey: hiddenKey)
@@ -89,6 +97,7 @@ final class MajalLive {
     func forget() {
         #if canImport(ActivityKit) && os(iOS)
         guard #available(iOS 16.2, *) else { return }
+        chosenCardKey = nil
         host.coordinator.endAll()
         host.coordinator.removeStartRegistration()
         #endif
@@ -100,7 +109,7 @@ final class MajalLive {
         guard #available(iOS 16.2, *) else { return }
         let c = host.coordinator
         for a in c.activities where key == nil || a.attributes.identity.key == key {
-            UserDefaults.standard.set(a.attributes.identity.key, forKey: MajalLiveDismissal.key(kind: a.attributes.identity.kind))
+            Self.rememberHide(key: a.attributes.identity.key)
             let unregistering = c.end(a)
             await a.end(nil, dismissalPolicy: .immediate)
             await unregistering?.value
@@ -108,7 +117,74 @@ final class MajalLive {
         #endif
     }
 
-    static func kind(ofKey key: String) -> String { key.hasPrefix("launch:") ? "launch" : "fulfil" }
+    static func kind(ofKey key: String) -> String { MajalLiveCards.kind(ofKey: key) }
+
+    // MARK: Phase 7: the one card, from the server's pick
+
+    private static func eventKeyStore(_ key: String) -> String { "majal.live.event." + key }
+
+    /// «إخفاء»: what is remembered is the EVENT (a Phase 1 card's key, or a Phase 7 card's event key), so a new event of the same card shows again.
+    static func rememberHide(key: String) {
+        let event = UserDefaults.standard.string(forKey: eventKeyStore(key)) ?? key
+        UserDefaults.standard.set(event, forKey: MajalLiveDismissal.key(kind: kind(ofKey: key)))
+    }
+
+    private static func hiddenEvents() -> [String: String] {
+        var out: [String: String] = [:]
+        for kind in MajalLiveCards.metricKinds {
+            if let v = UserDefaults.standard.string(forKey: MajalLiveDismissal.key(kind: kind)) { out[kind] = v }
+        }
+        return out
+    }
+
+    /// Reads the server's pick (the first of everything this person waits for) and keeps ONE card on the Lock Screen.
+    /// A failed reading changes nothing. Starts a Phase 7 card only when the system allows Live Activities (a person who
+    /// switched them off, or never allowed them, gets nothing; a device that already holds a Phase 1 card keeps it unless a
+    /// better moment exists).
+    func refreshCards() async {
+        let native = MajalNative.shared
+        guard native.isSignedIn, !native.demo else { return }
+        guard let reply: MajalLiveCardsReply = try? await native.api.get("/api/v1/live-activity/cards", retries: 0) else {
+            // A failed reading changes no card on the Lock Screen, but it must not keep Phase 1 stood down for a card that may be gone.
+            chosenCardKey = nil
+            return
+        }
+        syncCards(reply)
+    }
+
+    func syncCards(_ reply: MajalLiveCardsReply) {
+        #if canImport(ActivityKit) && os(iOS)
+        guard #available(iOS 16.2, *) else { return }
+        let c = host.coordinator
+        c.refreshStartRegistration()
+        let live = c.activities.filter { Self.isLive($0.activityState) }
+        let held = live.filter { !MajalLiveCards.isNew($0.attributes.identity.kind) }.map { (key: $0.attributes.identity.key, state: $0.content.state) }
+        let server = reply.card.map { (key: $0.key, eventKey: $0.eventKey, state: $0.state) }
+        // Nothing is waiting any more: whatever was hidden is forgotten with the event.
+        if reply.card == nil { for kind in MajalLiveCards.metricKinds { UserDefaults.standard.removeObject(forKey: MajalLiveDismissal.key(kind: kind)) } }
+        let pick = MajalLiveCards.arbitrate(server: server, held: held, hidden: Self.hiddenEvents())
+        let wins = server.map { MajalLiveCards.isNew($0.state.kind) && pick.primary?.key == $0.key } ?? false
+        guard wins, let card = reply.card, c.enabled else {
+            chosenCardKey = nil
+            // A Phase 7 card that is not the person's first any more (or is over, or was hidden) goes.
+            for a in live where MajalLiveCards.isNew(a.attributes.identity.kind) && a.attributes.identity.key != pick.primary?.key { c.end(a) }
+            return
+        }
+        chosenCardKey = card.key
+        UserDefaults.standard.set(card.eventKey, forKey: Self.eventKeyStore(card.key))
+        for other in live where other.attributes.identity.key != card.key { c.end(other) }
+        let same = live.filter { $0.attributes.identity.key == card.key }
+        var state = card.state
+        if pick.othersCount > 0 { state.others = pick.othersCount }
+        let content = Self.content(state)
+        if let current = same.first(where: { $0.activityState == .active }) ?? same.first {
+            for extra in same where extra.id != current.id { c.end(extra) }
+            c.update(current, content: content)
+        } else {
+            c.request(MajalLiveAttributes(identity: MajalLiveIdentity(key: card.key, kind: card.kind)), content: content)
+        }
+        #endif
+    }
 
     #if canImport(ActivityKit) && os(iOS)
     @available(iOS 16.2, *)
@@ -166,9 +242,9 @@ final class MajalLiveHost: LiveHost {
         if let ticket = identity.ticket, !ticket.isEmpty { body["ticket"] = ticket; return body }
         // Which phone holds this card: lets the server still start the card on this person's other phone.
         body["deviceId"] = Self.deviceID()
-        // Signed in on this device, and a person who can have a card at all.
+        // Signed in on this device, and a person who can have a card at all (an administrator has only the «waiting for you» card).
         let native = MajalNative.shared
-        guard native.isSignedIn, !native.demo, !MRole.isAdmin(native.role) else { return nil }
+        guard native.isSignedIn, !native.demo, !MRole.isAdmin(native.role) || identity.key == "decide" else { return nil }
         return body
     }
 
@@ -179,9 +255,7 @@ final class MajalLiveHost: LiveHost {
         return ["token": token, "deviceId": Self.deviceID()]
     }
 
-    func dismissedByPerson(key: String) {
-        UserDefaults.standard.set(key, forKey: MajalLiveDismissal.key(kind: MajalLive.kind(ofKey: key)))
-    }
+    func dismissedByPerson(key: String) { MajalLive.rememberHide(key: key) }
 
     private static func deviceID() -> String {
         if let id = UserDefaults.standard.string(forKey: deviceKey) { return id }

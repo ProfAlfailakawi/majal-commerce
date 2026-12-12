@@ -254,7 +254,17 @@ final class MajalNative: ObservableObject {
         let role = self.role
         outsideTask = Task { @MainActor in
             await majalRefreshUnread()   // the rail bell's badge
+            // Phase 7: the one card the server picks for this person. Concurrent with the readings below: a slow answer never delays them
+            // (Phase 1 stands down only once the answer is in, and only while the chosen card is held).
+            let cards = Task { @MainActor in
+                _ = try? await withThrowingTaskGroup(of: Void.self) { group in
+                    group.addTask { await MajalLive.shared.refreshCards() }
+                    group.addTask { try await Task.sleep(nanoseconds: 8_000_000_000); throw CancellationError() }
+                    _ = try await group.next(); group.cancelAll()
+                }
+            }
             await MajalMarketModel().load(force: force)
+            await cards.value
             if Task.isCancelled { return }
             if MRole.isHost(role) { await MajalWarRoomModel().loadRoom(force: force) }
             if MRole.isAdmin(role) { await MajalApprovalsModel().loadAll(force: force) }

@@ -708,3 +708,30 @@ test('app side: a cached reading never moves the card, and a card registration n
   assert.match(room, /if room\.staleReason == nil, case \.loaded\(_, false, _\) = room\.state \{ MajalLive\.shared\.sync\(/);
   assert.match(controller, /body\["deviceId"\] = Self\.deviceID\(\)/);
 });
+
+test('phase 7 routes: a newer card is registered only by its own signed-in person, never by a start ticket; /cards names the one card to hold', async () => {
+  const h = await harness();
+  try {
+    const u = await seed(h.db, { startsAt: iso(NOW - 60_000) });
+    await order(h.db, 'ord-live-1', u.follower, 1, 'PAID', NOW - 60_000);
+    await order(h.db, 'ord-live-2', u.stranger, 1, 'PAID', NOW - 60_000);
+    const follower = await h.login('follower@live.test'), other = await h.login('stranger@live.test'), admin = await h.login('admin@live.test');
+    const body = { activityId: 'act-7000-0001', token: TOKEN, key: 'order:ord-live-1' };
+    assert.equal((await h.post('/live-activity/register', body)).status, 401);
+    assert.equal((await h.post('/live-activity/register', body, other)).status, 404, 'someone else\'s order is not a card for them');
+    assert.equal((await h.post('/live-activity/register', body, admin)).status, 404);
+    assert.equal((await h.post('/live-activity/register', body, follower)).status, 200);
+    assert.equal((await h.post('/live-activity/register', { ...body, activityId: 'act-7000-0002', key: 'decide' }, follower)).status, 404, 'a consumer decides nothing');
+    assert.equal((await h.post('/live-activity/register', { ...body, activityId: 'act-7000-0003', key: 'order:ord-live-1', ticket: 'T'.repeat(30) })).status, 403, 'a ticket is for a server-started launch only');
+
+    const get = (path: string, s: { cookie: string }) => fetch(`${h.base}${path}`, { headers: { cookie: s.cookie } });
+    const cards = await (await get('/live-activity/cards', follower)).json() as { card: { key: string; kind: string; state: Record<string, unknown> } | null };
+    assert.ok(cards.card && cards.card.key === 'order:ord-live-1' && cards.card.kind === 'order');
+    assert.deepEqual(Object.keys(cards.card!.state).sort(), ['alerts', 'cap', 'count', 'kind', 'phase', 'since', 'sold', 'title']);
+    assert.equal((await (await get('/live-activity/cards', admin)).json() as { card: unknown }).card, null);
+    assert.equal((await get('/live-activity/cards', { cookie: '' })).status, 401);
+    // The Android reading keeps its old shape.
+    const state = await (await get('/live-activity/state', follower)).json() as { card: unknown };
+    assert.ok('card' in state);
+  } finally { await h.close(); }
+});
