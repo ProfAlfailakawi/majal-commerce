@@ -10,4 +10,4 @@ f906ee9351e377b865bf00ad6ffb79ae832746145e1318aa9301d273105a932d  src/main/java/
 490160a2dcf1d138ff38c04a8701c602e50ce12836704c7703abeed6583d813b  src/main/java/kw/edu/livekit/LivePriority.java
 a6347cc6fe7e9631c40f69a3abb226dc8ca093a15425e26937495151f8babab5  src/main/java/kw/edu/livekit/LivePrivacy.java
 54d71ed2ece4314870824e893e0c541f913e6360730a7ddbc5dd009ea6180fd6  src/test/java/kw/edu/livekit/LiveCoreTest.java
-31982f4aa7a5e2c5bc0ecc009b1fd45a71ca6169102496b42cbe0ea2c1a7e0b8  verify.mjs
+25b9d6f4b7dfef7b1227352b061b87b57986b8bb0610245140dcb5f5cbdfe150  verify.mjs

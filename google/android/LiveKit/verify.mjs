@@ -9,7 +9,9 @@ export function manifestOf(root) {
   const files = [];
   const walk = (dir) => {
     for (const name of readdirSync(dir)) {
-      if (name.startsWith('.') || name === 'MANIFEST.sha256') continue;
+      // Gradle writes generated classes, manifests, and reports here. They are ignored by Git
+      // and must not make the checked-in source manifest appear to drift after a local build.
+      if (name.startsWith('.') || name === 'build' || name === 'MANIFEST.sha256') continue;
       const path = join(dir, name);
       if (statSync(path).isDirectory()) walk(path);
       else files.push(relative(root, path).split('\\').join('/'));
