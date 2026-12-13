@@ -131,6 +131,9 @@ final class MajalLiveNotice {
             }
             MajalLiveLogic.Card card = card(json);
             if (MajalLiveLogic.hidden(card.key, p.getString("hidden", ""))) return false;
+            // A real card is the only moment at which MainActivity may explain and request Android 13+ notification access.
+            if (Build.VERSION.SDK_INT >= 33
+                && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return true;
             boolean alert = MajalLiveLogic.alerts(canonicalKey(card.key).equals(canonicalKey(p.getString("shown", ""))) ? p.getString("phase", "") : "", card.phase);
             if (!show(context, card, alert)) return false;
             p.edit().putString("shown", canonicalKey(card.key)).putString("phase", card.phase).apply();

@@ -802,7 +802,11 @@ test('phase 7 routes: a newer card is registered only by its own signed-in perso
 
 test('Android FCM receiver binds to the persisted account and compares hashed and page keys consistently', () => {
   const source = readFileSync(new URL('../google/android/app/src/main/java/kw/edu/majal/app/MajalLiveNotice.java', import.meta.url), 'utf8');
+  const activity = readFileSync(new URL('../google/android/app/src/main/java/kw/edu/majal/app/MainActivity.java', import.meta.url), 'utf8');
   assert.match(source, /targetUser\.equals\(p\.getString\("registeredUserId", ""\)\)/);
   assert.match(source, /canonicalKey\(card\.key\)\.equals\(canonicalKey\(p\.getString\("shown", ""\)\)\)/);
   assert.match(source, /private static String canonicalKey\(String key\)/);
+  assert.match(source, /checkSelfPermission\(context, Manifest\.permission\.POST_NOTIFICATIONS\) != PackageManager\.PERMISSION_GRANTED\) return true/);
+  assert.match(activity, /بطاقة مجال الحية/);
+  assert.match(activity, /NOTIFICATIONS_REQUEST/);
 });
