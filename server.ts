@@ -33,6 +33,7 @@ import { expireStaleHolds } from './server/checkout';
 import { deliveryReadiness, startNotificationDeliveryWorker } from './server/delivery';
 import { apnsReadiness, createApnsSender } from './server/apns-push';
 import { createLiveActivityRouter, dispatchLiveActivities } from './server/live-activity';
+import { createMajalLiveFcmSender } from './server/live-activity-fcm';
 import { createGoogleIdTokenVerifier, createWakeBooker, liveWakeAuth, spacedRunner } from './server/live-activity-wake';
 import { installProcessSafetyHandlers, reportError, reportSweeperError, requestTelemetry, resolveTrustProxyHops, structuredLog } from './server/observability';
 import { secureStorageReadiness } from './server/secure-storage';
@@ -233,13 +234,14 @@ async function initializeApplication(app: express.Express) {
   // cart or checkout code calls it or waits on it. Cloud Run gives CPU only during requests, so Cloud Tasks (signed with the
   // one trigger account) wakes it when something is due; scripts/setup-live-activity-events.sh creates the queue.
   const liveSender = createApnsSender();
+  const liveAndroidSender = createMajalLiveFcmSender();
   const bookLiveWake = createWakeBooker(() => {
     const queue = process.env.LIVE_TASKS_QUEUE || '', url = process.env.LIVE_WAKE_URL || '', serviceAccount = process.env.LIVE_TRIGGER_SA || '';
     return queue && url && serviceAccount ? { queue, url, serviceAccount } : null;
   });
   const runLiveDispatch = spacedRunner(async () => {
     try {
-      const result = await dispatchLiveActivities({ db: realDb, sender: liveSender });
+      const result = await dispatchLiveActivities({ db: realDb, sender: liveSender, androidSender: liveAndroidSender });
       if (result.nextWakeAt !== null) await bookLiveWake(result.nextWakeAt);
     } catch (error) {
       // A failed run must not end the chain: book a fallback wake-up, then let the failure be seen (Cloud Tasks retries a 503 too).

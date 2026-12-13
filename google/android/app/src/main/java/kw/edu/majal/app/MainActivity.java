@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import java.util.Locale;
 import android.webkit.WebView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -20,9 +21,11 @@ public class MainActivity extends BridgeActivity {
     private static final int NOTIFICATIONS_REQUEST = 71;
     private boolean resumed;
     private boolean askingNotifications;
+    private boolean showingNotificationRationale;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(MajalLiveFcmPlugin.class);
         super.onCreate(savedInstanceState);
         if (savedInstanceState == null) openAppLink(getIntent());
     }
@@ -55,9 +58,26 @@ public class MainActivity extends BridgeActivity {
     private void askForNotifications() {
         if (!resumed || askingNotifications
             || ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-            || getPreferences(MODE_PRIVATE).getBoolean("askedNotifications", false)) return;
-        askingNotifications = true;
-        ActivityCompat.requestPermissions(this, new String[] { Manifest.permission.POST_NOTIFICATIONS }, NOTIFICATIONS_REQUEST);
+            || getPreferences(MODE_PRIVATE).getBoolean("askedNotifications", false) || showingNotificationRationale) return;
+        showingNotificationRationale = true;
+        boolean arabic = "ar".equals(Locale.getDefault().getLanguage());
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(arabic ? "بطاقة مجال الحية" : "Majal live card")
+            .setMessage(arabic ? "تظهر لك البطاقة تحديثاً قائماً يخص حسابك. اسمح بالإشعارات لعرضها على شاشة القفل." : "The live card shows a current update for your account. Allow notifications to see it on your lock screen.")
+            .setPositiveButton(arabic ? "متابعة" : "Continue", (dialog, which) -> {
+                showingNotificationRationale = false;
+                askingNotifications = true;
+                ActivityCompat.requestPermissions(this, new String[] { Manifest.permission.POST_NOTIFICATIONS }, NOTIFICATIONS_REQUEST);
+            })
+            .setNegativeButton(arabic ? "ليس الآن" : "Not now", (dialog, which) -> {
+                showingNotificationRationale = false;
+                getPreferences(MODE_PRIVATE).edit().putBoolean("askedNotifications", true).apply();
+            })
+            .setOnCancelListener(dialog -> {
+                showingNotificationRationale = false;
+                getPreferences(MODE_PRIVATE).edit().putBoolean("askedNotifications", true).apply();
+            })
+            .show();
     }
 
     /** «Asked» is remembered only once the prompt was answered; an interrupted one returns no results. */

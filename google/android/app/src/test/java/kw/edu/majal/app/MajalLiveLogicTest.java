@@ -5,8 +5,16 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import org.junit.Before;
+import org.junit.After;
+import java.util.Locale;
 
 public class MajalLiveLogicTest {
+
+    private Locale originalLocale;
+
+    @Before public void useArabicLocale() { originalLocale = Locale.getDefault(); Locale.setDefault(new Locale("ar")); }
+    @After public void restoreLocale() { Locale.setDefault(originalLocale); }
 
     @Test public void expiryPreventsStaleQueueAndZeroCountdown() {
         long now = 1_000_000L;
@@ -78,8 +86,33 @@ public class MajalLiveLogicTest {
     public void hidingCoversOneCardOnly() {
         assertTrue(MajalLiveLogic.hidden("launch:L1", "launch:L1"));
         assertFalse(MajalLiveLogic.hidden("launch:L2", "launch:L1"));
+        String fingerprint = MajalLiveLogic.fingerprint("launch:L1");
+        assertTrue(MajalLiveLogic.hidden("launch:L1", fingerprint));
+        assertTrue(MajalLiveLogic.hidden(fingerprint, fingerprint));
         assertFalse(MajalLiveLogic.hidden("fulfil", ""));
         assertFalse(MajalLiveLogic.hidden("", ""));
         assertFalse(MajalLiveLogic.hidden(null, "x"));
+    }
+
+    @Test public void aPushCardUsesFixedWordsWhenThePayloadHasNoLaunchName() {
+        MajalLiveLogic.Card card = new MajalLiveLogic.Card("a".repeat(64), "launch", "live", "", 3, 10, 0, 0, 0, 0);
+        assertEquals("إطلاق ستتابعه", MajalLiveLogic.headline(card));
+    }
+
+    @Test public void everyServerRoleHasFixedArabicAndEnglishWordsWithoutPayloadText() {
+        Locale original = Locale.getDefault();
+        try {
+            Locale.setDefault(new Locale("ar"));
+            assertEquals("تم تسليم الطلب", MajalLiveLogic.headline(new MajalLiveLogic.Card("x", "order", "delivered", "private", 0, 0, 0, 0, 0, 0)));
+            assertEquals("بانتظار قرارك", MajalLiveLogic.headline(new MajalLiveLogic.Card("x", "decide", "queue", "", 0, 0, 2, 0, 0, 0)));
+            assertEquals("جاهز للإطلاق", MajalLiveLogic.headline(new MajalLiveLogic.Card("x", "gates", "ready", "", 0, 7, 7, 0, 0, 0)));
+            assertEquals("طلبك قيد المراجعة", MajalLiveLogic.headline(new MajalLiveLogic.Card("x", "review", "pending", "", 0, 0, 0, 0, 0, 0)));
+            assertEquals("يلزم إجراء للتحقق", MajalLiveLogic.headline(new MajalLiveLogic.Card("x", "verify", "action", "", 0, 0, 0, 0, 0, 0)));
+            assertEquals("قائمة انتظار الافتتاح", MajalLiveLogic.headline(new MajalLiveLogic.Card("x", "waitlist", "waiting", "", 0, 0, 0, 0, 0, 0)));
+            assertEquals("طلبان بانتظار القرار", MajalLiveLogic.line(new MajalLiveLogic.Card("x", "decide", "queue", "", 0, 0, 2, 0, 0, 0)));
+            Locale.setDefault(Locale.ENGLISH);
+            assertEquals("Order handed over", MajalLiveLogic.headline(new MajalLiveLogic.Card("x", "order", "delivered", "private", 0, 0, 0, 0, 0, 0)));
+            assertEquals("Verification in progress", MajalLiveLogic.headline(new MajalLiveLogic.Card("x", "verify", "pending", "", 0, 0, 0, 0, 0, 0)));
+        } finally { Locale.setDefault(original); }
     }
 }

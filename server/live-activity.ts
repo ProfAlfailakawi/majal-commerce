@@ -1,9 +1,10 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { Router, type NextFunction, type RequestHandler, type Response } from 'express';
 import { AuthenticatedRequest, AuthConfig, requireAuth, requireCsrf } from './auth';
 import type { MajalDatabase } from './database';
+import { hashedLiveKey, majalLiveFcmData, validMajalFcmToken, type MajalLiveFcmAction, type MajalLiveFcmSender } from './live-activity-fcm';
 import { LIVE_TOKEN_PATTERN, type ApnsResult, type LiveActivityPush } from './apns-push';
-import { kindOfKey, personCards, readCard, readingForHeld, type PersonCards } from './live-activity-cards';
+import { GATES_FRESH_MS, MINE_KEY, kindOfKey, personCards, readCard, readingForHeld, type PersonCards } from './live-activity-cards';
 import {
   ACTIVITY_MAX_MS, FINAL_LINGER_S, FULFIL_KEY, LAUNCH_KEY, GATES_READY_ALERT, OPENED_ALERT, SOON_WINDOW_MS, START_ALERT, WAKE_EVERY_MS,
   cardKindFor, decidePush, isHostRole, launchKey, launchReading, liveAps, readFulfil, readLaunch, stateHash, toSwiftDate,
@@ -27,6 +28,7 @@ export interface LiveSender {
 }
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
+const safeHexEqual = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 const nowIso = (ms: number) => new Date(ms).toISOString();
 const iso = (ms: number) => nowIso(ms);
 
@@ -38,6 +40,8 @@ type UserRow = { id: string; status: string; role: string; host_business_id: str
 
 const MAX_TOKENS_PER_USER = 6;
 const MAX_START_TOKENS_PER_USER = 5;
+const MAX_ANDROID_TOKENS_PER_USER = 6;
+const ANDROID_LIVE_KINDS = new Set<LiveKind>(['launch', 'fulfil', 'order', 'decide', 'gates', 'mine', 'review', 'verify', 'waitlist']);
 const START_LEAD_MS = 60 * 60_000;
 const START_SLACK_MS = 5_000;
 const TICKET_TTL_MS = ACTIVITY_MAX_MS + 3_600_000;
@@ -47,6 +51,7 @@ export interface DispatchResult { updated: number; ended: number; started: numbe
 /** Everything a run needs from outside, so a test can run it with no network and no clock. */
 export interface DispatchDeps {
   db: MajalDatabase; sender: LiveSender; now?: () => number; mintTicket?: () => string;
+  androidSender?: MajalLiveFcmSender;
   /** Wall-clock budget of one run; past it the run stops and asks to be continued a few seconds later. Default 20 s. */
   budgetMs?: number;
 }
@@ -150,11 +155,13 @@ export async function dispatchLiveActivities(deps: DispatchDeps): Promise<Dispat
   // `at` is the moment the run started; the budget is measured on the same clock.
   const expired = () => clock() - at > budget;
   const result: DispatchResult = { updated: 0, ended: 0, started: 0, dropped: 0, nextWakeAt: null };
-  if (!sender.configured()) return result;
+  const apnsReady = sender.configured();
+  const androidReady = Boolean(deps.androidSender?.configured());
+  if (!apnsReady && !androidReady) return result;
 
   // The least recently pushed first, so a run cut short by its budget never starves the same cards.
-  const rows = await db.prepare(`SELECT activity_id, token, user_id, card_key, org_id, device_id, created_at, last_hash, last_phase, last_push_at FROM live_activity_tokens
-    ORDER BY COALESCE(last_push_at, '') LIMIT ${MAX_TOKEN_ROWS}`).all<TokenRow>();
+  const rows = apnsReady ? await db.prepare(`SELECT activity_id, token, user_id, card_key, org_id, device_id, created_at, last_hash, last_phase, last_push_at FROM live_activity_tokens
+    ORDER BY COALESCE(last_push_at, '') LIMIT ${MAX_TOKEN_ROWS}`).all<TokenRow>() : [];
   if (rows.length >= MAX_TOKEN_ROWS) console.warn(JSON.stringify({ severity: 'WARNING', event: 'live_tokens_limit_hit', limit: MAX_TOKEN_ROWS }));
   const users = await loadUsers(db, rows.map(r => r.user_id));
   let alertUsers: Set<string> | null = null;
@@ -223,12 +230,20 @@ export async function dispatchLiveActivities(deps: DispatchDeps): Promise<Dispat
   }
 
   // Cards already up are served first; opening new ones comes after, within what is left of the budget.
-  if (!cut) {
+  if (!cut && apnsReady) {
     const started = await remoteStarts(deps, at, expired);
     result.started = started.sent;
     if (started.more) cut = true;
   }
-  result.nextWakeAt = await nextWake(db, at, counted, opensAt, countedSlow);
+  let androidCounted = false;
+  if (!cut && androidReady && deps.androidSender) {
+    const android = await dispatchAndroidLiveActivities(db, deps.androidSender, at, expired);
+    result.updated += android.updated; result.ended += android.ended; result.started += android.started; result.dropped += android.dropped;
+    androidCounted = android.counted;
+    opensAt.push(...android.opensAt);
+    if (android.more) cut = true;
+  }
+  result.nextWakeAt = await nextWake(db, at, counted || androidCounted, opensAt, countedSlow);
   // Cut short: continue a few seconds later instead of holding the wake-up open.
   if (cut) result.nextWakeAt = Math.min(result.nextWakeAt ?? Infinity, clock() + CONTINUE_AFTER_MS);
   return result;
@@ -256,6 +271,12 @@ async function nextWake(db: MajalDatabase, at: number, counted: boolean, opens: 
     // A launch already inside its last hour is handled by this run; the one after it is the query above.
     const inside = await db.prepare("SELECT MIN(starts_at) AS s FROM launches WHERE status = 'LIVE' AND starts_at > ? AND starts_at <= ?").get<{ s: string | null }>(iso(at), iso(at + START_LEAD_MS));
     if (inside?.s && Number.isFinite(Date.parse(inside.s))) candidates.push(Date.parse(inside.s));
+  }
+  const anyAndroidToken = await db.prepare('SELECT 1 AS x FROM majal_live_android_tokens LIMIT 1').get();
+  if (anyAndroidToken) {
+    const next = await db.prepare("SELECT MIN(starts_at) AS s FROM launches WHERE status = 'LIVE' AND starts_at > ?")
+      .get<{ s: string | null }>(iso(at + SOON_WINDOW_MS));
+    if (next?.s && Number.isFinite(Date.parse(next.s))) candidates.push(Date.parse(next.s) - SOON_WINDOW_MS + START_SLACK_MS);
   }
   return candidates.length ? Math.min(...candidates) : null;
 }
@@ -307,32 +328,109 @@ async function remoteStarts(deps: DispatchDeps, at: number, expired: () => boole
 }
 
 /** The card the Android app shows as an ongoing notification (it has no Live Activity), or null. Same selection as the iOS app. */
-export async function cardForUser(db: MajalDatabase, user: UserRow, now = Date.now()): Promise<{ key: string; state: LiveContentState } | null> {
-  const kind = cardKindFor(user.role);
-  if (kind === 'fulfil' && user.host_business_id) {
-    const reading = await readFulfil(db, user.host_business_id, now);
-    return !reading.over && reading.state.count > 0 ? { key: FULFIL_KEY, state: reading.state } : null;
+export async function cardForUser(db: MajalDatabase, user: UserRow, now = Date.now(), heldKey?: string | null): Promise<{ key: string; state: LiveContentState; eventKey: string } | null> {
+  const person = await personCards({ db, user, now, held: heldKey ? [heldKey] : [] });
+  const primary = person.primary;
+  if (!primary) return null;
+  if (primary.reading.final && primary.key !== heldKey) return null;
+  const reading = readingForHeld(person, primary.key, new Set(heldKey ? [heldKey] : []));
+  if (reading.over || reading.final) return null;
+  return { key: primary.key, state: reading.state, eventKey: primary.eventKey };
+}
+
+type AndroidLiveTokenRow = { token: string; user_id: string; device_id: string; registration_id: string; device_key_hash: string; last_key: string | null; last_kind: string | null; last_hash: string | null; last_push_at: string | null; revision: number | string };
+
+async function androidCardExpiry(db: MajalDatabase, key: string, state: LiveContentState, at: number, eventKey?: string) {
+  const swift = (v: number) => (v + 978_307_200) * 1000;
+  if (state.phase === 'soon' && state.opensAt !== undefined) return swift(state.opensAt);
+  if (state.finalAt !== undefined) return swift(state.finalAt) + FINAL_LINGER_S * 1000;
+  if (state.since !== undefined) return swift(state.since) + ACTIVITY_MAX_MS;
+  if (key.startsWith('launch:') || key.startsWith('mine:')) {
+    const id = key.slice(key.indexOf(':') + 1);
+    if (!(key.startsWith('launch:') ? LAUNCH_KEY : MINE_KEY).test(key)) return 0;
+    const launch = await db.prepare('SELECT starts_at, created_at FROM launches WHERE id = ? AND status = \'LIVE\'').get<{ starts_at: string | null; created_at: string | null }>(id);
+    const start = Date.parse(String(launch?.starts_at || launch?.created_at || ''));
+    if (Number.isFinite(start)) return start + ACTIVITY_MAX_MS;
   }
-  if (kind !== 'launch') return null;
-  const rows = await db.prepare(`SELECT l.id, l.status, l.quantity_cap, l.starts_at, l.created_at, p.public_name,
-      COALESCE((SELECT SUM(ord.units) FROM orders ord WHERE ord.launch_id = l.id AND ord.status IN ('PAID','FULFILLED')), 0) AS sold
-    FROM launches l JOIN products p ON p.id = l.product_id JOIN collaborations c ON c.id = l.collaboration_id
-    WHERE l.status = 'LIVE' AND (c.creator_id IN (SELECT creator_id FROM creator_follows WHERE user_id = ?)
-      OR l.id IN (SELECT launch_id FROM drop_waitlist WHERE user_id = ? AND status = 'WAITING'))
-    ORDER BY l.starts_at LIMIT 30`).all<Parameters<typeof launchReading>[0] & { id: string }>(user.id, user.id);
-  const open: Array<{ key: string; state: LiveContentState }> = [];
-  const soon: Array<{ key: string; state: LiveContentState }> = [];
+  if (state.kind === 'gates' && key === 'gates') {
+    const match = /^gates:([A-Za-z0-9_-]{3,100})$/.exec(eventKey ?? '');
+    if (!match) return 0;
+    const since = await db.prepare(`SELECT MAX(t) AS t FROM (
+      SELECT MAX(updated_at) AS t FROM launch_gate_items WHERE collaboration_id = ?
+      UNION ALL SELECT MAX(created_at) FROM contract_versions WHERE collaboration_id = ?
+      UNION ALL SELECT updated_at FROM collaborations WHERE id = ?
+      UNION ALL SELECT o.updated_at FROM organizations o JOIN collaborations c ON c.organization_id = o.id WHERE c.id = ?) x`)
+      .get<{ t: string | null }>(match[1], match[1], match[1], match[1]);
+    const changed = Date.parse(String(since?.t ?? ''));
+    if (Number.isFinite(changed)) return changed + GATES_FRESH_MS;
+  }
+  return 0;
+}
+
+async function dispatchAndroidLiveActivities(db: MajalDatabase, sender: MajalLiveFcmSender, at: number, expired: () => boolean) {
+  const stats = { updated: 0, ended: 0, started: 0, dropped: 0, counted: false, more: false, opensAt: [] as number[] };
+  const rows = await db.prepare(`SELECT token, user_id, device_id, registration_id, device_key_hash, last_key, last_kind, last_hash, last_push_at, revision
+    FROM majal_live_android_tokens ORDER BY COALESCE(last_push_at, '') LIMIT ${MAX_TOKEN_ROWS}`).all<AndroidLiveTokenRow>();
+  const users = await loadUsers(db, rows.map(row => row.user_id));
   for (const row of rows) {
-    const reading = launchReading(row, now);
-    if (reading.over || reading.final) continue;
-    const card = { key: launchKey(row!.id), state: reading.state };
-    if (reading.state.phase === 'live') open.push(card);
-    else if (reading.state.opensAt !== undefined && (reading.state.opensAt + 978_307_200) * 1000 - now <= SOON_WINDOW_MS) soon.push(card);
+    if (expired()) { stats.more = true; break; }
+    if (!validMajalFcmToken(row.token) || !/^[a-f0-9]{64}$/.test(row.device_key_hash)) {
+      await db.prepare('DELETE FROM majal_live_android_tokens WHERE token = ?').run(row.token); stats.dropped++; continue;
+    }
+    const user = users.get(row.user_id);
+    const card = user?.status === 'ACTIVE' ? await cardForUser(db, user, at, row.last_key) : null;
+    const previousKey = row.last_key;
+    const nextKey = card ? hashedLiveKey(card.key) : null;
+    if (card && card.state.phase === 'soon' && card.state.opensAt !== undefined) stats.opensAt.push((card.state.opensAt + 978_307_200) * 1000);
+    if (card && ((card.state.kind === 'launch' && card.state.phase === 'live') || (card.state.kind === 'fulfil' && card.state.phase === 'queue'))) stats.counted = true;
+
+    let action: MajalLiveFcmAction | null = null, state: LiveContentState | null = null, payloadKey = '';
+    let highPriority = true;
+    if (card) {
+      state = card.state;
+      payloadKey = nextKey!;
+      const hash = stateHash(state);
+      if (previousKey !== nextKey) action = 'start';
+      else if (row.last_hash !== hash) action = 'update';
+      else {
+        const last = Date.parse(String(row.last_push_at || ''));
+        if (Number.isFinite(last) && at - last < 12 * 60_000) continue;
+        action = 'update'; highPriority = false;
+      }
+      const expiry = await androidCardExpiry(db, card.key, state, at, card.eventKey);
+      if (!expiry || expiry <= at || expiry > at + 24 * 60 * 60_000) continue;
+    } else if (previousKey && row.last_kind && ANDROID_LIVE_KINDS.has(row.last_kind as LiveKind)) {
+      action = 'end'; payloadKey = previousKey;
+      state = { kind: row.last_kind as LiveKind, phase: 'clear', title: '', sold: 0, cap: 0, count: 0, alerts: 0 };
+    } else if (previousKey) {
+      await db.prepare('DELETE FROM majal_live_android_tokens WHERE token = ?').run(row.token); stats.dropped++; continue;
+    }
+    if (!action || !state) continue;
+    const revision = Number(row.revision || 0) + 1;
+    const expiry = action === 'end' ? 0 : await androidCardExpiry(db, card!.key, state, at, card!.eventKey);
+    const data = majalLiveFcmData(action, state, payloadKey, row.device_key_hash, expiry, revision);
+    if (!data) continue;
+    const nextHash = action === 'end' ? null : stateHash(state);
+    const claim = await db.prepare(`UPDATE majal_live_android_tokens SET last_key = ?, last_kind = ?, last_hash = ?, last_push_at = ?, revision = ?, updated_at = ?
+      WHERE token = ? AND COALESCE(revision, 0) = ?`).run(action === 'end' ? null : payloadKey, action === 'end' ? null : state.kind,
+        nextHash, iso(at), revision, iso(at), row.token, Number(row.revision || 0));
+    if (!claim.changes) continue;
+    let sent: { ok: boolean; gone?: boolean; skipped?: boolean; reason?: string };
+    try { sent = await sender.send(row.token, data, highPriority); } catch { sent = { ok: false, reason: 'FCM_THROW' }; }
+    if (sent.ok) {
+      if (action === 'start') stats.started++;
+      else if (action === 'end') { await db.prepare('DELETE FROM majal_live_android_tokens WHERE token = ? AND revision = ?').run(row.token, revision); stats.ended++; }
+      else stats.updated++;
+    } else if (sent.gone) {
+      await db.prepare('DELETE FROM majal_live_android_tokens WHERE token = ?').run(row.token); stats.dropped++;
+    } else {
+      // Preserve monotonic revision while returning the state claim to its previous value for retry.
+      await db.prepare(`UPDATE majal_live_android_tokens SET last_key = ?, last_kind = ?, last_hash = ?, last_push_at = ? WHERE token = ? AND revision = ?`)
+        .run(row.last_key, row.last_kind, row.last_hash, row.last_push_at, row.token, revision);
+      if (!sent.skipped) console.warn(JSON.stringify({ severity: 'WARNING', event: 'majal_android_live_send_failed', reason: sent.reason || 'unknown' }));
+    }
   }
-  const remaining = (s: LiveContentState) => s.cap > 0 ? s.cap - s.sold : Number.MAX_SAFE_INTEGER;
-  open.sort((a, b) => remaining(a.state) - remaining(b.state));
-  soon.sort((a, b) => (a.state.opensAt ?? 0) - (b.state.opensAt ?? 0));
-  return open[0] ?? soon[0] ?? null;
+  return stats;
 }
 
 // ---------------------------------------------------------------------------------------------------------------- routes
@@ -459,6 +557,59 @@ export function createLiveActivityRouter(db: MajalDatabase, authConfig: AuthConf
     res.json({ ok: true });
   });
 
+  /** Android FCM registration is session+CSRF authenticated; generation tombstones stop late sign-out requests. */
+  router.post('/android-token', options.limits.register, sessionActor, async (req: LiveRequest, res) => {
+    const token = textOf(req.body?.fcmToken), deviceId = textOf(req.body?.deviceId), registrationId = textOf(req.body?.registrationId);
+    const presentedKey = textOf(req.body?.deviceKey);
+    if (!validMajalFcmToken(token) || !DEVICE_ID.test(deviceId) || !/^[a-f0-9]{32}$/.test(registrationId)
+      || (presentedKey && !/^[a-f0-9]{48,128}$/.test(presentedKey))) return fail(res, 400, 'بيانات غير صالحة.', 'INVALID');
+    const user = req.auth!.user;
+    if (!cardKindFor(user.role)) return fail(res, 403, 'غير مسموح.', 'FORBIDDEN');
+    const devices = await db.prepare('SELECT COUNT(*) AS c FROM majal_live_android_tokens WHERE user_id = ? AND device_id <> ?').get<{ c: number | string }>(user.id, deviceId);
+    if (Number(devices?.c ?? 0) >= MAX_ANDROID_TOKENS_PER_USER) return fail(res, 409, 'عدد الأجهزة بلغ حدّه.', 'LIVE_DEVICE_CAP');
+    const tokenRow = await db.prepare('SELECT user_id, device_id, registration_id, device_key_hash FROM majal_live_android_tokens WHERE token = ?').get<{ user_id: string; device_id: string; registration_id: string; device_key_hash: string }>(token);
+    const revocation = await db.prepare('SELECT 1 AS x FROM majal_live_android_revocations WHERE device_id = ? AND registration_id = ?').get(deviceId, registrationId);
+    if (revocation) return fail(res, 409, 'انتهت صلاحية تسجيل الجهاز.', 'REVOKED');
+    if (tokenRow && tokenRow.user_id !== user.id && (!presentedKey || !safeHexEqual(tokenRow.device_key_hash, sha256(presentedKey)))) return fail(res, 403, 'غير مسموح.', 'FORBIDDEN');
+    const current = tokenRow && tokenRow.user_id === user.id && tokenRow.device_id === deviceId && tokenRow.registration_id === registrationId
+      && presentedKey && safeHexEqual(tokenRow.device_key_hash, sha256(presentedKey));
+    const deviceKey = current ? presentedKey : randomBytes(24).toString('hex');
+    const stamp = iso(now());
+    try {
+      await db.transaction(async tx => {
+        const blocked = await tx.prepare('SELECT 1 AS x FROM majal_live_android_revocations WHERE device_id = ? AND registration_id = ?').get(deviceId, registrationId);
+        if (blocked) throw new Error('LIVE_GENERATION_REVOKED');
+        const existing = await tx.prepare('SELECT user_id, device_id, registration_id, device_key_hash FROM majal_live_android_tokens WHERE token = ?').get<{ user_id: string; device_id: string; registration_id: string; device_key_hash: string }>(token);
+        if (existing && existing.user_id !== user.id && (!presentedKey || !safeHexEqual(existing.device_key_hash, sha256(presentedKey)))) throw new Error('LIVE_DEVICE_OWNER_MISMATCH');
+        await tx.prepare('DELETE FROM majal_live_android_tokens WHERE device_id = ? AND token <> ?').run(deviceId, token);
+        await tx.prepare(`INSERT INTO majal_live_android_tokens(token, user_id, device_id, registration_id, device_key_hash, created_at, updated_at)
+          VALUES(?, ?, ?, ?, ?, ?, ?) ON CONFLICT(token) DO UPDATE SET user_id = excluded.user_id, device_id = excluded.device_id,
+          registration_id = excluded.registration_id, device_key_hash = excluded.device_key_hash, last_key = NULL, last_kind = NULL,
+          last_hash = NULL, last_push_at = NULL, revision = majal_live_android_tokens.revision + 1, updated_at = excluded.updated_at`)
+          .run(token, user.id, deviceId, registrationId, sha256(deviceKey), stamp, stamp);
+      });
+    } catch (error) {
+      if (String(error).includes('LIVE_GENERATION_REVOKED')) return fail(res, 409, 'انتهت صلاحية تسجيل الجهاز.', 'REVOKED');
+      if (String(error).includes('LIVE_DEVICE_OWNER_MISMATCH')) return fail(res, 403, 'غير مسموح.', 'FORBIDDEN');
+      throw error;
+    }
+    await askForRun();
+    res.json({ ok: true, deviceKey });
+  });
+
+  router.post('/android-token/remove', options.limits.unregister, async (req, res) => {
+    const token = textOf(req.body?.fcmToken), deviceId = textOf(req.body?.deviceId), registrationId = textOf(req.body?.registrationId);
+    if (!validMajalFcmToken(token) || !DEVICE_ID.test(deviceId) || !/^[a-f0-9]{32}$/.test(registrationId)) return res.json({ ok: true });
+    await db.transaction(async tx => {
+      const row = await tx.prepare('SELECT token FROM majal_live_android_tokens WHERE device_id = ? AND registration_id = ?').get<{ token: string }>(deviceId, registrationId);
+      if (row && row.token !== token) return;
+      await tx.prepare(`INSERT INTO majal_live_android_revocations(device_id, registration_id, token_hash, revoked_at) VALUES(?, ?, ?, ?)
+        ON CONFLICT(device_id, registration_id) DO NOTHING`).run(deviceId, registrationId, sha256(token), iso(now()));
+      await tx.prepare('DELETE FROM majal_live_android_tokens WHERE device_id = ? AND registration_id = ? AND token = ?').run(deviceId, registrationId, token);
+    });
+    res.json({ ok: true });
+  });
+
   // Cloud Tasks only (signed with the trigger account's OIDC token). The body is ignored: it asks the server to read what is stored.
   router.post('/wake', options.wakeAuth, async (_req, res) => {
     try {
@@ -481,6 +632,7 @@ export function createLiveActivityRouter(db: MajalDatabase, authConfig: AuthConf
       card: {
         key: card.key, kind: s.kind, phase: s.phase, title: s.title, sold: s.sold, cap: s.cap, remaining: s.cap > 0 ? Math.max(0, s.cap - s.sold) : null,
         count: s.count, alerts: s.alerts,
+        step: s.step ?? null, steps: s.steps ?? null,
         opensAtMs: s.opensAt !== undefined ? (s.opensAt + 978_307_200) * 1000 : null,
         sinceMs: s.since !== undefined ? (s.since + 978_307_200) * 1000 : null
       }

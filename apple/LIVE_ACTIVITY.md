@@ -34,8 +34,9 @@ natively, retried at the next launch.
 
 ## Server
 Routes under `/api/v1/live-activity/`: `register` (signed-in page, or the ticket), `unregister`, `start-token`,
-`start-token/remove`, `wake` (Cloud Tasks only), `state` (Android). Tables (migration 35): `live_activity_tokens`,
-`live_activity_start_tokens`, `live_activity_starts`.
+`start-token/remove`, `android-token` and its proof-based remove route, `wake` (Cloud Tasks only), `state` (Android). Tables
+(migrations 35–37): `live_activity_tokens`, `live_activity_start_tokens`, `live_activity_starts`, and the Android token
+and generation-revocation tables.
 Cloud Run gives CPU only during requests (single container, no min-instance), so the free substitute for a timer is Cloud
 Tasks: run `scripts/setup-live-activity-events.sh` once after deploying. The server then books the next wake-up at the
 next moment that matters (an opening, an hour before one, every 3 minutes while a counted card is up). `wake` accepts only
@@ -44,9 +45,13 @@ the OIDC token of the `majal-live-trigger` account the script creates (env `LIVE
 is serving someone is the safety net, so updates then wait for other traffic.
 
 ## Android
-No Live Activity, and no Firebase Cloud Messaging in this app. `MajalLiveNotice` keeps an ongoing notification (a Live
-Update on Android 16) with the countdown or the waiting time running on the system's own clock, refreshed when the app is
-opened or left and about every 15 minutes, with one sound when a countdown becomes the open sale.
+No ActivityKit equivalent is available on Android. `MajalLiveNotice` keeps one standard ongoing notification, refreshed
+when the app is opened or left and by its periodic `JobService`. With notification permission granted and a signed-in
+account, the app also registers an authenticated FCM token; when `MAJAL_ANDROID_LIVE_FCM=1`, Cloud Tasks can send data-only
+start/update/end events through the same read-only card selection. FCM delivery has no text and does not call the network
+in the receiver. Android 16 promotion is not requested: an upcoming launch reminder does not meet Android's active,
+user-initiated Live Update criteria. Doze may delay the JobService fallback; closed-app delivery, Doze and device surfaces
+have not been verified on a physical Android device.
 
 ## Tests
 `server/live-activity.test.ts` (state, dispatch, routes, wake), `apple/NativeTests` (`MajalLiveTests`, with the JSON

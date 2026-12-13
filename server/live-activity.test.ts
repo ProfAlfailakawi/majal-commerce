@@ -7,6 +7,7 @@ import express from 'express';
 import { createAuthRouter, createUser } from './auth';
 import type { ApnsResult, LiveActivityPush } from './apns-push';
 import { createLiveActivityRouter, dispatchLiveActivities, type LiveSender } from './live-activity';
+import { hashedLiveKey } from './live-activity-fcm';
 import {
   decidePush, FINAL_LINGER_S, launchReading, liveAps, readFulfil, readLaunch, relevance, stateHash, toSwiftDate, type LiveContentState
 } from './live-activity-state';
@@ -212,6 +213,42 @@ test('dispatch: updates a follower\'s card once per change, then only repeats; a
     assert.equal((await run(NOW + 640_000)).updated, 0);
     assert.equal((await run(NOW + 630_000 + 13 * 60_000)).updated, 1, 'the repeat keeps the stale date moving');
     assert.equal(sent.at(-1)!.push.priority, 5);
+  } finally { await db.close(); }
+});
+
+test('Android FCM dispatch: starts, updates and ends one data-only card with opaque keys and monotonic revision', async () => {
+  const db = await openTestDatabase();
+  try {
+    const u = await seed(db, { startsAt: iso(NOW + 600_000) });
+    await follow(db, u.follower);
+    const token = `fcm_${HEX(100, 'e')}`, deviceId = 'device-android-01', registrationId = HEX(32, 'f'), keyHash = HEX(64, 'a');
+    await db.prepare(`INSERT INTO majal_live_android_tokens(token,user_id,device_id,registration_id,device_key_hash,created_at,updated_at)
+      VALUES(?,?,?,?,?,?,?)`).run(token, u.follower, deviceId, registrationId, keyHash, iso(NOW), iso(NOW));
+    const sends: Array<{ token: string; data: Record<string, string>; priority: boolean }> = [];
+    const androidSender = { configured: () => true, send: async (fcmToken: string, data: Record<string, string>, highPriority = true) => { sends.push({ token: fcmToken, data, priority: highPriority }); return { ok: true }; } };
+    const sender = { configured: () => false, sendLiveActivity: async () => ({ ok: false, gone: false, status: 0 }) } as LiveSender;
+    const run = (at: number) => dispatchLiveActivities({ db, sender, androidSender, now: () => at });
+    const first = await run(NOW);
+    assert.equal(first.started, 1);
+    assert.equal(sends[0].data.liveAction, 'start');
+    assert.equal(sends[0].data.liveKind, 'launch');
+    assert.equal(sends[0].data.liveKey, hashedLiveKey('launch:lch_l'));
+    assert.equal(sends[0].data.liveDeviceKeyHash, keyHash);
+    assert.equal(JSON.stringify(sends[0].data).includes('مجبوس'), false);
+    assert.equal(sends[0].data.liveExpiresAt, String(NOW + 600_000));
+    assert.equal(sends[0].priority, true);
+
+    await db.prepare("UPDATE launches SET starts_at = ? WHERE id = 'lch_l'").run(iso(NOW - 60_000));
+    const opened = await run(NOW + 610_000);
+    assert.equal(opened.updated, 1);
+    assert.equal(sends.at(-1)?.data.liveAction, 'update');
+    assert.equal(sends.at(-1)?.data.liveRevision, '2');
+    await db.prepare("UPDATE launches SET status = 'PAUSED' WHERE id = 'lch_l'").run();
+    const ended = await run(NOW + 620_000);
+    assert.equal(ended.ended, 1);
+    assert.equal(sends.at(-1)?.data.liveAction, 'end');
+    assert.equal(sends.at(-1)?.data.liveRevision, '3');
+    assert.equal((await db.prepare('SELECT 1 AS x FROM majal_live_android_tokens WHERE token = ?').get(token)), undefined);
   } finally { await db.close(); }
 });
 
@@ -427,6 +464,28 @@ test('register: the cap per person holds', async () => {
     const follower = await h.login('follower@live.test');
     for (let i = 0; i < 6; i++) assert.equal((await h.post('/live-activity/register', { activityId: `act-cap-000${i}`, token: HEX(100, 'a'), key: 'launch:lch_l' }, follower)).status, 200);
     assert.equal((await h.post('/live-activity/register', { activityId: 'act-cap-0009', token: HEX(100, 'a'), key: 'launch:lch_l' }, follower)).status, 409);
+  } finally { await h.close(); }
+});
+
+test('Android FCM registration is session+CSRF bound and a revoked generation cannot return', async () => {
+  const h = await harness();
+  try {
+    const u = await seed(h.db);
+    const follower = await h.login('follower@live.test');
+    const body = { fcmToken: `fcm_${HEX(100, '9')}`, deviceId: 'device-android-01', registrationId: HEX(32, 'e'), deviceKey: '' };
+    assert.equal((await h.post('/live-activity/android-token', body)).status, 401);
+    assert.equal((await h.post('/live-activity/android-token', body, { cookie: follower.cookie, csrf: 'wrong' })).status, 403);
+    const response = await h.post('/live-activity/android-token', body, follower);
+    assert.equal(response.status, 200);
+    const registered = await response.json() as { ok: boolean; deviceKey: string };
+    assert.equal(registered.ok, true);
+    assert.match(registered.deviceKey, /^[a-f0-9]{48}$/);
+    assert.equal((await h.db.prepare('SELECT user_id FROM majal_live_android_tokens WHERE token = ?').get<{ user_id: string }>(body.fcmToken))?.user_id, u.follower);
+    assert.equal((await h.post('/live-activity/android-token/remove', body)).status, 200);
+    assert.equal((await h.db.prepare('SELECT 1 AS x FROM majal_live_android_tokens WHERE token = ?').get(body.fcmToken)), undefined);
+    assert.equal((await h.post('/live-activity/android-token', { ...body, deviceKey: registered.deviceKey }, follower)).status, 409, 'a delayed request from a signed-out generation is blocked');
+    const fresh = await h.post('/live-activity/android-token', { ...body, deviceId: 'device-android-02', registrationId: HEX(32, 'f'), deviceKey: '' }, follower);
+    assert.equal(fresh.status, 200, 'a new generation remains registerable');
   } finally { await h.close(); }
 });
 
@@ -739,4 +798,15 @@ test('phase 7 routes: a newer card is registered only by its own signed-in perso
     const state = await (await get('/live-activity/state', follower)).json() as { card: unknown };
     assert.ok('card' in state);
   } finally { await h.close(); }
+});
+
+test('Android FCM receiver binds to the persisted account and compares hashed and page keys consistently', () => {
+  const source = readFileSync(new URL('../google/android/app/src/main/java/kw/edu/majal/app/MajalLiveNotice.java', import.meta.url), 'utf8');
+  const activity = readFileSync(new URL('../google/android/app/src/main/java/kw/edu/majal/app/MainActivity.java', import.meta.url), 'utf8');
+  assert.match(source, /targetUser\.equals\(p\.getString\("registeredUserId", ""\)\)/);
+  assert.match(source, /canonicalKey\(card\.key\)\.equals\(canonicalKey\(p\.getString\("shown", ""\)\)\)/);
+  assert.match(source, /private static String canonicalKey\(String key\)/);
+  assert.match(source, /checkSelfPermission\(context, Manifest\.permission\.POST_NOTIFICATIONS\) != PackageManager\.PERMISSION_GRANTED\) return true/);
+  assert.match(activity, /بطاقة مجال الحية/);
+  assert.match(activity, /NOTIFICATIONS_REQUEST/);
 });
