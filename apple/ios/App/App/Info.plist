@@ -16,6 +16,7 @@
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>com.dralfailakawi.majal.section</string>
+		<string>com.dralfailakawi.majal.watch.open</string>
 	</array>
 	<key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>

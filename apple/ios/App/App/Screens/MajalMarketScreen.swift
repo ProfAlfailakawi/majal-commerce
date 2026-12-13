@@ -32,6 +32,10 @@ final class MajalMarketModel: ObservableObject {
             // The Lock Screen's Live Activity: a launch by a creator the person follows (or waits for), about to open or selling now.
             let role = native.role
             MajalLive.shared.sync(kind: "launch", plan: MajalLiveBuild.launch(items: items, follows: follows, role: role, running: MajalLive.shared.runningKeys(kind: "launch"))) { key in MajalLiveBuild.launchFinal(key: key, items: items) }
+            #if os(iOS)
+            // The Apple Watch: when followed launches open, and how many are open now (times and a count, never a title).
+            MajalWatchLink.shared.marketRead(items: items, follows: follows)
+            #endif
         }
         if let items = resource.value?.items { for item in items.prefix(12) { await loadSummary(item.id) } }
     }

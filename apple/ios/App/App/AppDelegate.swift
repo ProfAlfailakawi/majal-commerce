@@ -13,6 +13,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         MajalIntentRouter.handler = { id in _ = MajalCompanion.shared.handle(url: MajalLink.url(id)) }
         // The Live Activity listens from the first moment: a push-to-start or a token update can launch the app in the background.
         MajalLive.shared.start()
+        // The Apple Watch: the session listens from the first moment (the watch may wake the app only to ask for a reading).
+        MajalWatchLink.shared.activate()
         return true
     }
 

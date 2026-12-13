@@ -83,6 +83,48 @@
 		E2D2281AFE611AC06AAB6B2E /* LiveKitCelebrationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34B4B82780B5574F3BD2A5F9 /* LiveKitCelebrationViews.swift */; };
 		2108F391876DF2C033605D61 /* LiveKitCelebrationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34B4B82780B5574F3BD2A5F9 /* LiveKitCelebrationViews.swift */; };
 		3FCFD9F542FC549236DCD3B5 /* LiveKitPatternViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1EE34F445A5DF86D9B096C8 /* LiveKitPatternViews.swift */; };
+		4D4A57000000000000000022 /* WatchKitSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000001 /* WatchKitSnapshot.swift */; };
+		4D4A57000000000000000023 /* WatchKitLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000007 /* WatchKitLink.swift */; };
+		4D4A57000000000000000024 /* MajalWrist.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A5700000000000000000C /* MajalWrist.swift */; };
+		4D4A57000000000000000025 /* MajalWatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000015 /* MajalWatchLink.swift */; };
+		4D4A57000000000000000026 /* MajalWatchBuild.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000016 /* MajalWatchBuild.swift */; };
+		4D4A57000000000000000027 /* WatchKitSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000001 /* WatchKitSnapshot.swift */; };
+		4D4A57000000000000000028 /* WatchKitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000002 /* WatchKitStore.swift */; };
+		4D4A57000000000000000029 /* WatchKitWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000003 /* WatchKitWords.swift */; };
+		4D4A5700000000000000002A /* WatchKitFreshness.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000004 /* WatchKitFreshness.swift */; };
+		4D4A5700000000000000002B /* WatchKitHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000005 /* WatchKitHaptics.swift */; };
+		4D4A5700000000000000002C /* WatchKitHapticPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000006 /* WatchKitHapticPlayer.swift */; };
+		4D4A5700000000000000002D /* WatchKitLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000007 /* WatchKitLink.swift */; };
+		4D4A5700000000000000002E /* WatchKitPatterns.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000008 /* WatchKitPatterns.swift */; };
+		4D4A5700000000000000002F /* WatchKitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000009 /* WatchKitTheme.swift */; };
+		4D4A57000000000000000030 /* WatchKitStateCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A5700000000000000000A /* WatchKitStateCard.swift */; };
+		4D4A57000000000000000031 /* WatchKitPatternViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A5700000000000000000B /* WatchKitPatternViews.swift */; };
+		4D4A57000000000000000032 /* MajalWrist.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A5700000000000000000C /* MajalWrist.swift */; };
+		4D4A57000000000000000033 /* MajalWristText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A5700000000000000000D /* MajalWristText.swift */; };
+		4D4A57000000000000000034 /* MajalWristCues.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A5700000000000000000E /* MajalWristCues.swift */; };
+		4D4A57000000000000000035 /* MajalWristStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A5700000000000000000F /* MajalWristStyle.swift */; };
+		4D4A57000000000000000036 /* MajalWristSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000010 /* MajalWristSample.swift */; };
+		4D4A57000000000000000037 /* MajalWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000011 /* MajalWatchApp.swift */; };
+		4D4A57000000000000000038 /* MajalWristViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000012 /* MajalWristViews.swift */; };
+		4D4A57000000000000000039 /* MajalWristEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000013 /* MajalWristEngine.swift */; };
+		4D4A5700000000000000003A /* WatchKitSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000001 /* WatchKitSnapshot.swift */; };
+		4D4A5700000000000000003B /* WatchKitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000002 /* WatchKitStore.swift */; };
+		4D4A5700000000000000003C /* WatchKitWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000003 /* WatchKitWords.swift */; };
+		4D4A5700000000000000003D /* WatchKitFreshness.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000004 /* WatchKitFreshness.swift */; };
+		4D4A5700000000000000003E /* WatchKitHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000005 /* WatchKitHaptics.swift */; };
+		4D4A5700000000000000003F /* WatchKitPatterns.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000008 /* WatchKitPatterns.swift */; };
+		4D4A57000000000000000040 /* WatchKitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000009 /* WatchKitTheme.swift */; };
+		4D4A57000000000000000041 /* MajalWrist.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A5700000000000000000C /* MajalWrist.swift */; };
+		4D4A57000000000000000042 /* MajalWristText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A5700000000000000000D /* MajalWristText.swift */; };
+		4D4A57000000000000000043 /* MajalWristCues.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A5700000000000000000E /* MajalWristCues.swift */; };
+		4D4A57000000000000000044 /* MajalWristStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A5700000000000000000F /* MajalWristStyle.swift */; };
+		4D4A57000000000000000045 /* MajalWristSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000010 /* MajalWristSample.swift */; };
+		4D4A57000000000000000046 /* MajalWatchWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000014 /* MajalWatchWidgets.swift */; };
+		4D4A57000000000000000047 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000017 /* Assets.xcassets */; };
+		4D4A57000000000000000048 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 4D4A5700000000000000001F /* InfoPlist.strings */; };
+		4D4A57000000000000000049 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 4D4A5700000000000000001F /* InfoPlist.strings */; };
+		4D4A5700000000000000004A /* MajalWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000020 /* MajalWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		4D4A5700000000000000004B /* MajalWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000021 /* MajalWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -92,6 +134,20 @@
 			proxyType = 1;
 			remoteGlobalIDString = 36FD6187410421FC6CE56194;
 			remoteInfo = MajalWidgets;
+		};
+		4D4A5700000000000000004E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4D4A5700000000000000004C;
+			remoteInfo = MajalWatch;
+		};
+		4D4A5700000000000000004F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4D4A5700000000000000004D;
+			remoteInfo = MajalWatchWidgets;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -103,6 +159,28 @@
 			dstSubfolderSpec = 13;
 			files = (
 				EC0B35BCDBFCA46C2829059A /* MajalWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4D4A57000000000000000052 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				4D4A5700000000000000004A /* MajalWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4D4A57000000000000000053 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				4D4A5700000000000000004B /* MajalWatchWidgets.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -176,6 +254,38 @@
 		7FF38996A68FC82170002B92 /* LiveKitSeasons.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitSeasons.swift; sourceTree = "<group>"; };
 		724554BA38E906A690FD85C5 /* LiveKitCelebration.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitCelebration.swift; sourceTree = "<group>"; };
 		34B4B82780B5574F3BD2A5F9 /* LiveKitCelebrationViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitCelebrationViews.swift; sourceTree = "<group>"; };
+		4D4A57000000000000000001 /* WatchKitSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitSnapshot.swift; sourceTree = "<group>"; };
+		4D4A57000000000000000002 /* WatchKitStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitStore.swift; sourceTree = "<group>"; };
+		4D4A57000000000000000003 /* WatchKitWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitWords.swift; sourceTree = "<group>"; };
+		4D4A57000000000000000004 /* WatchKitFreshness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitFreshness.swift; sourceTree = "<group>"; };
+		4D4A57000000000000000005 /* WatchKitHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitHaptics.swift; sourceTree = "<group>"; };
+		4D4A57000000000000000006 /* WatchKitHapticPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitHapticPlayer.swift; sourceTree = "<group>"; };
+		4D4A57000000000000000007 /* WatchKitLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitLink.swift; sourceTree = "<group>"; };
+		4D4A57000000000000000008 /* WatchKitPatterns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitPatterns.swift; sourceTree = "<group>"; };
+		4D4A57000000000000000009 /* WatchKitTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitTheme.swift; sourceTree = "<group>"; };
+		4D4A5700000000000000000A /* WatchKitStateCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitStateCard.swift; sourceTree = "<group>"; };
+		4D4A5700000000000000000B /* WatchKitPatternViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitPatternViews.swift; sourceTree = "<group>"; };
+		4D4A5700000000000000000C /* MajalWrist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalWrist.swift; sourceTree = "<group>"; };
+		4D4A5700000000000000000D /* MajalWristText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalWristText.swift; sourceTree = "<group>"; };
+		4D4A5700000000000000000E /* MajalWristCues.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalWristCues.swift; sourceTree = "<group>"; };
+		4D4A5700000000000000000F /* MajalWristStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalWristStyle.swift; sourceTree = "<group>"; };
+		4D4A57000000000000000010 /* MajalWristSample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalWristSample.swift; sourceTree = "<group>"; };
+		4D4A57000000000000000011 /* MajalWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalWatchApp.swift; sourceTree = "<group>"; };
+		4D4A57000000000000000012 /* MajalWristViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalWristViews.swift; sourceTree = "<group>"; };
+		4D4A57000000000000000013 /* MajalWristEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalWristEngine.swift; sourceTree = "<group>"; };
+		4D4A57000000000000000014 /* MajalWatchWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalWatchWidgets.swift; sourceTree = "<group>"; };
+		4D4A57000000000000000015 /* MajalWatchLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalWatchLink.swift; sourceTree = "<group>"; };
+		4D4A57000000000000000016 /* MajalWatchBuild.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalWatchBuild.swift; sourceTree = "<group>"; };
+		4D4A57000000000000000017 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		4D4A57000000000000000018 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		4D4A57000000000000000019 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		4D4A5700000000000000001A /* MajalWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MajalWatch.entitlements; sourceTree = "<group>"; };
+		4D4A5700000000000000001B /* MajalWatchWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MajalWatchWidgets.entitlements; sourceTree = "<group>"; };
+		4D4A5700000000000000001C /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		4D4A5700000000000000001D /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		4D4A5700000000000000001E /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		4D4A57000000000000000020 /* MajalWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MajalWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4D4A57000000000000000021 /* MajalWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MajalWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -194,6 +304,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4D4A57000000000000000054 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4D4A57000000000000000055 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -205,6 +329,7 @@
 				88404F1B60589050078DF5A2 /* MajalRoleModels.swift */,
 				D45F9DB153AE546F1A1232CA /* MajalLiveBuild.swift */,
 				AF1D0C7E5A2B4C6D8E9F0A14 /* IdentitySheetLogic.swift */,
+				4D4A57000000000000000016 /* MajalWatchBuild.swift */,
 			);
 			path = Logic;
 			sourceTree = "<group>";
@@ -218,6 +343,8 @@
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
 				504EC3051FED79650016851F /* Products */,
+				4D4A5700000000000000005D /* Watch */,
+				4D4A57000000000000000058 /* WatchKit */,
 			);
 			sourceTree = "<group>";
 		};
@@ -226,6 +353,8 @@
 			children = (
 				7F911148DDEDC70D0B6CBB19 /* MajalWidgets.appex */,
 				504EC3041FED79650016851F /* App.app */,
+				4D4A57000000000000000020 /* MajalWatch.app */,
+				4D4A57000000000000000021 /* MajalWatchWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -246,6 +375,7 @@
 				85CCDB3732489B8EDB267EF7 /* PrivacyInfo.xcprivacy */,
 				A1B2C3D4E5F60718293A4B5C /* App.entitlements */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
+				4D4A57000000000000000015 /* MajalWatchLink.swift */,
 				C0FFEE6A0000000000000004 /* MajalIntents.swift */,
 				C0FFEE6A0000000000000006 /* AppShortcuts.strings */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -336,6 +466,99 @@
 			path = ../../LiveActivityKit/Sources;
 			sourceTree = "<group>";
 		};
+		4D4A57000000000000000056 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				4D4A57000000000000000001 /* WatchKitSnapshot.swift */,
+				4D4A57000000000000000002 /* WatchKitStore.swift */,
+				4D4A57000000000000000003 /* WatchKitWords.swift */,
+				4D4A57000000000000000004 /* WatchKitFreshness.swift */,
+				4D4A57000000000000000005 /* WatchKitHaptics.swift */,
+				4D4A57000000000000000006 /* WatchKitHapticPlayer.swift */,
+				4D4A57000000000000000007 /* WatchKitLink.swift */,
+				4D4A57000000000000000008 /* WatchKitPatterns.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		4D4A57000000000000000057 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				4D4A57000000000000000009 /* WatchKitTheme.swift */,
+				4D4A5700000000000000000A /* WatchKitStateCard.swift */,
+				4D4A5700000000000000000B /* WatchKitPatternViews.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		4D4A57000000000000000058 /* WatchKit */ = {
+			isa = PBXGroup;
+			children = (
+				4D4A57000000000000000056 /* Core */,
+				4D4A57000000000000000057 /* Views */,
+			);
+			name = WatchKit;
+			path = ../../WatchKit/Sources;
+			sourceTree = "<group>";
+		};
+		4D4A57000000000000000059 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				4D4A5700000000000000000C /* MajalWrist.swift */,
+				4D4A5700000000000000000D /* MajalWristText.swift */,
+				4D4A5700000000000000000E /* MajalWristCues.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		4D4A5700000000000000005A /* Common */ = {
+			isa = PBXGroup;
+			children = (
+				4D4A5700000000000000000F /* MajalWristStyle.swift */,
+				4D4A57000000000000000010 /* MajalWristSample.swift */,
+			);
+			path = Common;
+			sourceTree = "<group>";
+		};
+		4D4A5700000000000000005B /* Watch App */ = {
+			isa = PBXGroup;
+			children = (
+				4D4A57000000000000000011 /* MajalWatchApp.swift */,
+				4D4A57000000000000000012 /* MajalWristViews.swift */,
+				4D4A57000000000000000013 /* MajalWristEngine.swift */,
+				4D4A57000000000000000017 /* Assets.xcassets */,
+				4D4A5700000000000000001F /* InfoPlist.strings */,
+				4D4A57000000000000000018 /* Info.plist */,
+				4D4A5700000000000000001A /* MajalWatch.entitlements */,
+			);
+			name = "Watch App";
+			path = App;
+			sourceTree = "<group>";
+		};
+		4D4A5700000000000000005C /* Watch Widgets */ = {
+			isa = PBXGroup;
+			children = (
+				4D4A57000000000000000014 /* MajalWatchWidgets.swift */,
+				4D4A57000000000000000019 /* Info.plist */,
+				4D4A5700000000000000001B /* MajalWatchWidgets.entitlements */,
+			);
+			name = "Watch Widgets";
+			path = Widgets;
+			sourceTree = "<group>";
+		};
+		4D4A5700000000000000005D /* Watch */ = {
+			isa = PBXGroup;
+			children = (
+				4D4A5700000000000000001E /* README.md */,
+				4D4A57000000000000000059 /* Shared */,
+				4D4A5700000000000000005A /* Common */,
+				4D4A5700000000000000005B /* Watch App */,
+				4D4A5700000000000000005C /* Watch Widgets */,
+			);
+			name = Watch;
+			path = ../../watch;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -364,11 +587,13 @@
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
 				10E3185FE156E04D8C84CE33 /* Embed Foundation Extensions */,
+				4D4A57000000000000000052 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				FCDC6BABC87C9A3289213653 /* PBXTargetDependency */,
+				4D4A57000000000000000050 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -377,6 +602,42 @@
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		4D4A5700000000000000004C /* MajalWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4D4A57000000000000000062 /* Build configuration list for PBXNativeTarget "MajalWatch" */;
+			buildPhases = (
+				4D4A5700000000000000005E /* Sources */,
+				4D4A57000000000000000054 /* Frameworks */,
+				4D4A57000000000000000060 /* Resources */,
+				4D4A57000000000000000053 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4D4A57000000000000000051 /* PBXTargetDependency */,
+			);
+			name = MajalWatch;
+			productName = MajalWatch;
+			productReference = 4D4A57000000000000000020 /* MajalWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		4D4A5700000000000000004D /* MajalWatchWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4D4A57000000000000000063 /* Build configuration list for PBXNativeTarget "MajalWatchWidgets" */;
+			buildPhases = (
+				4D4A5700000000000000005F /* Sources */,
+				4D4A57000000000000000055 /* Frameworks */,
+				4D4A57000000000000000061 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MajalWatchWidgets;
+			productName = MajalWatchWidgets;
+			productReference = 4D4A57000000000000000021 /* MajalWatchWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -413,6 +674,8 @@
 			targets = (
 				504EC3031FED79650016851F /* App */,
 				36FD6187410421FC6CE56194 /* MajalWidgets */,
+				4D4A5700000000000000004C /* MajalWatch */,
+				4D4A5700000000000000004D /* MajalWatchWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -437,6 +700,23 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4D4A57000000000000000060 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4D4A57000000000000000047 /* Assets.xcassets in Resources */,
+				4D4A57000000000000000048 /* InfoPlist.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4D4A57000000000000000061 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4D4A57000000000000000049 /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -495,6 +775,11 @@
 				C82CE4E756B4D1CF65BDF4E4 /* LiveKitViews.swift in Sources */,
 				1D87991DB6F1B99C18FE4904 /* LiveKitOutbox.swift in Sources */,
 				3A60140CDC4FF0D712C2FB9E /* LiveKitCoordinator.swift in Sources */,
+				4D4A57000000000000000022 /* WatchKitSnapshot.swift in Sources */,
+				4D4A57000000000000000023 /* WatchKitLink.swift in Sources */,
+				4D4A57000000000000000024 /* MajalWrist.swift in Sources */,
+				4D4A57000000000000000025 /* MajalWatchLink.swift in Sources */,
+				4D4A57000000000000000026 /* MajalWatchBuild.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -523,6 +808,52 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4D4A5700000000000000005E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4D4A57000000000000000027 /* WatchKitSnapshot.swift in Sources */,
+				4D4A57000000000000000028 /* WatchKitStore.swift in Sources */,
+				4D4A57000000000000000029 /* WatchKitWords.swift in Sources */,
+				4D4A5700000000000000002A /* WatchKitFreshness.swift in Sources */,
+				4D4A5700000000000000002B /* WatchKitHaptics.swift in Sources */,
+				4D4A5700000000000000002C /* WatchKitHapticPlayer.swift in Sources */,
+				4D4A5700000000000000002D /* WatchKitLink.swift in Sources */,
+				4D4A5700000000000000002E /* WatchKitPatterns.swift in Sources */,
+				4D4A5700000000000000002F /* WatchKitTheme.swift in Sources */,
+				4D4A57000000000000000030 /* WatchKitStateCard.swift in Sources */,
+				4D4A57000000000000000031 /* WatchKitPatternViews.swift in Sources */,
+				4D4A57000000000000000032 /* MajalWrist.swift in Sources */,
+				4D4A57000000000000000033 /* MajalWristText.swift in Sources */,
+				4D4A57000000000000000034 /* MajalWristCues.swift in Sources */,
+				4D4A57000000000000000035 /* MajalWristStyle.swift in Sources */,
+				4D4A57000000000000000036 /* MajalWristSample.swift in Sources */,
+				4D4A57000000000000000037 /* MajalWatchApp.swift in Sources */,
+				4D4A57000000000000000038 /* MajalWristViews.swift in Sources */,
+				4D4A57000000000000000039 /* MajalWristEngine.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4D4A5700000000000000005F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4D4A5700000000000000003A /* WatchKitSnapshot.swift in Sources */,
+				4D4A5700000000000000003B /* WatchKitStore.swift in Sources */,
+				4D4A5700000000000000003C /* WatchKitWords.swift in Sources */,
+				4D4A5700000000000000003D /* WatchKitFreshness.swift in Sources */,
+				4D4A5700000000000000003E /* WatchKitHaptics.swift in Sources */,
+				4D4A5700000000000000003F /* WatchKitPatterns.swift in Sources */,
+				4D4A57000000000000000040 /* WatchKitTheme.swift in Sources */,
+				4D4A57000000000000000041 /* MajalWrist.swift in Sources */,
+				4D4A57000000000000000042 /* MajalWristText.swift in Sources */,
+				4D4A57000000000000000043 /* MajalWristCues.swift in Sources */,
+				4D4A57000000000000000044 /* MajalWristStyle.swift in Sources */,
+				4D4A57000000000000000045 /* MajalWristSample.swift in Sources */,
+				4D4A57000000000000000046 /* MajalWatchWidgets.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -531,6 +862,16 @@
 			name = MajalWidgets;
 			target = 36FD6187410421FC6CE56194 /* MajalWidgets */;
 			targetProxy = 36CEA0F0FE12305F933C0E5C /* PBXContainerItemProxy */;
+		};
+		4D4A57000000000000000050 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4D4A5700000000000000004C /* MajalWatch */;
+			targetProxy = 4D4A5700000000000000004E /* PBXContainerItemProxy */;
+		};
+		4D4A57000000000000000051 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4D4A5700000000000000004D /* MajalWatchWidgets */;
+			targetProxy = 4D4A5700000000000000004F /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -557,6 +898,15 @@
 				504EC3111FED79650016851F /* Base */,
 			);
 			name = LaunchScreen.storyboard;
+			sourceTree = "<group>";
+		};
+		4D4A5700000000000000001F /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				4D4A5700000000000000001C /* ar */,
+				4D4A5700000000000000001D /* en */,
+			);
+			name = InfoPlist.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */
@@ -778,6 +1128,114 @@
 			};
 			name = Debug;
 		};
+		4D4A57000000000000000064 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = ../../watch/App/MajalWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 12;
+				DEVELOPMENT_TEAM = 55V8UB9X3H;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../../watch/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.majal.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Debug;
+		};
+		4D4A57000000000000000065 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = ../../watch/App/MajalWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 12;
+				DEVELOPMENT_TEAM = 55V8UB9X3H;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../../watch/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.majal.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Release;
+		};
+		4D4A57000000000000000066 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = ../../watch/Widgets/MajalWatchWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 12;
+				DEVELOPMENT_TEAM = 55V8UB9X3H;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../../watch/Widgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.majal.watchkitapp.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Debug;
+		};
+		4D4A57000000000000000067 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = ../../watch/Widgets/MajalWatchWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 12;
+				DEVELOPMENT_TEAM = 55V8UB9X3H;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../../watch/Widgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.majal.watchkitapp.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -804,6 +1262,24 @@
 			buildConfigurations = (
 				5D8ECEB98E6BFD2333837CF9 /* Release */,
 				F6CDE3ACB52DA54F00724923 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4D4A57000000000000000062 /* Build configuration list for PBXNativeTarget "MajalWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4D4A57000000000000000064 /* Debug */,
+				4D4A57000000000000000065 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4D4A57000000000000000063 /* Build configuration list for PBXNativeTarget "MajalWatchWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4D4A57000000000000000066 /* Debug */,
+				4D4A57000000000000000067 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
