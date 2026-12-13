@@ -155,6 +155,8 @@ final class MajalLive {
             return
         }
         syncCards(reply)
+        // The Apple Watch reads the same answer: a count, a share or a status word, never a title.
+        MajalWatchLink.shared.cardsRead(reply)
         #endif
     }
 

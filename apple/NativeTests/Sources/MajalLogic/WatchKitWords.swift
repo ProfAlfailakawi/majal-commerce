@@ -1,0 +1,1 @@
+../../../WatchKit/Sources/Core/WatchKitWords.swift
