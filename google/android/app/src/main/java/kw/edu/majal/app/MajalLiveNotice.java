@@ -13,6 +13,7 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.util.Log;
+import android.graphics.Color;
 import android.webkit.CookieManager;
 import androidx.core.app.NotificationChannelCompat;
 import androidx.core.app.NotificationCompat;
@@ -76,7 +77,7 @@ final class MajalLiveNotice {
         long opens = number(data.get("liveOpensAt"), 0), since = number(data.get("liveSinceAt"), 0);
         MajalLiveLogic.Card card = new MajalLiveLogic.Card(event.key, event.kind, safePhase(data.get("livePhase")), "",
             (int) number(data.get("liveSold"), 0), (int) number(data.get("liveCap"), 0), (int) number(data.get("liveCount"), 0),
-            (int) number(data.get("liveAlerts"), 0), opens, since);
+            (int) number(data.get("liveAlerts"), 0), opens, since, (int) number(data.get("liveStep"), 0), (int) number(data.get("liveSteps"), 0));
         if (MajalLiveLogic.hidden(card.key, p.getString("hidden", ""))) return false;
         if (!show(context, card, false)) return false;
         p.edit().putString("shown", card.key).putString("phase", card.phase).putString("fcmCurrentKey", card.key).putLong("fcmRevision", revision).apply();
@@ -156,7 +157,7 @@ final class MajalLiveNotice {
     private static MajalLiveLogic.Card card(JSONObject json) {
         return new MajalLiveLogic.Card(json.optString("key"), json.optString("kind"), json.optString("phase"), json.optString("title"),
             json.optInt("sold"), json.optInt("cap"), json.optInt("count"), json.optInt("alerts"),
-            json.optLong("opensAtMs", 0), json.optLong("sinceMs", 0));
+            json.optLong("opensAtMs", 0), json.optLong("sinceMs", 0), json.optInt("step"), json.optInt("steps"));
     }
 
     /** GET with the page's own session. A 401 means signed out ({signedOut: true}); any other failure is null. */
@@ -187,10 +188,11 @@ final class MajalLiveNotice {
         if (Build.VERSION.SDK_INT >= 33
             && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false;
         NotificationManagerCompat manager = NotificationManagerCompat.from(context);
+        boolean english = MajalLiveLogic.english();
         manager.createNotificationChannel(new NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_LOW)
-            .setName("متابعة الإطلاق").build());
+            .setName(english ? "Live card" : "متابعة البطاقة").build());
         manager.createNotificationChannel(new NotificationChannelCompat.Builder(ALERTS, NotificationManagerCompat.IMPORTANCE_DEFAULT)
-            .setName("فتح البيع").build());
+            .setName(english ? "Launch opening" : "فتح البيع").build());
 
         Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + MainActivity.APP_LINK_HOST + MajalLiveLogic.openPath(card)), context, MainActivity.class);
         Intent hide = new Intent(context, MajalLiveHideReceiver.class).putExtra(MajalLiveHideReceiver.KEY, card.key);
@@ -198,7 +200,7 @@ final class MajalLiveNotice {
         String line = MajalLiveLogic.line(card);
         Notification publicVersion = new NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_majal_live)
-            .setContentTitle(LivePrivacy.publicTitle("unknown", false))
+            .setContentTitle(LivePrivacy.publicTitle("unknown", english))
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .build();
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, alert ? ALERTS : CHANNEL)
@@ -209,11 +211,12 @@ final class MajalLiveNotice {
             .setContentIntent(PendingIntent.getActivity(context, 0, open, flags))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(publicVersion)
+            .setColor(Color.rgb(199, 165, 91))
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setOnlyAlertOnce(!alert)
             .setOngoing(true)
             .setTimeoutAfter(MajalLiveLogic.timeoutMs(card, System.currentTimeMillis()))
-            .addAction(0, "إخفاء", PendingIntent.getBroadcast(context, 1, hide, flags));
+            .addAction(0, english ? "Hide" : "إخفاء", PendingIntent.getBroadcast(context, 1, hide, flags));
         long clock = MajalLiveLogic.clockMs(card, System.currentTimeMillis());
         if (clock > 0) {
             // The system's own clock runs it between reads: a countdown to the opening, or the oldest order's waiting time.
