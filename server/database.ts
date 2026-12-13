@@ -1891,6 +1891,35 @@ const migrations = [
     sql: `
       ALTER TABLE live_activity_tokens ADD COLUMN device_id TEXT;
     `
+  },
+  {
+    /* Android data-only card tokens and generation revocations; separate from ActivityKit's APNs token tables. */
+    version: 37,
+    sql: `
+      CREATE TABLE IF NOT EXISTS majal_live_android_tokens (
+        token TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        device_id TEXT NOT NULL,
+        registration_id TEXT NOT NULL,
+        device_key_hash TEXT NOT NULL,
+        last_key TEXT,
+        last_kind TEXT,
+        last_hash TEXT,
+        last_push_at TEXT,
+        revision INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_majal_live_android_user ON majal_live_android_tokens(user_id);
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_majal_live_android_device ON majal_live_android_tokens(device_id);
+      CREATE TABLE IF NOT EXISTS majal_live_android_revocations (
+        device_id TEXT NOT NULL,
+        registration_id TEXT NOT NULL,
+        token_hash TEXT NOT NULL,
+        revoked_at TEXT NOT NULL,
+        PRIMARY KEY(device_id, registration_id)
+      );
+    `
   }
 ] as const;
 

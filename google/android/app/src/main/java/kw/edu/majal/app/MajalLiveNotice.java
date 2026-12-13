@@ -24,11 +24,12 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import org.json.JSONObject;
 import kw.edu.livekit.LivePrivacy;
+import kw.edu.livekit.LiveFcm;
 
 /**
- * The ongoing notification for a launch the person follows, or a host's queue. Android has no Live Activity and this app
- * has no Firebase Cloud Messaging, so the reading is fetched when the app is opened or left and then about every 15 minutes
- * by JobScheduler (free; the system may delay it in Doze). The countdown and the waiting time run on the notification's own
+ * The ongoing notification for the person's highest-priority current card. Android has no Live Activity; data-only FCM
+ * starts and updates it while the app is closed, with JobScheduler as a slower fallback (the system may delay it in Doze).
+ * The countdown and the waiting time run on the notification's own
  * clock between reads. It carries no amount, name, address or dish. The session is the page's own cookie, read from the
  * WebView's cookie store; nothing is stored here.
  */
@@ -48,8 +49,53 @@ final class MajalLiveNotice {
     }
 
     static void hide(Context context, String key) {
-        prefs(context).edit().putString("hidden", key).remove("shown").remove("phase").apply();
+        prefs(context).edit().putString("hidden", MajalLiveLogic.fingerprint(key)).remove("shown").remove("phase").apply();
         clear(context);
+    }
+
+    /** Apply a verified data-only event locally; the FCM receiver performs no network work. */
+    static boolean applyFcm(Context context, java.util.Map<String, String> data) {
+        SharedPreferences p = prefs(context);
+        String targetUser = p.getString("targetUser", "");
+        if (targetUser.isEmpty() || !targetUser.equals(p.getString("registeredUserId", ""))) return false;
+        String deviceKey = p.getString("deviceKey", "");
+        if (deviceKey.isEmpty() || !sha256(deviceKey).equals(data.get("liveDeviceKeyHash"))) return false;
+        LiveFcm.Event event = LiveFcm.parse(data, System.currentTimeMillis());
+        if (event == null || !event.key.matches("[a-f0-9]{64}") || !validKind(event.kind)) return false;
+        long revision = number(data.get("liveRevision"), -1);
+        if (revision < 1 || revision <= p.getLong("fcmRevision", 0)) return false;
+        String current = p.getString("fcmCurrentKey", "");
+        if ("update".equals(event.action) && !event.key.equals(current)) return false;
+        if ("end".equals(event.action)) {
+            if (!event.key.equals(current)) return false;
+            clear(context);
+            p.edit().remove("shown").remove("phase").remove("fcmCurrentKey").putLong("fcmRevision", revision).apply();
+            return true;
+        }
+        if (!"start".equals(event.action) && !"update".equals(event.action)) return false;
+        long opens = number(data.get("liveOpensAt"), 0), since = number(data.get("liveSinceAt"), 0);
+        MajalLiveLogic.Card card = new MajalLiveLogic.Card(event.key, event.kind, safePhase(data.get("livePhase")), "",
+            (int) number(data.get("liveSold"), 0), (int) number(data.get("liveCap"), 0), (int) number(data.get("liveCount"), 0),
+            (int) number(data.get("liveAlerts"), 0), opens, since);
+        if (MajalLiveLogic.hidden(card.key, p.getString("hidden", ""))) return false;
+        if (!show(context, card, false)) return false;
+        p.edit().putString("shown", card.key).putString("phase", card.phase).putString("fcmCurrentKey", card.key).putLong("fcmRevision", revision).apply();
+        schedule(context);
+        return true;
+    }
+
+    private static String canonicalKey(String key) {
+        return key != null && key.matches("[a-f0-9]{64}") ? key : MajalLiveLogic.fingerprint(key == null ? "" : key);
+    }
+
+    private static boolean validKind(String kind) { return "launch".equals(kind) || "fulfil".equals(kind) || "order".equals(kind) || "decide".equals(kind) || "gates".equals(kind) || "mine".equals(kind) || "review".equals(kind) || "verify".equals(kind) || "waitlist".equals(kind); }
+    private static String safePhase(String phase) { return phase != null && phase.matches("[a-z_]{1,32}") ? phase : "clear"; }
+    private static long number(String value, long fallback) { try { return value == null || value.isEmpty() ? fallback : Math.max(0, Math.min(1_000_000_000_000L, Long.parseLong(value))); } catch (Exception ignored) { return fallback; } }
+    private static String sha256(String value) {
+        try {
+            byte[] bytes = java.security.MessageDigest.getInstance("SHA-256").digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder out = new StringBuilder(64); for (byte b : bytes) out.append(String.format(java.util.Locale.ROOT, "%02x", b)); return out.toString();
+        } catch (Exception impossible) { return ""; }
     }
 
     private static void clear(Context context) {
@@ -85,9 +131,9 @@ final class MajalLiveNotice {
             }
             MajalLiveLogic.Card card = card(json);
             if (MajalLiveLogic.hidden(card.key, p.getString("hidden", ""))) return false;
-            boolean alert = MajalLiveLogic.alerts(card.key.equals(p.getString("shown", "")) ? p.getString("phase", "") : "", card.phase);
-            show(context, card, alert);
-            p.edit().putString("shown", card.key).putString("phase", card.phase).apply();
+            boolean alert = MajalLiveLogic.alerts(canonicalKey(card.key).equals(canonicalKey(p.getString("shown", ""))) ? p.getString("phase", "") : "", card.phase);
+            if (!show(context, card, alert)) return false;
+            p.edit().putString("shown", canonicalKey(card.key)).putString("phase", card.phase).apply();
             schedule(context);
             return true;
         } catch (Exception error) {
@@ -134,9 +180,9 @@ final class MajalLiveNotice {
         }
     }
 
-    private static void show(Context context, MajalLiveLogic.Card card, boolean alert) {
+    private static boolean show(Context context, MajalLiveLogic.Card card, boolean alert) {
         if (Build.VERSION.SDK_INT >= 33
-            && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return;
+            && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false;
         NotificationManagerCompat manager = NotificationManagerCompat.from(context);
         manager.createNotificationChannel(new NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_LOW)
             .setName("متابعة الإطلاق").build());
@@ -148,12 +194,12 @@ final class MajalLiveNotice {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         String line = MajalLiveLogic.line(card);
         Notification publicVersion = new NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.mipmap.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_stat_majal_live)
             .setContentTitle(LivePrivacy.publicTitle("unknown", false))
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .build();
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, alert ? ALERTS : CHANNEL)
-            .setSmallIcon(R.mipmap.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_stat_majal_live)
             .setContentTitle(MajalLiveLogic.headline(card))
             .setContentText(line.isEmpty() ? MajalLiveLogic.eyebrow(card) : line)
             .setSubText(MajalLiveLogic.eyebrow(card))
@@ -177,8 +223,10 @@ final class MajalLiveNotice {
         // Merchant queue updates remain ordinary ongoing notifications.
         try {
             manager.notify(ID, builder.build());
+            return true;
         } catch (SecurityException refused) {
             Log.w(TAG, "notification refused: " + refused);
+            return false;
         }
     }
 }

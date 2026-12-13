@@ -1,5 +1,8 @@
 package kw.edu.majal.app;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+
 /**
  * Pure decisions for Majal's ongoing notification (Android's counterpart of the iPhone Live Activity).
  * No Android types, so the unit tests run it. The reading comes from GET /api/v1/live-activity/state: a launch's public
@@ -41,7 +44,7 @@ final class MajalLiveLogic {
             if (card.count <= 10) return card.count + " طلبات بانتظار التسليم";
             return card.count + " طلبًا بانتظار التسليم";
         }
-        return card.title;
+        return card.title == null || card.title.isEmpty() ? "إطلاق ستتابعه" : card.title;
     }
 
     /** The small line above it. */
@@ -94,7 +97,18 @@ final class MajalLiveLogic {
 
     /** «إخفاء» covers one card only: this launch, or the queue. */
     static boolean hidden(String key, String hiddenKey) {
-        return key != null && !key.isEmpty() && key.equals(hiddenKey);
+        if (key == null || key.isEmpty() || hiddenKey == null || hiddenKey.isEmpty()) return false;
+        return key.equals(hiddenKey) || fingerprint(key).equals(hiddenKey);
+    }
+
+    static String fingerprint(String key) {
+        if (key != null && key.matches("[a-f0-9]{64}")) return key;
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(String.valueOf(key).getBytes(StandardCharsets.UTF_8));
+            StringBuilder out = new StringBuilder(64);
+            for (byte b : digest) out.append(String.format(java.util.Locale.ROOT, "%02x", b));
+            return out.toString();
+        } catch (Exception impossible) { return ""; }
     }
 
     /** The page a tap opens: the same destinations the iPhone card opens. */

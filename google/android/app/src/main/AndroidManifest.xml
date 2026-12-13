@@ -44,6 +44,9 @@
             android:name=".MajalLiveJobService"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service android:name=".MajalLiveFcmService" android:exported="false">
+            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+        </service>
         <receiver
             android:name=".MajalLiveHideReceiver"
             android:exported="false" />

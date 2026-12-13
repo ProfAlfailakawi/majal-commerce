@@ -35,6 +35,7 @@ import { fetchNotifications, markAllNotificationsRead, markNotificationRead, Not
 import { usePopoverDismiss } from '../hooks/usePopoverDismiss';
 import { NativePushSwitch } from './common/NativePushSwitch';
 import { initNativePush } from '../lib/nativePush';
+import { initAndroidLiveFcm } from '../lib/androidLiveFcm';
 import { Avatar } from './common/Avatar';
 import { NativeAccountSheet } from './common/NativeAccountSheet';
 import { clearNativeSections, getNativeSections, parseSectionId, requestNativeSection, subscribeNativeSections } from '../native/nativeSections';
@@ -267,6 +268,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   useEffect(() => {
     if (!IS_DEMO_MODE && authStatus === 'AUTHENTICATED') void initNativePush().catch(() => undefined);
   }, [authStatus]);
+
+  useEffect(() => {
+    initAndroidLiveFcm(!IS_DEMO_MODE && authStatus === 'AUTHENTICATED' ? activeUser.id : null);
+  }, [authStatus, activeUser.id]);
 
   const notificationCards = IS_DEMO_MODE
     ? demoNotifications.map((body, index) => ({

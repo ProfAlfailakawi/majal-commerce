@@ -78,8 +78,16 @@ public class MajalLiveLogicTest {
     public void hidingCoversOneCardOnly() {
         assertTrue(MajalLiveLogic.hidden("launch:L1", "launch:L1"));
         assertFalse(MajalLiveLogic.hidden("launch:L2", "launch:L1"));
+        String fingerprint = MajalLiveLogic.fingerprint("launch:L1");
+        assertTrue(MajalLiveLogic.hidden("launch:L1", fingerprint));
+        assertTrue(MajalLiveLogic.hidden(fingerprint, fingerprint));
         assertFalse(MajalLiveLogic.hidden("fulfil", ""));
         assertFalse(MajalLiveLogic.hidden("", ""));
         assertFalse(MajalLiveLogic.hidden(null, "x"));
+    }
+
+    @Test public void aPushCardUsesFixedWordsWhenThePayloadHasNoLaunchName() {
+        MajalLiveLogic.Card card = new MajalLiveLogic.Card("a".repeat(64), "launch", "live", "", 3, 10, 0, 0, 0, 0);
+        assertEquals("إطلاق ستتابعه", MajalLiveLogic.headline(card));
     }
 }
