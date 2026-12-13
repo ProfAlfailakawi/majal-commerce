@@ -99,7 +99,7 @@ final class MajalLiveNotice {
         } catch (Exception impossible) { return ""; }
     }
 
-    private static void clear(Context context) {
+    static void clear(Context context) {
         NotificationManagerCompat.from(context).cancel(ID);
         JobScheduler jobs = context.getSystemService(JobScheduler.class);
         if (jobs != null) jobs.cancel(JOB_ID);
