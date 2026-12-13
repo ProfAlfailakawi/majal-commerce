@@ -151,27 +151,27 @@ test('decide: a creator\'s requests, an owner\'s offers and signatures, a superv
   try {
     const u = await world(db);
     const creator = await userRow(db, u.creatorUser), owner = await userRow(db, u.owner), admin = await userRow(db, u.admin), buyer = await userRow(db, u.buyer);
-    assert.ok(over(await readDecide(db, buyer)), 'a consumer decides nothing');
-    let r = await readDecide(db, creator);
+    assert.ok(over(await readDecide(db, buyer, NOW)), 'a consumer decides nothing');
+    let r = await readDecide(db, creator, NOW);
     assert.ok(!r.over && r.final?.phase === 'clear' && r.state?.count === 0);
 
     await db.prepare("INSERT INTO recipe_access_grants(id,product_id,creator_id,organization_id,disclosure_level,status,purpose,requested_by_user_id,created_at,updated_at) VALUES('g1','prod_c','cr_c','org_c',1,'REQUESTED','x',?,?,?)").run(u.owner, iso(NOW - 3_600_000), iso(NOW));
     await db.prepare("INSERT INTO offer_versions(id,collaboration_id,version_number,sender_user_id,selling_price_fils,creator_royalty_basis_points,platform_fee_basis_points,status,terms_json,created_at) VALUES('of1','col_c',1,?,12345,1000,500,'PENDING','{}',?)").run(u.owner, iso(NOW - 600_000));
     await db.prepare("UPDATE collaborations SET stage='OFFER_SENT' WHERE id='col_c'").run();
-    r = await readDecide(db, creator);
+    r = await readDecide(db, creator, NOW);
     assert.ok(!r.over && !r.final && r.state?.count === 2 && r.state.phase === 'queue' && r.state.since === toSwiftDate(NOW - 3_600_000));
     assert.ok(!JSON.stringify(r).includes('12345'), 'an offer\'s price never rides the card');
-    r = await readDecide(db, owner);
+    r = await readDecide(db, owner, NOW);
     assert.equal(!r.over && r.state?.count, 0, 'the offer was sent by the host, so the host waits for the creator, not the other way round');
 
     await db.prepare("UPDATE collaborations SET stage='CONTRACTING' WHERE id='col_c'").run();
     await db.prepare("INSERT INTO contract_versions(id,collaboration_id,version_number,document_sha256,object_storage_key,status,created_at) VALUES('cv1','col_c',1,'h','k','PENDING_SIGNATURES',?)").run(iso(NOW - 120_000));
-    r = await readDecide(db, owner);
+    r = await readDecide(db, owner, NOW);
     assert.equal(!r.over && r.state?.count, 1, 'a contract waiting for the host\'s signature');
     await db.prepare("INSERT INTO contract_signatures(id,contract_id,signer_user_id,signer_side,paci_request_id,document_sha256,signature_evidence_sha256,signed_at) VALUES('s1','cv1',?,'HOST','p','h','e',?)").run(u.owner, iso(NOW)).catch(() => undefined);
 
     await db.prepare("UPDATE products SET approval_status='PENDING' WHERE id='prod_c'").run();
-    r = await readDecide(db, admin);
+    r = await readDecide(db, admin, NOW);
     assert.equal(!r.over && r.state?.count, 1, 'a supervisor counts a product waiting for approval');
   } finally { await db.close(); }
 });
@@ -182,22 +182,22 @@ test('gates: the facility owner\'s signed collaboration, how many of seven; comp
     const u = await world(db);
     const owner = await userRow(db, u.owner);
     assert.equal(GATE_TOTAL, 7);
-    assert.ok(over(await readGates(db, await userRow(db, u.buyer))));
-    let s = st(await readGates(db, owner));
+    assert.ok(over(await readGates(db, await userRow(db, u.buyer), NOW)));
+    let s = st(await readGates(db, owner, NOW));
     assert.deepEqual([s.kind, s.phase, s.count, s.cap], ['gates', 'gates', 1, 7], 'the verified host is the first item');
     await db.prepare("INSERT INTO contract_versions(id,collaboration_id,version_number,document_sha256,object_storage_key,status,created_at) VALUES('cv9','col_c',1,'h','k','FULLY_SIGNED',?)").run(iso(NOW));
     for (const k of ['productionRecipeApproved', 'productNamePriceApproved', 'packagingDataCompleted']) {
       await db.prepare('INSERT INTO launch_gate_items(collaboration_id,gate_key,value,updated_by_user_id,updated_at) VALUES(?,?,1,?,?)').run('col_c', k, u.owner, iso(NOW));
     }
-    s = st(await readGates(db, owner));
+    s = st(await readGates(db, owner, NOW));
     assert.deepEqual([s.phase, s.count], ['gates', 5]);
     for (const k of ['productionLocationSelected', 'settlementConfigApproved']) {
       await db.prepare('INSERT INTO launch_gate_items(collaboration_id,gate_key,value,updated_by_user_id,updated_at) VALUES(?,?,1,?,?)').run('col_c', k, u.owner, iso(NOW));
     }
-    s = st(await readGates(db, owner));
+    s = st(await readGates(db, owner, NOW));
     assert.deepEqual([s.phase, s.count, s.cap], ['ready', 7, 7]);
     await db.prepare("UPDATE collaborations SET stage='LIVE_TRIAL' WHERE id='col_c'").run();
-    assert.ok(over(await readGates(db, owner)), 'once the launch is live the gate is not a card');
+    assert.ok(over(await readGates(db, owner, NOW)), 'once the launch is live the gate is not a card');
   } finally { await db.close(); }
 });
 
