@@ -632,6 +632,7 @@ export function createLiveActivityRouter(db: MajalDatabase, authConfig: AuthConf
       card: {
         key: card.key, kind: s.kind, phase: s.phase, title: s.title, sold: s.sold, cap: s.cap, remaining: s.cap > 0 ? Math.max(0, s.cap - s.sold) : null,
         count: s.count, alerts: s.alerts,
+        step: s.step ?? null, steps: s.steps ?? null,
         opensAtMs: s.opensAt !== undefined ? (s.opensAt + 978_307_200) * 1000 : null,
         sinceMs: s.since !== undefined ? (s.since + 978_307_200) * 1000 : null
       }
