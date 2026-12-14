@@ -78,12 +78,22 @@ final class MajalWatchGuardTests: XCTestCase {
         }
     }
 
-    /// Nothing is decided, paid or cancelled from the wrist: no button but «افتح على الآيفون», and no App Intent that acts.
-    func testTheWatchOnlyOpensThePhone() throws {
+    /// Nothing is decided, paid or cancelled from the wrist. The only shortcut is the inert Ultra Action Button opener.
+    func testTheWatchOnlyOffersPhoneHandoffAndAnInertActionButton() throws {
         let views = try WatchGuard.code(of: apple.appendingPathComponent("watch/App/MajalWristViews.swift"))
         XCTAssertFalse(views.contains("Button"), "the only control is the kit's WatchOpenOnPhone")
-        let all = try WatchGuard.swiftFiles(under: [apple.appendingPathComponent("watch")]).map { try WatchGuard.code(of: $0) }.joined()
-        XCTAssertFalse(all.contains("AppIntent"))
+        let watchFiles = try WatchGuard.swiftFiles(under: [apple.appendingPathComponent("watch")])
+        let intents = try watchFiles.filter { try WatchGuard.code(of: $0).contains(": AppIntent") }
+        XCTAssertEqual(intents.map(\.lastPathComponent), ["MajalActionIntent.swift"], "only the watch's Action Button opener is allowed")
+        let actionFile = try XCTUnwrap(intents.first)
+        let actionButton = try WatchGuard.code(of: actionFile)
+        XCTAssertTrue(actionButton.contains("struct OpenMajalNowIntent: AppIntent"))
+        XCTAssertTrue(actionButton.contains("static let openAppWhenRun = true"))
+        XCTAssertTrue(actionButton.contains("func perform() async throws -> some IntentResult { .result() }"), "the shortcut only opens the app")
+        XCTAssertFalse(actionButton.contains("WatchReceiver"), "the shortcut cannot read or change watch data")
+        XCTAssertFalse(actionButton.contains("WatchKitPhoneLink"), "the shortcut sends nothing to iPhone")
+        XCTAssertFalse(actionButton.contains("Task {"), "the shortcut cannot start delayed work")
+        let all = try watchFiles.map { try WatchGuard.code(of: $0) }.joined()
         XCTAssertFalse(all.contains("WKExtendedRuntimeSession"))
     }
 
