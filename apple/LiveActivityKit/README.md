@@ -24,6 +24,7 @@ each repository at `apple/LiveActivityKit/`. The source of truth is `ProfAlfaila
 - A `stale` card is live: it is updated, not rebuilt.
 - One live card per key.
 - «Unregister» is written down before it is sent, and retried at the next launch.
+- Transient token-registration throttles and exhausted network retries resume after their cooldown, without needing a card update. Their cooldown survives an app restart; the in-process timer is best effort while iOS keeps the app running.
 - A failed `Activity.request` is logged.
 
 The calm charter files (`CALM.md`), the pattern files (`PATTERNS.md`, `GALLERY.md`) and the Phase 10 files (`BEAUTY.md`) are new and additive: no app lists them in its Xcode project yet, so apps compile as before.

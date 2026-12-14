@@ -117,6 +117,15 @@ enum LiveRetry {
     static let exhaustedCooldown: TimeInterval = 5 * 60
     static let throttledCooldown: TimeInterval = 10 * 60
 
+    /// Cooldowns that should resume automatically; rejected and capped requests need an external state change.
+    static func deferredCooldown(for verdict: Verdict) -> TimeInterval? {
+        switch verdict {
+        case .throttled: return throttledCooldown
+        case .exhausted: return exhaustedCooldown
+        default: return nil
+        }
+    }
+
     /// `status` is nil when no answer came (offline, timeout). `attempt` counts failures so far, from 1.
     static func verdict(status: Int?, attempt: Int) -> Verdict {
         if status == 429 { return .throttled }

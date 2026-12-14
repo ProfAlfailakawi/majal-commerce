@@ -41,10 +41,13 @@ final class LiveCoordinator<Host: LiveHost> where Host.Attributes.ContentState: 
     private var watched: Set<String> = []
     private var endedByApp: Set<String> = []
     private var retryNotBefore: [String: Date] = [:]
+    private var cooldownRetries: Set<String> = []
+    private var retryTasks: [String: Task<Void, Never>] = [:]
     private var refused: Set<String> = []
 
     private var registryKey: String { paths.prefix + ".tokens" }
     private var startKey: String { paths.prefix + ".startToken" }
+    private func retryKey(_ id: String) -> String { paths.prefix + ".retry." + id }
 
     init(host: Host, paths: LivePaths, transport: LiveTransport) {
         self.host = host
@@ -154,7 +157,8 @@ final class LiveCoordinator<Host: LiveHost> where Host.Attributes.ContentState: 
             // The card first: a server told the new language before the card has it could push over an older state.
             await activity.update(content)
             // The token is the same but the body may not be (the language): `register` sends it only when it changed.
-            if let token = activity.pushToken, !refused.contains(activity.id), (retryNotBefore[activity.id] ?? .distantPast) <= Date() {
+            if let token = activity.pushToken, !refused.contains(activity.id), !cooldownRetries.contains(activity.id),
+               (retryDate(activity.id) ?? .distantPast) <= Date() {
                 _ = await register(activity, token: liveHex(token))
             }
         }
@@ -193,7 +197,8 @@ final class LiveCoordinator<Host: LiveHost> where Host.Attributes.ContentState: 
     @discardableResult
     func unregister(_ activityID: String) -> Task<Void, Never>? {
         tokenTasks.removeValue(forKey: activityID)?.cancel()
-        retryNotBefore[activityID] = nil
+        cancelCooldownRetry(activityID)
+        clearRetryDate(activityID)
         registered[activityID] = nil
         var registry = LiveRegistry.load(key: registryKey)
         guard let entry = registry.remove(activityID) else { return nil }
@@ -211,7 +216,12 @@ final class LiveCoordinator<Host: LiveHost> where Host.Attributes.ContentState: 
 
     private func observeToken(_ activity: Activity<Attributes>) {
         let id = activity.id
-        guard tokenTasks[id] == nil, !refused.contains(id), (retryNotBefore[id] ?? .distantPast) <= Date() else { return }
+        guard tokenTasks[id] == nil, !refused.contains(id) else { return }
+        if let retryDate = retryDate(id), retryDate > Date() {
+            if cooldownRetries.contains(id) { scheduleActivityRetry(activity) }
+            return
+        }
+        clearRetryDate(id)
         tokenTasks[id] = Task { [weak self] in
             // A failed registration ends the task; the next `update` of this card starts it again.
             defer { if !Task.isCancelled { self?.tokenTasks[id] = nil } }
@@ -228,7 +238,10 @@ final class LiveCoordinator<Host: LiveHost> where Host.Attributes.ContentState: 
         // A card the app has ended registers no more, even while the system still calls it live.
         guard !endedByApp.contains(id), !token.isEmpty, let host, let body = host.registration(activity, token: token) else { return false }
         if registered[id] == body { return true }
-        guard await post(paths.register, body, id: id) else { return false }
+        guard await post(paths.register, body, id: id) else {
+            scheduleActivityRetry(activity)
+            return false
+        }
         guard !Task.isCancelled, !endedByApp.contains(id), phase(activity.activityState).isLive else {
             // Ended while the registration was on its way: take it back.
             await outbox.enqueue(paths.unregister, ["activityId": id, "token": token])
@@ -244,26 +257,89 @@ final class LiveCoordinator<Host: LiveHost> where Host.Attributes.ContentState: 
     /// The body the server last took for each card during this run.
     private var registered: [String: [String: String]] = [:]
 
+    private func cancelCooldownRetry(_ id: String) {
+        cooldownRetries.remove(id)
+        retryTasks.removeValue(forKey: id)?.cancel()
+    }
+
+    /// Transient cooldowns survive a background launch or process restart; the timer itself is best effort while running.
+    private func retryDate(_ id: String) -> Date? {
+        if let date = retryNotBefore[id] { return date }
+        guard let seconds = UserDefaults.standard.object(forKey: retryKey(id)) as? TimeInterval else { return nil }
+        let date = Date(timeIntervalSince1970: seconds)
+        retryNotBefore[id] = date
+        cooldownRetries.insert(id)
+        return date
+    }
+
+    private func clearRetryDate(_ id: String) {
+        cancelCooldownRetry(id)
+        retryNotBefore[id] = nil
+        UserDefaults.standard.removeObject(forKey: retryKey(id))
+    }
+
+    /// If registration stopped on a transient cooldown, restart token observation even when the card state never changes.
+    private func scheduleCooldownRetry(_ id: String, at date: Date, operation: @escaping @MainActor () -> Void) {
+        guard cooldownRetries.contains(id), retryTasks[id] == nil else { return }
+        let delay = max(0, date.timeIntervalSinceNow)
+        retryTasks[id] = Task { [weak self] in
+            do { try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) } catch { return }
+            guard let self, !Task.isCancelled else { return }
+            self.retryTasks[id] = nil
+            guard self.cooldownRetries.contains(id) else { return }
+            if date.timeIntervalSinceNow > 0 {
+                self.scheduleCooldownRetry(id, at: date, operation: operation)
+                return
+            }
+            operation()
+        }
+    }
+
+    private func scheduleActivityRetry(_ activity: Activity<Attributes>) {
+        let id = activity.id
+        guard !endedByApp.contains(id), let date = retryDate(id) else { return }
+        scheduleCooldownRetry(id, at: date) { [weak self] in
+            guard let self, !self.endedByApp.contains(id) else { return }
+            self.observeToken(activity)
+        }
+    }
+
+    private func deferRetry(_ id: String, for verdict: LiveRetry.Verdict) {
+        guard let delay = LiveRetry.deferredCooldown(for: verdict) else { return }
+        let date = Date().addingTimeInterval(delay)
+        retryNotBefore[id] = date
+        cooldownRetries.insert(id)
+        UserDefaults.standard.set(date.timeIntervalSince1970, forKey: retryKey(id))
+    }
+
     private func post(_ path: String, _ body: [String: String], id: String) async -> Bool {
         var attempt = 0
         while !Task.isCancelled {
             let status = await transport.post(path, body)
-            if let status, (200..<300).contains(status) { retryNotBefore[id] = nil; return true }
+            if let status, (200..<300).contains(status) {
+                cancelCooldownRetry(id)
+                clearRetryDate(id)
+                return true
+            }
             attempt += 1
             switch LiveRetry.verdict(status: status, attempt: attempt) {
             case .rejected:
+                cancelCooldownRetry(id)
                 log.error("token registration rejected (\(status ?? 0))")
+                UserDefaults.standard.removeObject(forKey: retryKey(id))
                 retryNotBefore[id] = Date().addingTimeInterval(LiveRetry.rejectedCooldown)
                 return false
             case .throttled:
-                retryNotBefore[id] = Date().addingTimeInterval(LiveRetry.throttledCooldown)
+                deferRetry(id, for: .throttled)
                 return false
             case .capped:
+                cancelCooldownRetry(id)
+                clearRetryDate(id)
                 refused.insert(id)
                 return false
             case .exhausted:
                 log.error("token registration gave up after \(attempt) attempts")
-                retryNotBefore[id] = Date().addingTimeInterval(LiveRetry.exhaustedCooldown)
+                deferRetry(id, for: .exhausted)
                 return false
             case .retry(let after):
                 do { try await Task.sleep(nanoseconds: UInt64(after * 1_000_000_000)) } catch { return false }
@@ -277,6 +353,15 @@ final class LiveCoordinator<Host: LiveHost> where Host.Attributes.ContentState: 
     private var startRegisteredBody: [String: String]?
     private var removingStart: Task<Void, Never>?
 
+    private func scheduleStartRetry() {
+        guard let date = retryNotBefore["start"] else { return }
+        scheduleCooldownRetry("start", at: date) { [weak self] in
+            guard let self else { return }
+            self.startRegisteredBody = nil
+            self.refreshStartRegistration()
+        }
+    }
+
     private func keepStartToken(_ token: String) {
         UserDefaults.standard.set(token, forKey: startKey)
         refreshStartRegistration()
@@ -287,12 +372,22 @@ final class LiveCoordinator<Host: LiveHost> where Host.Attributes.ContentState: 
         guard let path = paths.registerStart, enabled, let host,
               let token = UserDefaults.standard.string(forKey: startKey),
               let body = host.startRegistration(token: token), body != startRegisteredBody else { return }
+        if let date = retryDate("start"), date > Date() {
+            scheduleStartRetry()
+            return
+        }
+        cancelCooldownRetry("start")
+        clearRetryDate("start")
         startRegisteredBody = body
         Task { [weak self, removingStart] in
             // After a switch of person the removal goes first, or it could undo this registration.
             await removingStart?.value
             guard let self else { return }
-            if await self.post(path, body, id: "start") == false { self.startRegisteredBody = nil; return }
+            if await self.post(path, body, id: "start") == false {
+                self.startRegisteredBody = nil
+                self.scheduleStartRetry()
+                return
+            }
             // A removal still waiting for a connection is for the person before: it must not undo this one. Not when a
             // newer removal or registration came while this one was on its way.
             if self.startRegisteredBody == body, let removal = self.paths.removeStart { await self.outbox.drop(removal) }
@@ -303,6 +398,8 @@ final class LiveCoordinator<Host: LiveHost> where Host.Attributes.ContentState: 
     /// kept here so a later sign-in can register it again.
     func removeStartRegistration(extra: [String: String] = [:]) {
         startRegisteredBody = nil
+        cancelCooldownRetry("start")
+        clearRetryDate("start")
         guard let path = paths.removeStart, let token = UserDefaults.standard.string(forKey: startKey) else { return }
         var body = extra
         body["token"] = token
