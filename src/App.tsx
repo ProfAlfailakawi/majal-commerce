@@ -5,7 +5,6 @@ import { PublicLanding } from './components/public/PublicLanding';
 import { store } from './lib/store';
 import { SurfaceType } from './types/majal';
 import { canAccessSurface } from './lib/permissions';
-import { Bot, Sparkles } from 'lucide-react';
 import { AppErrorBoundary } from './components/common/AppErrorBoundary';
 import { AI_ASSISTANT_ENABLED, INTEGRATION_SIMULATORS_ENABLED, IS_DEMO_MODE } from './lib/runtime';
 import { AuthSession, authCsrfToken, logout, restoreAuthSession } from './lib/authClient';
@@ -50,18 +49,6 @@ const LegalCenter = lazy(() => import('./components/legal/LegalCenter').then(mod
 export default function App() {
   const [, setTick] = useState(0);
   useEffect(() => store.subscribe(() => setTick(t => t + 1)), []);
-  // Presentation only: lets CSS fade the floating assistant button while the page is scrolling.
-  useEffect(() => {
-    let timer: number | undefined;
-    const onScroll = () => {
-      document.body.classList.add('is-scrolling');
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => document.body.classList.remove('is-scrolling'), 220);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => { window.removeEventListener('scroll', onScroll); window.clearTimeout(timer); document.body.classList.remove('is-scrolling'); };
-  }, []);
-
   const [activeSurface, setActiveSurface] = useState<SurfaceType>(store.activeSurface || 'PUBLIC');
   const [showAiDrawer, setShowAiDrawer] = useState(false);
   const [showIntegrations, setShowIntegrations] = useState(false);
@@ -353,18 +340,6 @@ export default function App() {
           </Suspense>
         </main>
       </div>
-
-      {AI_ASSISTANT_ENABLED && <div className="majal-ai-fab fixed bottom-[max(1rem,env(safe-area-inset-bottom))] end-4 sm:bottom-6 sm:end-6 z-40">
-        <button
-          onClick={() => setShowAiDrawer(true)}
-          className="max-sm:min-h-12 max-sm:min-w-12 max-sm:justify-center max-sm:px-3 px-4 py-3 bg-gold-400 hover:bg-gold-300 text-slate-950 font-black rounded-full shadow-lg shadow-black/30 transition-colors flex items-center gap-2 text-xs border border-gold-200/30"
-          aria-label="فتح مساعد مجال الذكي"
-        >
-          <Bot className="w-5 h-5 text-slate-950" />
-          <span className="hidden sm:inline">مساعد مجال الذكي</span>
-          <Sparkles className="hidden sm:block w-3.5 h-3.5 text-slate-950" />
-        </button>
-      </div>}
 
       <Suspense fallback={null}>
         {AI_ASSISTANT_ENABLED && showAiDrawer && <AiAssistantDrawer isOpen onClose={() => setShowAiDrawer(false)} />}

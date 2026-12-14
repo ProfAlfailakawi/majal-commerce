@@ -60,10 +60,9 @@ html[data-duo-rail="1"]{--duo-native-safe-top:0px!important}
 
 /* ── iPhone Duo rules v1.0 (ق11–ق12) ─────────────────────────────────────────
    Inside an app build that draws every header action natively (html[data-duo-rules]: sidebar or title bar when
-   open, the side rail when closed), the page's header and floating assistant button step aside. Other phones,
+   open, the side rail when closed), the page's header and assistant entry step aside. Other phones,
    iPad, the web and older app builds are untouched. */
 html:is([data-native-shell="split"], [data-native-shell="stack"], [data-native-shell="tabs"][data-native-rail])[data-duo-rules][data-device="duo"] header.mj2-nav:not([data-keep]){display:none!important}
-html[data-duo-rules][data-device="duo"][data-native-shell] .majal-ai-fab,
 html[data-duo-rules][data-device="duo"][data-native-shell] .majal-header-ai{display:none!important}
 html[data-duo-rules][data-device="duo"][data-native-shell="split"]{--duo-sticky-top:calc(env(safe-area-inset-top,0px) + .75rem)}
 /* The demo keeps its identity switcher and sample notifications (they have no native copy); the rest is native. */
