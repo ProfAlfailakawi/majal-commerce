@@ -53,11 +53,16 @@ final class LiveKitTests: XCTestCase {
         for status in [400, 401, 403, 404, 422] { XCTAssertEqual(LiveRetry.verdict(status: status, attempt: 1), .rejected) }
         XCTAssertEqual(LiveRetry.verdict(status: 429, attempt: 99), .throttled)
         XCTAssertEqual(LiveRetry.verdict(status: 409, attempt: 1), .capped)
+        XCTAssertEqual(LiveRetry.deferredCooldown(for: .throttled), LiveRetry.throttledCooldown)
+        XCTAssertEqual(LiveRetry.deferredCooldown(for: .exhausted), LiveRetry.exhaustedCooldown)
+        XCTAssertNil(LiveRetry.deferredCooldown(for: .rejected))
+        XCTAssertNil(LiveRetry.deferredCooldown(for: .capped))
         for status in [nil, 408, 500, 503] as [Int?] {
             XCTAssertEqual(LiveRetry.verdict(status: status, attempt: 1), .retry(after: 1))
             XCTAssertEqual(LiveRetry.verdict(status: status, attempt: 3), .retry(after: 4))
             XCTAssertEqual(LiveRetry.verdict(status: status, attempt: LiveRetry.maxAttempts), .exhausted)
         }
+        XCTAssertNil(LiveRetry.deferredCooldown(for: .retry(after: 1)))
         XCTAssertGreaterThanOrEqual(LiveRetry.throttledCooldown, 10 * 60)
     }
 
