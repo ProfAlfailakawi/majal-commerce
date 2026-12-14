@@ -152,6 +152,15 @@ jobs:
             exit "$RC"
           done
 
+          # الخدمة كانت تملك traffic مثبتًا على مراجعة مسمّاة من 12 ديسمبر. أنشأ
+          # gcloud صورة ومراجعة أحدث في 14 ديسمبر لكنه أبقى 100٪ على المراجعة القديمة؛
+          # لذلك لا يكفي نجاح source deploy. انقل المرور صراحةً إلى آخر مراجعة جاهزة.
+          gcloud run services update-traffic "$CLOUD_RUN_SERVICE" \
+            --to-latest \
+            --project "$GCP_PROJECT_ID" \
+            --region "$GCP_REGION" \
+            --quiet
+
       - name: التحقق أن الخدمة تردّ بعد النشر
         if: steps.identity.outputs.configured == 'true'
         shell: bash
@@ -169,3 +178,21 @@ jobs:
           READY="$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$URL/api/ready")"
           echo "ready: HTTP $READY"
           [[ "$READY" == "200" ]] || { echo "الخدمة تردّ لكنها غير جاهزة (قاعدة البيانات أو الإعداد)." >&2; exit 1; }
+
+      - name: التحقق من توجيه المرور والحزمة الحية
+        if: steps.identity.outputs.configured == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          SERVICE="$(gcloud run services describe "$CLOUD_RUN_SERVICE" \
+            --project "$GCP_PROJECT_ID" --region "$GCP_REGION" --format=json)"
+          CREATED="$(jq -r '.status.latestCreatedRevisionName // ""' <<<"$SERVICE")"
+          READY="$(jq -r '.status.latestReadyRevisionName // ""' <<<"$SERVICE")"
+          LATEST_PERCENT="$(jq -r '[.status.traffic[] | select(.latestRevision == true) | .percent] | add // 0' <<<"$SERVICE")"
+          echo "created=$CREATED ready=$READY latest_traffic=${LATEST_PERCENT}%"
+          [[ -n "$CREATED" && "$CREATED" == "$READY" && "$LATEST_PERCENT" == "100" ]] || {
+            echo "Cloud Run لا يوجّه كامل المرور إلى آخر مراجعة جاهزة." >&2
+            exit 1
+          }
+
+          node scripts/verify-live-release.mjs
