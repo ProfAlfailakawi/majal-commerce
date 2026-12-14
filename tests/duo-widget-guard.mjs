@@ -65,7 +65,7 @@ const SCREENS = [
   { id: 'role-menu', role: 'CONSUMER', surface: 'CONSUMER', act: async p => { await click(p, 'button[aria-label="تبديل هوية العرض المحلية"]'); } },
   { id: 'notifications', role: 'CONSUMER', surface: 'CONSUMER', act: async p => { await click(p, 'button[aria-label^="فتح التنبيهات"]'); } },
   { id: 'command-palette', role: 'CONSUMER', surface: 'CONSUMER', act: async p => { await click(p, '.majal-guide button:has-text("بحث")'); } },
-  { id: 'ai-drawer', role: 'CONSUMER', surface: 'CONSUMER', act: async p => { await click(p, 'button[aria-label="فتح مساعد مجال الذكي"]'); } },
+  { id: 'ai-drawer', role: 'CONSUMER', surface: 'CONSUMER', act: async p => { await click(p, '.majal-header-ai'); } },
   { id: 'creator-home', role: 'CREATOR' },
   { id: 'creator-products', role: 'CREATOR', act: tab('منتجاتي') },
   { id: 'creator-wizard', role: 'CREATOR', act: btn('تسجيل منتج جديد') },
@@ -176,7 +176,7 @@ function measure({ W, Hmin, Hmax, Hk }) {
     const range = document.createRange(); range.selectNodeContents(n);
     for (const r of range.getClientRects()) { if (r.width > 0 && r.height > 0) { consider(el, r, 'text'); } }
   }
-  return { active, cssW, cssH, box: [Math.round(bx), Math.round(by)], violations: [...violations], exceptions: [...new Set(exceptions)] };
+  return { active, cssW, cssH, box: [Math.round(bx), Math.round(by)], floatingAssistant: document.querySelectorAll('.majal-ai-fab').length, violations: [...violations], exceptions: [...new Set(exceptions)] };
 }
 
 const results = [];
@@ -194,6 +194,7 @@ async function check(p, label, vp, expectActive) {
   total++;
   // Outside Duo the page uses its normal layout: only the variables are checked there.
   const problems = expectActive === false ? [] : [...r.violations];
+  if (r.floatingAssistant) problems.push('the duplicated floating assistant button is still mounted');
   const isActive = r.active === '1';
   if (expectActive !== null && isActive !== expectActive && !process.env.DUO_GUARD_SKIP_ACTIVE) problems.push(`reserved box ${expectActive ? 'NOT active' : 'unexpectedly active'} (--duo-widget-active=${r.active || 'unset'}, w=${r.cssW}, h=${r.cssH})`);
   if (expectActive === false && r.cssW !== '0px' && !process.env.DUO_GUARD_SKIP_ACTIVE) problems.push(`variables must be 0 outside Duo (w=${r.cssW})`);
