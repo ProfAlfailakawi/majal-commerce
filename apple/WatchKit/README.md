@@ -14,7 +14,7 @@ The module is called `WatchKitKit` so it can never be confused with Apple's own 
 | `Sources/Core/WatchKitStore.swift` | watch app, watch widgets | `WatchVault` (the shared keychain item), `WatchKitStore`, `WatchKitMemoryStore` (tests), `WatchKitInbox` (the newest wins) |
 | `Sources/Core/WatchKitHaptics.swift` | watch app, watch widgets | three haptic kinds, quiet hours (22:00–07:00), once-per-event ledger, the policy |
 | `Sources/Core/WatchKitHapticPlayer.swift` | watch app | `WatchKitHaptic.play`: the one function that taps (the only `WKInterfaceDevice` call) |
-| `Sources/Core/WatchKitLink.swift` | iPhone app, watch app | `WatchKitPhoneLink` (iPhone: the sender, three paths) and `WatchReceiver` (watch: the receiver, `WatchKitConfig`) |
+| `Sources/Core/WatchKitLink.swift` | iPhone app, watch app | `WatchKitPhoneLink` (iPhone: the sender, three paths, and `onCommand` for a button pressed on the watch) and `WatchReceiver` (watch: the receiver, `send` for a button, `WatchKitConfig`) |
 | `Sources/Core/WatchKitPatterns.swift` | watch app, watch widgets | pure rules of the patterns: deadline tone, waiting heat, queue position, steps, approval track, timer cues, group progress, handoff route |
 | `Sources/Views/WatchKitTheme.swift` | watch app, watch widgets | `WatchKitTheme` (the app's brand tokens, injected), language and clock direction |
 | `Sources/Views/WatchKitStateCard.swift` | watch app | the state card, the «last update» line |
