@@ -105,6 +105,7 @@
 		4D4A57000000000000000035 /* MajalWristStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A5700000000000000000F /* MajalWristStyle.swift */; };
 		4D4A57000000000000000036 /* MajalWristSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000010 /* MajalWristSample.swift */; };
 		4D4A57000000000000000037 /* MajalWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000011 /* MajalWatchApp.swift */; };
+		7108D2E22B45B19BCDDBFF30 /* MajalActionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 183A315B83F16EF9BC1EDE6C /* MajalActionIntent.swift */; };
 		4D4A57000000000000000038 /* MajalWristViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000012 /* MajalWristViews.swift */; };
 		4D4A57000000000000000039 /* MajalWristEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000013 /* MajalWristEngine.swift */; };
 		4D4A5700000000000000003A /* WatchKitSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4A57000000000000000001 /* WatchKitSnapshot.swift */; };
@@ -271,6 +272,7 @@
 		4D4A5700000000000000000F /* MajalWristStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalWristStyle.swift; sourceTree = "<group>"; };
 		4D4A57000000000000000010 /* MajalWristSample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalWristSample.swift; sourceTree = "<group>"; };
 		4D4A57000000000000000011 /* MajalWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalWatchApp.swift; sourceTree = "<group>"; };
+		183A315B83F16EF9BC1EDE6C /* MajalActionIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalActionIntent.swift; sourceTree = "<group>"; };
 		4D4A57000000000000000012 /* MajalWristViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalWristViews.swift; sourceTree = "<group>"; };
 		4D4A57000000000000000013 /* MajalWristEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalWristEngine.swift; sourceTree = "<group>"; };
 		4D4A57000000000000000014 /* MajalWatchWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MajalWatchWidgets.swift; sourceTree = "<group>"; };
@@ -524,6 +526,7 @@
 			isa = PBXGroup;
 			children = (
 				4D4A57000000000000000011 /* MajalWatchApp.swift */,
+				183A315B83F16EF9BC1EDE6C /* MajalActionIntent.swift */,
 				4D4A57000000000000000012 /* MajalWristViews.swift */,
 				4D4A57000000000000000013 /* MajalWristEngine.swift */,
 				4D4A57000000000000000017 /* Assets.xcassets */,
@@ -829,6 +832,7 @@
 				4D4A57000000000000000035 /* MajalWristStyle.swift in Sources */,
 				4D4A57000000000000000036 /* MajalWristSample.swift in Sources */,
 				4D4A57000000000000000037 /* MajalWatchApp.swift in Sources */,
+				7108D2E22B45B19BCDDBFF30 /* MajalActionIntent.swift in Sources */,
 				4D4A57000000000000000038 /* MajalWristViews.swift in Sources */,
 				4D4A57000000000000000039 /* MajalWristEngine.swift in Sources */,
 			);
