@@ -393,7 +393,7 @@ extension WatchSnapshot {
         var dates: Set<Date> = [midnight]
         if status == .signedIn, isCurrent(at: now) {
             for item in items(on: now) {
-                dates.formUnion([-3 * 3600, -3600, -900].map { item.start.addingTimeInterval($0) } + [item.start, item.end])
+                dates.formUnion([-10_800.0, -3_600.0, -900.0].map { item.start.addingTimeInterval($0) } + [item.start, item.end])
             }
         }
         let later = dates.filter { $0 > now && $0 <= midnight }.sorted()

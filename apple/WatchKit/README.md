@@ -18,7 +18,7 @@ The module is called `WatchKitKit` so it can never be confused with Apple's own 
 | `Sources/Core/WatchKitPatterns.swift` | watch app, watch widgets | pure rules of the patterns: deadline tone, waiting heat, queue position, steps, approval track, timer cues, group progress, handoff route |
 | `Sources/Views/WatchKitTheme.swift` | watch app, watch widgets | `WatchKitTheme` (the app's brand tokens, injected), language and clock direction |
 | `Sources/Views/WatchKitStateCard.swift` | watch app | the state card, the «last update» line |
-| `Sources/Views/WatchKitPatternViews.swift` | watch app | deadline-counter face (3 colours), count badge, queue arc, steps, approval track, timer with silent haptics, group progress, open on iPhone |
+| `Sources/Views/WatchKitPatternViews.swift` | watch app | deadline-counter face (3 colours), count badge, queue arc, steps, approval track, timer with silent haptics, group progress, open on iPhone, quiet hours the person chooses (`WatchKitQuietHoursLink`, or `WatchKitQuietHoursButton` where there is no navigation stack) |
 | `Tests/WatchKitTests/*` | tests only | unit tests and the guard that scans shipped folders (`WatchGuard.swift` is shared with each app's `NativeTests`) |
 | `WRIST.md` | doc | the wrist charter |
 

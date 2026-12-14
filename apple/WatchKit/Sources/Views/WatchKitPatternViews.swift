@@ -242,4 +242,79 @@ struct WatchOpenOnPhone: View {
         }
     }
 }
+// MARK: Quiet hours, chosen by the person (default 22:00–07:00; kept on this watch only)
+
+/// One row for an app's list: «وقت الهدوء 22:00–07:00», opening the screen below.
+struct WatchKitQuietHoursLink: View {
+    let arabic: Bool
+    @State private var quiet = WatchQuietHours.chosen()
+
+    var body: some View {
+        NavigationLink {
+            WatchKitQuietHoursSettings(arabic: arabic)
+        } label: {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(arabic ? "وقت الهدوء" : "Quiet hours")
+                    Text(quiet.enabled ? quiet.span : (arabic ? "متوقف" : "Off"))
+                        .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                }
+            } icon: {
+                Image(systemName: "moon.zzz")
+            }
+        }
+        .onAppear { quiet = WatchQuietHours.chosen() }
+    }
+}
+
+/// The same row for a page that has no navigation stack around it (a vertical TabView): the screen opens as a sheet.
+struct WatchKitQuietHoursButton: View {
+    let arabic: Bool
+    @State private var open = false
+    @State private var quiet = WatchQuietHours.chosen()
+
+    var body: some View {
+        Button { open = true } label: {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(arabic ? "وقت الهدوء" : "Quiet hours")
+                    Text(quiet.enabled ? quiet.span : (arabic ? "متوقف" : "Off"))
+                        .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                }
+            } icon: {
+                Image(systemName: "moon.zzz")
+            }
+        }
+        .sheet(isPresented: $open, onDismiss: { quiet = WatchQuietHours.chosen() }) {
+            NavigationStack { WatchKitQuietHoursSettings(arabic: arabic) }
+        }
+    }
+}
+
+/// The person picks when the watch stays still. A tap that falls in these hours is skipped, never saved for later.
+struct WatchKitQuietHoursSettings: View {
+    let arabic: Bool
+    @State private var quiet = WatchQuietHours.chosen()
+
+    var body: some View {
+        Form {
+            Toggle(arabic ? "وقت الهدوء" : "Quiet hours", isOn: $quiet.enabled)
+            if quiet.enabled {
+                Picker(arabic ? "من" : "From", selection: $quiet.startMinute) { hours }
+                Picker(arabic ? "إلى" : "Until", selection: $quiet.endMinute) { hours }
+            }
+            Text(arabic ? "لا تهتز الساعة في هذا الوقت." : "The watch won't tap in these hours.")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+        .navigationTitle(arabic ? "الهدوء" : "Quiet")
+        .onChange(of: quiet) { _, chosen in WatchQuietHours.choose(chosen) }
+    }
+
+    @ViewBuilder private var hours: some View {
+        ForEach(0..<24, id: \.self) { h in
+            Text(WatchQuietHours.clock(h * 60)).monospacedDigit().tag(h * 60)
+        }
+    }
+}
+
 #endif
