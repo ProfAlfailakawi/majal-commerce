@@ -82,4 +82,21 @@ final class WatchKitHapticsTests: XCTestCase {
         let back = try JSONDecoder().decode(WatchHapticLedger.self, from: JSONEncoder().encode(ledger))
         XCTAssertEqual(back, ledger)
     }
+    func testThePersonsOwnQuietHoursAreKeptAndTheDefaultStandsUntilThen() {
+        let defaults = UserDefaults(suiteName: "watchkit.quiet.test.\(UUID().uuidString)")!
+        XCTAssertEqual(WatchQuietHours.chosen(in: defaults), .standard)
+        WatchQuietHours.choose(WatchQuietHours(enabled: true, startMinute: 23 * 60, endMinute: 6 * 60), in: defaults)
+        XCTAssertEqual(WatchQuietHours.chosen(in: defaults), WatchQuietHours(enabled: true, startMinute: 23 * 60, endMinute: 6 * 60))
+        WatchQuietHours.choose(WatchQuietHours(enabled: false), in: defaults)
+        XCTAssertFalse(WatchQuietHours.chosen(in: defaults).enabled)
+        defaults.set(Data("not json".utf8), forKey: WatchQuietHours.choiceKey)
+        XCTAssertEqual(WatchQuietHours.chosen(in: defaults), .standard)
+    }
+
+    func testAChoiceIsKeptInsideOneDayAndReadsAsAClock() {
+        let q = WatchQuietHours(enabled: true, startMinute: 22 * 60 + 1440, endMinute: -60).kept
+        XCTAssertEqual(q.startMinute, 22 * 60)
+        XCTAssertEqual(q.endMinute, 23 * 60)
+        XCTAssertEqual(WatchQuietHours.standard.span, "22:00–07:00")
+    }
 }

@@ -4,7 +4,7 @@ import Foundation
 //
 // • Three kinds for the whole family: «نداء» (move now), «تذكير» (it is getting close), «تم» (it ended well).
 // • One haptic per event: an event id is remembered, so a second arrival of the same fact is silent.
-// • Quiet hours (default 22:00–07:00 on the day's own clock) and Focus/Sleep stay silent.
+// • Quiet hours (default 22:00–07:00 on the day's own clock, the person may change them) and Focus/Sleep stay silent.
 // • Periodic refreshes never tap.
 
 enum WatchHapticKind: String, Codable, CaseIterable {
@@ -29,6 +29,37 @@ struct WatchQuietHours: Codable, Equatable {
         if startMinute < endMinute { return minute >= startMinute && minute < endMinute }
         return minute >= startMinute || minute < endMinute
     }
+}
+
+extension WatchQuietHours {
+    /// Where the person's own choice is kept, in this watch app's own defaults (nothing leaves the watch).
+    static let choiceKey = "watchkit.quietHours.v1"
+
+    /// The person's own choice on this watch; the standard 22:00–07:00 until they choose.
+    static func chosen(in defaults: UserDefaults = .standard) -> WatchQuietHours {
+        guard let data = defaults.data(forKey: choiceKey),
+              let q = try? JSONDecoder().decode(WatchQuietHours.self, from: data) else { return .standard }
+        return q.kept
+    }
+
+    static func choose(_ q: WatchQuietHours, in defaults: UserDefaults = .standard) {
+        if let data = try? JSONEncoder().encode(q.kept) { defaults.set(data, forKey: choiceKey) }
+    }
+
+    /// The same choice with both ends inside one day.
+    var kept: WatchQuietHours {
+        WatchQuietHours(enabled: enabled, startMinute: Self.day(startMinute), endMinute: Self.day(endMinute))
+    }
+
+    /// «22:00–07:00», in Latin digits like every clock on the wrist.
+    var span: String { "\(Self.clock(startMinute))–\(Self.clock(endMinute))" }
+
+    static func clock(_ minute: Int) -> String {
+        let m = day(minute)
+        return String(format: "%02d:%02d", m / 60, m % 60)
+    }
+
+    private static func day(_ minute: Int) -> Int { ((minute % 1440) + 1440) % 1440 }
 }
 
 /// Which events already tapped. Kept small: the newest `cap` events, none older than `keepFor`.

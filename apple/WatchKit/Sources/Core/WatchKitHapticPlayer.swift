@@ -60,7 +60,7 @@ enum WatchKitHaptic {
     /// Taps once for `eventID` unless it already did, or it is quiet.
     @discardableResult
     static func fire(_ kind: WatchHapticKind, eventID: String, at now: Date = Date(), zone: TimeZone = .current,
-                     quiet: WatchQuietHours = .standard, systemQuiet: Bool = false) -> WatchHapticVerdict {
+                     quiet: WatchQuietHours = .chosen(), systemQuiet: Bool = false) -> WatchHapticVerdict {
         play(kind, .event(eventID, zone: zone, quiet: quiet, systemQuiet: systemQuiet), at: now)
     }
 }

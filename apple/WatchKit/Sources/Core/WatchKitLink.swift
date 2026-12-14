@@ -21,6 +21,9 @@ final class WatchKitPhoneLink: NSObject {
 
     /// What the app may tell the watch right now (nil: nothing readable, the watch keeps what it has).
     var source: (@MainActor (Date) -> WatchSnapshot?)?
+    /// A button pressed on the watch (any message that is not the request for the day). The app acts on it only if it
+    /// knows it; the watch then gets the app's new reading as the answer. Nil: buttons are ignored.
+    var onCommand: (@MainActor ([String: Any]) -> Void)?
     private var pending: DispatchWorkItem?
 
     private override init() { super.init() }
@@ -86,9 +89,23 @@ extension WatchKitPhoneLink: WCSessionDelegate {
     /// The watch app opened and asks for the day: the answer is the stored reading, never a network call.
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any],
                              replyHandler: @escaping ([String: Any]) -> Void) {
-        guard message[WatchSnapshot.requestKey] != nil else { replyHandler([:]); return }
+        let isRequest = message[WatchSnapshot.requestKey] != nil
         Task { @MainActor in
-            replyHandler(WatchKitPhoneLink.shared.source?(Date())?.payload ?? [:])   // empty: no snapshot
+            let link = WatchKitPhoneLink.shared
+            if !isRequest {
+                guard let act = link.onCommand else { replyHandler([:]); return }
+                act(message)
+            }
+            replyHandler(link.source?(Date())?.payload ?? [:])   // empty: no snapshot
+        }
+    }
+
+    /// A button sent with no wish for an answer.
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        guard message[WatchSnapshot.requestKey] == nil else { return }
+        Task { @MainActor in
+            WatchKitPhoneLink.shared.onCommand?(message)
+            WatchKitPhoneLink.shared.schedulePush()
         }
     }
 }
@@ -105,6 +122,9 @@ enum WatchKitConfig {
     nonisolated(unsafe) static var relevanceKinds: [String] = []
     /// Debug only: a day to show instead of waiting for the iPhone (the app decides when to return one).
     nonisolated(unsafe) static var debugSeed: (() -> WatchSnapshot?)?
+    /// The light tap when a changed reading arrives on screen. An app whose reading changes at every press (a player)
+    /// turns it off and taps only at its own moments.
+    nonisolated(unsafe) static var tapOnArrival = true
 }
 
 @MainActor
@@ -114,6 +134,8 @@ final class WatchReceiver: NSObject, ObservableObject {
     /// The newest snapshot (nil until the first one arrives).
     @Published private(set) var snapshot: WatchSnapshot?
     private var lastAsked: Date = .distantPast
+    /// A reading that answers the person's own press is shown without the arrival tap.
+    private var pressedUntil: Date = .distantPast
 
     private override init() {
         snapshot = WatchVault.read()
@@ -147,6 +169,26 @@ final class WatchReceiver: NSObject, ObservableObject {
         })
     }
 
+    /// The iPhone can be reached now (a button acts only while it can).
+    var reachable: Bool {
+        guard let s = session else { return false }
+        return s.activationState == .activated && s.isReachable
+    }
+
+    /// A button for the iPhone app's `onCommand`: sent now or not at all (a press never waits to act late). The answer is
+    /// the iPhone's new reading. Never the request key.
+    @discardableResult
+    func send(_ command: [String: Any]) -> Bool {
+        guard command[WatchSnapshot.requestKey] == nil, let s = session, s.activationState == .activated, s.isReachable else { return false }
+        pressedUntil = Date().addingTimeInterval(5)
+        s.sendMessage(command, replyHandler: { reply in
+            WatchReceiver.receive(reply)
+        }, errorHandler: { error in
+            NSLog("[Watch] the iPhone did not take the button: %@", String(describing: error))
+        })
+        return true
+    }
+
     fileprivate func askIfOnScreen() {
         if WKApplication.shared().applicationState == .active { ask() }
     }
@@ -165,7 +207,8 @@ final class WatchReceiver: NSObject, ObservableObject {
     fileprivate func show(_ new: WatchSnapshot, before: WatchSnapshot?) {
         snapshot = new
         // One light tap when a new day, or a change in it, arrives while the app is on screen. Nothing else taps.
-        if !new.sameContent(as: before), WKApplication.shared().applicationState == .active {
+        if WatchKitConfig.tapOnArrival, Date() >= pressedUntil,
+           !new.sameContent(as: before), WKApplication.shared().applicationState == .active {
             WatchKitHaptic.play(.reminder, .onScreen)
         }
     }
