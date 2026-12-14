@@ -24,7 +24,7 @@ struct MajalMacApp: App {
     @NSApplicationDelegateAdaptor(MacAppDelegate.self) private var delegate
     @StateObject private var model: ShellModel
     @StateObject private var menuStatus = MacMenuStatus.shared
-    @AppStorage(MacMenuStatus.key) private var showsMenuBarStatus = true
+    @State private var showsMenuBarStatus = UserDefaults.standard.object(forKey: MacMenuStatus.key) as? Bool ?? true
 
     init() {
         // The kit's identity (colours, address) before anything draws.
@@ -43,7 +43,7 @@ struct MajalMacApp: App {
         .commands { MajalCommands(model: model, bridge: model.bridge) }
 
         Settings {
-            MacSettings(model: model, bridge: model.bridge)
+            MacSettings(model: model, bridge: model.bridge, showsMenuBarStatus: $showsMenuBarStatus)
         }
 
         // The account's live status in the menu bar (orders to fulfil, approvals, launches) while the app runs.
@@ -136,7 +136,7 @@ struct MacSettings: View {
     @ObservedObject var model: ShellModel
     @ObservedObject var bridge: MacWebController
     @AppStorage(ShellModel.restoreKey) private var restore = true
-    @AppStorage(MacMenuStatus.key) private var showsMenuBarStatus = true
+    @Binding var showsMenuBarStatus: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
@@ -186,6 +186,9 @@ struct MacSettings: View {
         .tint(KitTheme.accent)
         .environment(\.layoutDirection, .rightToLeft)
         .environment(\.locale, KitConfig.locale(english: false))
+        .onChange(of: showsMenuBarStatus) { value in
+            UserDefaults.standard.set(value, forKey: MacMenuStatus.key)
+        }
     }
 }
 
