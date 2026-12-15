@@ -200,6 +200,7 @@ public sealed partial class MainWindow : Window
         {
             await Web.EnsureCoreWebView2Async();
             var core = Web.CoreWebView2;
+            // This WebView2 already hosts the website; Windows has no native-screen-to-web switch.
             core.Settings.AreDefaultContextMenusEnabled = true;
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.IsZoomControlEnabled = true;
