@@ -193,3 +193,7 @@ npm run dev
 ---
 
 آخر تحديث للتوثيق: 2026-11-12
+
+## Windows
+
+The native Windows desktop app uses WinUI 3 and MSIX. See [windows/README.md](windows/README.md) for build and release details.

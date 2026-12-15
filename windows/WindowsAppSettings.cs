@@ -1,0 +1,31 @@
+using System.Text.Json;
+
+namespace Alfailakawi.Windows;
+
+internal sealed class WindowsAppSettings
+{
+    public string DisplayName { get; init; } = "Application";
+    public string ArabicName { get; init; } = "Application";
+    public string EnglishName { get; init; } = "Application";
+    public string StartUrl { get; init; } = string.Empty;
+    public string Accent { get; init; } = "#315E55";
+    public string BackgroundLight { get; init; } = "#FFFFFF";
+    public string BackgroundDark { get; init; } = "#141414";
+    public string[] AllowedHosts { get; init; } = Array.Empty<string>();
+    public DevicePermissions Permissions { get; init; } = new();
+
+    public static WindowsAppSettings Load()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
+        return JsonSerializer.Deserialize<WindowsAppSettings>(File.ReadAllText(path),
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
+            ?? throw new InvalidOperationException("Windows app settings are missing.");
+    }
+}
+
+internal sealed class DevicePermissions
+{
+    public bool Camera { get; init; }
+    public bool Microphone { get; init; }
+    public bool Photos { get; init; }
+}
