@@ -15,7 +15,7 @@ public partial class App : Application
         InitializeComponent();
     }
 
-    protected override async void OnLaunched(LaunchActivatedEventArgs args)
+    protected override async void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
     {
         var current = AppInstance.GetCurrent();
         var main = AppInstance.FindOrRegisterForKey("main");

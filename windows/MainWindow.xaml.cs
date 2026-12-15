@@ -131,14 +131,14 @@ public sealed partial class MainWindow : Window
         ErrorOverlay.Background = brush;
     }
 
-    private static Windows.UI.Color ParseHexColor(string value)
+    private static global::Windows.UI.Color ParseHexColor(string value)
     {
         var hex = value.Trim().TrimStart('#');
         if (hex.Length != 6 || !uint.TryParse(hex, System.Globalization.NumberStyles.HexNumber,
                 System.Globalization.CultureInfo.InvariantCulture, out var rgb))
-            return Windows.UI.Color.FromArgb(255, 24, 28, 26);
+            return global::Windows.UI.Color.FromArgb(255, 24, 28, 26);
 
-        return Windows.UI.Color.FromArgb(255, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
+        return global::Windows.UI.Color.FromArgb(255, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
     }
 
     private void BuildStaticNavigation()
