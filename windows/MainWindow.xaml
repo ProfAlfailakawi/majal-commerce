@@ -24,7 +24,7 @@
                     <CommandBar Grid.Row="0" Background="Transparent">
                         <AppBarButton x:Name="BackButton" Icon="Back" Label="رجوع" Click="Back_Click" />
                         <AppBarButton x:Name="ForwardButton" Icon="Forward" Label="تقدم" Click="Forward_Click" />
-                        <AppBarButton Icon="Refresh" Label="تحديث" Click="Refresh_Click" />
+                        <AppBarButton x:Name="RefreshButton" Icon="Refresh" Label="تحديث" Click="Refresh_Click" />
                         <AppBarButton Icon="Find" Label="بحث" Click="Find_Click" />
                         <AppBarButton Icon="Print" Label="طباعة" Click="Print_Click" />
                         <CommandBar.SecondaryCommands>
