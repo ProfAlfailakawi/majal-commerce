@@ -38,7 +38,7 @@ jobs:
               if len(re.sub(r"\s+", "", "".join(section))) < 20:
                   print("::error::قسم «" + label + "» فارغ. اذكر ما فُحص وما عُدّل وما لم ينفذ ولماذا.")
                   sys.exit(1)
-          require_section(r"apple\s*/\s*google\s*/\s*iphone\s*duo", "Apple / Google / iPhone Duo")
+          require_section("Apple / Google / iPhone Duo", "Apple / Google / iPhone Duo")
           require_section(r"windows", "Windows")
           print("✓ قسما Apple / Google / iPhone Duo وWindows موجودان.")
           PY

@@ -138,7 +138,7 @@ public sealed partial class MainWindow : Window
         if (uri.Scheme is "http" or "https" or "about") return;
 
         args.Cancel = true;
-        _ = Windows.System.Launcher.LaunchUriAsync(uri);
+        _ = global::Windows.System.Launcher.LaunchUriAsync(uri);
     }
 
     private void Core_NavigationCompleted(CoreWebView2 sender, CoreWebView2NavigationCompletedEventArgs args)
@@ -163,7 +163,7 @@ public sealed partial class MainWindow : Window
              uri.AbsolutePath.Contains("signin", StringComparison.OrdinalIgnoreCase)))
         {
             args.Handled = true;
-            _ = Windows.System.Launcher.LaunchUriAsync(uri);
+            _ = global::Windows.System.Launcher.LaunchUriAsync(uri);
         }
     }
 
@@ -255,10 +255,10 @@ public sealed partial class MainWindow : Window
             var s when s.Contains("people") || s.Contains("student") => Symbol.People,
             var s when s.Contains("setting") || s.Contains("tool") => Symbol.Setting,
             var s when s.Contains("message") || s.Contains("chat") => Symbol.Message,
-            var s when s.Contains("news") || s.Contains("notice") => Symbol.News,
+            var s when s.Contains("news") || s.Contains("notice") => Symbol.Message,
             var s when s.Contains("file") || s.Contains("document") => Symbol.Page,
-            var s when s.Contains("work") || s.Contains("project") => Symbol.Work,
-            var s when s.Contains("bell") || s.Contains("notif") => Symbol.Ringer,
+            var s when s.Contains("work") || s.Contains("project") => Symbol.Folder,
+            var s when s.Contains("bell") || s.Contains("notif") => Symbol.Message,
             _ => Symbol.Folder
         };
         return new SymbolIcon(icon);
@@ -318,7 +318,7 @@ public sealed partial class MainWindow : Window
     {
         var page = Web.CoreWebView2?.Source ?? _settings.StartUrl;
         if (Uri.TryCreate(page, UriKind.Absolute, out var uri))
-            await Windows.System.Launcher.LaunchUriAsync(uri);
+            await global::Windows.System.Launcher.LaunchUriAsync(uri);
     }
 
     private static string ReadString(JsonElement element, string name)
