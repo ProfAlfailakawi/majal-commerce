@@ -251,13 +251,12 @@ struct MajalMenu: ToolbarContent {
     @ObservedObject private var native = MajalNative.shared
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
-            if refresh != nil || openWeb != nil {
+            if refresh != nil {
                 Menu {
                     if let refresh {
                         Button { refresh() } label: { Label("تحديث", systemImage: "arrow.clockwise") }
                             .keyboardShortcut("r", modifiers: .command)
                     }
-                    if let openWeb { Button { openWeb() } label: { Label("افتح هذه الشاشة في الويب", systemImage: "safari") } }
                 } label: { Image(systemName: "ellipsis.circle") }
                     .accessibilityLabel("المزيد من الخيارات")
             }
