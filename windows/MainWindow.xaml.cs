@@ -19,6 +19,7 @@ public sealed partial class MainWindow : Window
     private readonly List<Window> _popupWindows = new();
     private bool _webViewReady;
     private string _activeNavigationId = string.Empty;
+    private string _lastNativeNavigationSnapshot = string.Empty;
     private DateTimeOffset? _checkoutStartedAt;
     private TaskCompletionSource<string>? _scheduleHandoff;
     private TaskCompletionSource<Uri>? _adminGoogleCallback;
@@ -400,12 +401,24 @@ public sealed partial class MainWindow : Window
             if (!root.TryGetProperty("data", out var data)) return;
 
             var direction = ReadString(data, "direction");
-            AppNav.FlowDirection = direction.Equals("rtl", StringComparison.OrdinalIgnoreCase)
-                ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
             _activeNavigationId = ReadString(data, "active");
 
             if (data.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array)
-                UpdateNativeNavigation(items);
+            {
+                var navigationSnapshot = JsonSerializer.Serialize(new
+                {
+                    direction,
+                    active = _activeNavigationId,
+                    items = items.GetRawText()
+                });
+                if (!navigationSnapshot.Equals(_lastNativeNavigationSnapshot, StringComparison.Ordinal))
+                {
+                    _lastNativeNavigationSnapshot = navigationSnapshot;
+                    AppNav.FlowDirection = direction.Equals("rtl", StringComparison.OrdinalIgnoreCase)
+                        ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+                    UpdateNativeNavigation(items);
+                }
+            }
         }
         catch (JsonException) { }
         catch (InvalidOperationException) { }
