@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.Web.WebView2.Core;
+using Microsoft.Windows.Storage.Pickers;
 using System.Net.Http;
 using System.Net;
 using System.Net.Sockets;
@@ -206,6 +207,7 @@ public sealed partial class MainWindow : Window
             core.NavigationCompleted += Core_NavigationCompleted;
             core.NewWindowRequested += Core_NewWindowRequested;
             core.PermissionRequested += Core_PermissionRequested;
+            core.DownloadStarting += Core_DownloadStarting;
             core.WebMessageReceived += Core_WebMessageReceived;
             var bridgeScript = NativeBridgeScript
                 .Replace("__WIJAHA_WINDOWS__", _settings.NativeAuthMode == "wijaha-pkce" ? "true" : "false")
@@ -329,6 +331,7 @@ public sealed partial class MainWindow : Window
                 _ = global::Windows.System.Launcher.LaunchUriAsync(uri);
         };
         core.PermissionRequested += Core_PermissionRequested;
+        core.DownloadStarting += Core_DownloadStarting;
         core.NewWindowRequested += Core_NewWindowRequested;
     }
 
@@ -348,6 +351,40 @@ public sealed partial class MainWindow : Window
         uri.Host.Equals("accounts.google.com", StringComparison.OrdinalIgnoreCase) &&
         (uri.AbsolutePath.Contains("oauth", StringComparison.OrdinalIgnoreCase) ||
          uri.AbsolutePath.Contains("signin", StringComparison.OrdinalIgnoreCase));
+
+    private async void Core_DownloadStarting(CoreWebView2 sender, CoreWebView2DownloadStartingEventArgs args)
+    {
+        if (!IsTrustedDownloadSource(sender.Source)) return;
+
+        var deferral = args.GetDeferral();
+        try
+        {
+            var fileName = Path.GetFileName(args.DownloadOperation.ResultFilePath);
+            var picker = new FileSavePicker(AppWindow.Id)
+            {
+                SuggestedFileName = string.IsNullOrWhiteSpace(fileName) ? "download" : fileName
+            };
+            var result = await picker.PickSaveFileAsync();
+            if (result is null)
+            {
+                args.Cancel = true;
+                return;
+            }
+
+            args.ResultFilePath = result.Path;
+            args.Handled = true;
+        }
+        catch (Exception)
+        {
+            // Keep WebView2's built-in download behavior if the native picker is unavailable.
+            args.Handled = false;
+            args.Cancel = false;
+        }
+        finally
+        {
+            deferral.Complete();
+        }
+    }
 
     private void Core_PermissionRequested(CoreWebView2 sender, CoreWebView2PermissionRequestedEventArgs args)
     {
@@ -603,6 +640,12 @@ public sealed partial class MainWindow : Window
 
     private bool IsTrustedPageSource(string source) =>
         Uri.TryCreate(source, UriKind.Absolute, out var uri) && uri.Scheme == "https" && _settings.IsInAppHost(uri.Host);
+
+    private bool IsTrustedDownloadSource(string source) =>
+        Uri.TryCreate(source, UriKind.Absolute, out var uri) &&
+        uri.Scheme == "https" &&
+        (_settings.IsInAppHost(uri.Host) || _settings.IsCheckoutHost(uri.Host) || _settings.IsAllowedHost(uri.Host));
+
 
     private async Task StartScheduleHandoffAsync(string challenge)
     {

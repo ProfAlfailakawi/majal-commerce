@@ -18,6 +18,18 @@ internal sealed class WindowsAppSettings
     public string NativeAuthMode { get; init; } = string.Empty;
     public string GoogleClientId { get; init; } = string.Empty;
 
+    public bool IsAllowedHost(string host)
+    {
+        var normalized = host.TrimEnd('.').ToLowerInvariant();
+        return AllowedHosts.Any(entry =>
+        {
+            var pattern = entry.Trim().TrimEnd('.').ToLowerInvariant();
+            return pattern.StartsWith("*.", StringComparison.Ordinal)
+                ? normalized.EndsWith(pattern[1..], StringComparison.Ordinal)
+                : normalized == pattern;
+        });
+    }
+
     public bool IsInAppHost(string host)
     {
         var normalized = host.TrimEnd('.').ToLowerInvariant();
