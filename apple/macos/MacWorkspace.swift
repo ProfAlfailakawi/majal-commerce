@@ -100,8 +100,10 @@ struct MacToolbar: ToolbarContent {
                     .help("بحث سريع في مجال (⌘F)")
             }
             if showsPage {
-                Button { bridge.reload() } label: { Label("إعادة تحميل الصفحة", systemImage: "arrow.clockwise") }
-                    .help("إعادة تحميل الصفحة (⌘R)")
+                if bridge.failure == nil {
+                    Button { bridge.reload() } label: { Label("إعادة تحميل الصفحة", systemImage: "arrow.clockwise") }
+                        .help("إعادة تحميل الصفحة (⌘R)")
+                }
                 Menu {
                     Button { bridge.printPage() } label: { Label("طباعة…", systemImage: "printer") }
                     Button { bridge.openInBrowser() } label: { Label("فتح الصفحة في المتصفح", systemImage: "safari") }
