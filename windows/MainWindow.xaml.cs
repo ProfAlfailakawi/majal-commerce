@@ -174,9 +174,6 @@ public sealed partial class MainWindow : Window
         AddShortcut(VirtualKey.R, VirtualKeyModifiers.Control, () => Web.CoreWebView2?.Reload());
         AddShortcut(VirtualKey.F, VirtualKeyModifiers.Control, () => _ = FindInPageAsync());
         AddShortcut(VirtualKey.P, VirtualKeyModifiers.Control, () => _ = Web.CoreWebView2?.ExecuteScriptAsync("window.print()"));
-        AddShortcut(VirtualKey.Add, VirtualKeyModifiers.Control, ZoomIn);
-        AddShortcut(VirtualKey.Subtract, VirtualKeyModifiers.Control, ZoomOut);
-        AddShortcut(VirtualKey.Number0, VirtualKeyModifiers.Control, () => Web.ZoomFactor = 1.0);
         AddShortcut(VirtualKey.Left, VirtualKeyModifiers.Menu, GoBack);
         AddShortcut(VirtualKey.Right, VirtualKeyModifiers.Menu, GoForward);
     }
@@ -235,8 +232,8 @@ public sealed partial class MainWindow : Window
             _checkoutStartedAt = null;
             return;
         }
-        if (uri.Scheme == "https" && uri.UserInfo.Length == 0 &&
-            IsCheckoutActive() && _settings.IsCheckoutHost(uri.Host)) return;
+        if (uri.Scheme == "https" && uri.UserInfo.Length == 0 && IsCheckoutActive() &&
+            (_settings.IsCheckoutHost(uri.Host) || args.IsRedirected)) return;
         if (uri.Scheme == "https" && uri.UserInfo.Length == 0 &&
             IsTrustedPageSource(sender.Source) && _settings.IsCheckoutHost(uri.Host))
         {
@@ -245,11 +242,10 @@ public sealed partial class MainWindow : Window
         }
 
         args.Cancel = true;
-        var isGet = string.IsNullOrWhiteSpace(args.HttpMethod) ||
-            args.HttpMethod.Equals("GET", StringComparison.OrdinalIgnoreCase) ||
-            args.HttpMethod.Equals("HEAD", StringComparison.OrdinalIgnoreCase);
         var isExternalAppLink = uri.Scheme is "mailto" or "tel" or "sms" or "facetime" or "whatsapp";
-        if (isExternalAppLink || (isGet && (uri.Scheme is "http" or "https")))
+        var isUserLink = args.IsUserInitiated && !args.IsRedirected &&
+            (uri.Scheme is "http" or "https");
+        if (isExternalAppLink || isUserLink)
             _ = global::Windows.System.Launcher.LaunchUriAsync(uri);
     }
 
@@ -317,7 +313,7 @@ public sealed partial class MainWindow : Window
         core.Settings.AreDefaultContextMenusEnabled = true;
         core.Settings.AreDevToolsEnabled = false;
         core.Settings.IsZoomControlEnabled = true;
-        core.NavigationStarting += (_, args) =>
+        core.NavigationStarting += (popupSender, args) =>
         {
             if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out var uri)) { args.Cancel = true; return; }
             if (IsGoogleOAuth(uri))
@@ -519,9 +515,6 @@ public sealed partial class MainWindow : Window
     private async void Find_Click(object sender, RoutedEventArgs e) => await FindInPageAsync();
     private async void OpenBrowser_Click(object sender, RoutedEventArgs e) => await OpenCurrentPageInBrowser();
 
-    private void ZoomIn() => Web.ZoomFactor = Math.Min(2.0, Web.ZoomFactor + 0.1);
-    private void ZoomOut() => Web.ZoomFactor = Math.Max(0.75, Web.ZoomFactor - 0.1);
-
     private async Task FindInPageAsync()
     {
         if (Web.CoreWebView2 is null) return;
@@ -608,8 +601,12 @@ public sealed partial class MainWindow : Window
             using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
             var result = await completion.Task.WaitAsync(timeout.Token);
             var detail = result.StartsWith("code:", StringComparison.Ordinal)
-                ? new { code = result[5..], error = (string?)null }
-                : new { code = (string?)null, error = result.StartsWith("error:", StringComparison.Ordinal) ? result[6..] : "failed" };
+                ? new Dictionary<string, string?> { ["code"] = result[5..], ["error"] = null }
+                : new Dictionary<string, string?>
+                {
+                    ["code"] = null,
+                    ["error"] = result.StartsWith("error:", StringComparison.Ordinal) ? result[6..] : "failed"
+                };
             var payload = JsonSerializer.Serialize(detail);
             await Web.CoreWebView2.ExecuteScriptAsync(
                 $"window.dispatchEvent(new CustomEvent('app-handoff', {{ detail: {payload} }}));");
