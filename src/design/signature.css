@@ -12,6 +12,8 @@
 
 /* Inside the Apple app the sections are a native tab bar / sidebar (NativeShell.swift). */
 html[data-native-shell] .majal-section-rail{display:none!important}
+/* On iPhone Duo the native tabs move to the side rail; that signal also suppresses the web tab strip. */
+html[data-native-rail] .majal-section-rail{display:none!important}
 html[data-native-shell] body:not(#x) main#main-content{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 1.5rem)!important}
 
 /* ── «ختم الجواز» (Dec 9 2026) ───────────────────────────────────────────────
