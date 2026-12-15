@@ -14,4 +14,6 @@ The Windows MSIX GitHub Actions workflow produces an unsigned x64 package for re
 
 Include Windows in the same feature change whenever Apple or Google behavior changes. Preserve app routes, role-based navigation, file selection, print commands, downloads, WebView popups, account access, and the device permissions enabled for this app. Authentication providers that reject embedded browsers need an approved system-browser flow. Verify each sign-in provider and each native-only feature on Windows before calling the app release-ready.
 
-Apple and Google projects are unchanged by this Windows shell. Widgets, watch companions, and Live Activities need a Windows equivalent only when that behavior belongs in the desktop product.
+This is a native WinUI 3 desktop package, not a PWA. WebView2 hosts the existing service UI so its routes and shared data remain available. A successful package build does not certify feature parity. Before release, every capability offered by the Apple or Google app—including authentication, offline behavior, files/media, notifications, widgets, watch, and Live Activities—must have a tested Windows equivalent. Keep the pull request in draft until that audit and a Windows runtime check pass.
+
+The `Windows parity guard` CI check requires a Windows code change in every pull request that changes native Apple or Google behavior. It runs alongside the Windows MSIX build; maintain the same account flows, roles, permissions, file actions, and app destinations across platforms.
