@@ -13,6 +13,7 @@ internal sealed class WindowsAppSettings
     public string BackgroundDark { get; init; } = "#141414";
     public string[] AllowedHosts { get; init; } = Array.Empty<string>();
     public DevicePermissions Permissions { get; init; } = new();
+    public string NativeAuthMode { get; init; } = string.Empty;
 
     public static WindowsAppSettings Load()
     {

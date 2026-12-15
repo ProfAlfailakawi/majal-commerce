@@ -2,6 +2,10 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.Web.WebView2.Core;
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Windows.System;
 
@@ -18,6 +22,7 @@ public sealed partial class MainWindow : Window
     (() => {
       if (window.top !== window || window.__windowsDesktopBridgeInstalled) return;
       window.__windowsDesktopBridgeInstalled = true;
+      if (__WIJAHA_WINDOWS__) window.__wijahaWindowsShell = true;
       const send = () => {
         try {
           const native = window.__nativeNav || {};
@@ -120,7 +125,9 @@ public sealed partial class MainWindow : Window
             core.NewWindowRequested += Core_NewWindowRequested;
             core.PermissionRequested += Core_PermissionRequested;
             core.WebMessageReceived += Core_WebMessageReceived;
-            await core.AddScriptToExecuteOnDocumentCreatedAsync(NativeBridgeScript);
+            var bridgeScript = NativeBridgeScript.Replace("__WIJAHA_WINDOWS__",
+                _settings.NativeAuthMode == "wijaha-pkce" ? "true" : "false");
+            await core.AddScriptToExecuteOnDocumentCreatedAsync(bridgeScript);
             Web.Source = new Uri(_settings.StartUrl);
         }
         catch
@@ -188,7 +195,13 @@ public sealed partial class MainWindow : Window
         {
             using var message = JsonDocument.Parse(args.TryGetWebMessageAsString());
             var root = message.RootElement;
-            if (!root.TryGetProperty("type", out var type) || type.GetString() != "native-navigation") return;
+            if (!root.TryGetProperty("type", out var type)) return;
+            if (type.GetString() == "wijaha-google-signin" && _settings.NativeAuthMode == "wijaha-pkce")
+            {
+                _ = StartWijahaSignInAsync();
+                return;
+            }
+            if (type.GetString() != "native-navigation") return;
             if (!root.TryGetProperty("data", out var data)) return;
 
             var direction = ReadString(data, "direction");
@@ -319,6 +332,90 @@ public sealed partial class MainWindow : Window
         var page = Web.CoreWebView2?.Source ?? _settings.StartUrl;
         if (Uri.TryCreate(page, UriKind.Absolute, out var uri))
             await global::Windows.System.Launcher.LaunchUriAsync(uri);
+    }
+
+    private async Task StartWijahaSignInAsync()
+    {
+        if (_settings.NativeAuthMode != "wijaha-pkce" || Web.CoreWebView2 is null) return;
+
+        try
+        {
+            var verifier = Base64Url(RandomNumberGenerator.GetBytes(32));
+            var challenge = Base64Url(SHA256.HashData(Encoding.UTF8.GetBytes(verifier)));
+            var port = FindLoopbackPort();
+            using var listener = new HttpListener();
+            listener.Prefixes.Add($"http://127.0.0.1:{port}/");
+            listener.Start();
+
+            var callback = $"http://127.0.0.1:{port}/";
+            var signIn = new Uri(new Uri(_settings.StartUrl),
+                $"/auth/native?challenge={Uri.EscapeDataString(challenge)}&callback={Uri.EscapeDataString(callback)}");
+            if (!await global::Windows.System.Launcher.LaunchUriAsync(signIn))
+                throw new InvalidOperationException("تعذّر فتح المتصفح لتسجيل الدخول.");
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+            var context = await listener.GetContextAsync().WaitAsync(timeout.Token);
+            var requestUrl = context.Request.Url;
+            if (requestUrl is null || requestUrl.Host != "127.0.0.1" || requestUrl.Port != port || requestUrl.AbsolutePath != "/")
+                throw new InvalidOperationException("عنوان العودة من المتصفح غير صالح.");
+
+            var code = QueryValue(requestUrl, "code");
+            if (string.IsNullOrWhiteSpace(code))
+                throw new InvalidOperationException("لم يكتمل تسجيل الدخول بحساب Google.");
+
+            const string responseHtml = "<!doctype html><html lang='ar' dir='rtl'><meta charset='utf-8'><title>تم تسجيل الدخول</title><body style='font:16px system-ui;padding:40px;text-align:center'>تم تسجيل الدخول. يمكنك العودة إلى التطبيق.</body></html>";
+            var response = Encoding.UTF8.GetBytes(responseHtml);
+            context.Response.StatusCode = 200;
+            context.Response.ContentType = "text/html; charset=utf-8";
+            context.Response.ContentLength64 = response.Length;
+            await context.Response.OutputStream.WriteAsync(response);
+            context.Response.Close();
+
+            var exchange = new Uri(new Uri(_settings.StartUrl),
+                $"/api/auth/native-exchange?code={Uri.EscapeDataString(code)}&verifier={Uri.EscapeDataString(verifier)}");
+            Web.CoreWebView2.Navigate(exchange.ToString());
+        }
+        catch (OperationCanceledException)
+        {
+            await ShowAuthMessageAsync("انتهت مهلة تسجيل الدخول. حاول مرة أخرى.");
+        }
+        catch (Exception)
+        {
+            await ShowAuthMessageAsync("تعذّر تسجيل الدخول. حاول مرة أخرى.");
+        }
+    }
+
+    private async Task ShowAuthMessageAsync(string message)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = LayoutRoot.XamlRoot,
+            Title = "تسجيل الدخول",
+            Content = message,
+            CloseButtonText = "حسناً"
+        };
+        await dialog.ShowAsync();
+    }
+
+    private static int FindLoopbackPort()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+
+    private static string Base64Url(byte[] bytes) =>
+        Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    private static string QueryValue(Uri uri, string name)
+    {
+        foreach (var pair in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = pair.Split('=', 2);
+            if (parts.Length == 2 && Uri.UnescapeDataString(parts[0]) == name)
+                return Uri.UnescapeDataString(parts[1].Replace('+', ' '));
+        }
+        return string.Empty;
     }
 
     private static string ReadString(JsonElement element, string name)
