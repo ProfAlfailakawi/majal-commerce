@@ -1,0 +1,57 @@
+<Window x:Class="Alfailakawi.Windows.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Microsoft.UI.Xaml.Controls"
+    Title="ميزان">
+    <Grid x:Name="LayoutRoot" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <controls:NavigationView x:Name="AppNav" PaneDisplayMode="Left"
+            IsSettingsVisible="False" IsBackEnabled="False" IsPaneToggleButtonVisible="True"
+            CompactModeThresholdWidth="720" ExpandedModeThresholdWidth="1280"
+            ItemInvoked="AppNav_ItemInvoked">
+            <controls:NavigationView.PaneHeader>
+                <StackPanel Margin="20,8,16,16" Spacing="3">
+                    <TextBlock x:Name="BrandName" FontSize="19" FontWeight="SemiBold"
+                        Foreground="{StaticResource BrandAccentBrush}" />
+                    <TextBlock x:Name="BrandSubtitle" FontSize="12" Opacity="0.68" />
+                </StackPanel>
+            </controls:NavigationView.PaneHeader>
+            <controls:NavigationView.Content>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <CommandBar Grid.Row="0" Background="Transparent">
+                        <AppBarButton x:Name="BackButton" Icon="Back" Label="رجوع" Click="Back_Click" />
+                        <AppBarButton x:Name="ForwardButton" Icon="Forward" Label="تقدم" Click="Forward_Click" />
+                        <AppBarButton x:Name="RefreshButton" Icon="Refresh" Label="تحديث" Click="Refresh_Click" />
+                        <AppBarButton Icon="Find" Label="بحث" Click="Find_Click" />
+                        <AppBarButton Icon="Print" Label="طباعة" Click="Print_Click" />
+                        <CommandBar.SecondaryCommands>
+                            <AppBarButton Icon="Globe" Label="فتح في المتصفح" Click="OpenBrowser_Click" />
+                        </CommandBar.SecondaryCommands>
+                    </CommandBar>
+                    <Grid Grid.Row="1">
+                        <controls:WebView2 x:Name="Web" />
+                        <Border x:Name="LoadingOverlay" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
+                                <ProgressRing IsActive="True" Width="34" Height="34"
+                                    Foreground="{StaticResource BrandAccentBrush}" />
+                                <TextBlock x:Name="LoadingTitle" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                <TextBlock Text="جارٍ فتح التطبيق بأمان" Opacity="0.68" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="ErrorOverlay" Visibility="Collapsed" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+                                <TextBlock Text="تعذّر الاتصال بالتطبيق" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                <TextBlock Text="تحقق من اتصال الإنترنت ثم حاول مرة أخرى." Opacity="0.7" HorizontalAlignment="Center" />
+                                <Button Content="إعادة المحاولة" Click="Refresh_Click"
+                                    Background="{StaticResource BrandAccentBrush}" Foreground="White" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </controls:NavigationView.Content>
+        </controls:NavigationView>
+    </Grid>
+</Window>

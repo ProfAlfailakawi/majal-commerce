@@ -67,3 +67,13 @@ This repository operates on a phased architecture for its production environment
 5. إن اختلف `DESIGN.md` عن الشيفرة فالشيفرة هي الحق: صحّح الملف في التغيير نفسه.
 6. الشعار والأيقونة وعلامة شاشة الإطلاق مجمّدة.
 <!-- design-md-rule:end -->
+
+<!-- windows-parity-rule:start -->
+## قاعدة إلزامية: تكافؤ Windows مع Apple وGoogle
+
+- كل ميزة أو تغيير سلوكي يُضاف إلى Apple أو Google يُراجع ويُنفّذ أيضًا في مجلد windows ضمن التغيير نفسه، أو يذكر طلب الدمج لماذا لا ينطبق على تطبيق Windows.
+- لا تُحذف وظيفة قائمة عند نقلها. افحص المسارات والأدوار والملفات والطباعة والتنزيل والنوافذ المنبثقة وتسجيل الدخول والإذنات داخل Windows WebView2.
+- حافظ على هوية التطبيق واتجاه RTL، واجعل التنقل Windows أصليًا عبر WinUI 3 مع بقاء جميع وجهات التطبيق متاحة.
+- كل طلب دمج يتضمن قسمي Apple / Google / iPhone Duo وWindows. يُبنى مشروع Windows في CI قبل الدمج.
+- لا ترسل حزمة إلى Microsoft Store قبل تثبيت هوية الناشر والحزمة من حساب المالك. لا تضع مفاتيح توقيع أو أسرار OAuth في Git.
+<!-- windows-parity-rule:end -->
