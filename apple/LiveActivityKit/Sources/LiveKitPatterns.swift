@@ -254,8 +254,8 @@ struct LiveLongJob: Equatable, Sendable {
 
     /// 0...1 overall, nil when nothing can be said yet. Never 1 before `isReady`.
     var overallFraction: Double? {
-        if stage == 0 && stageFraction == nil { return nil }
-        let inside = LiveShapeMath.clamp01(stageFraction ?? 0)
+        guard let stageFraction, stageFraction.isFinite else { return nil }
+        let inside = LiveShapeMath.clamp01(stageFraction)
         let value = (Double(currentStage) + inside) / Double(stageCount)
         return value <= 0 ? nil : min(value, 0.99)
     }
@@ -292,6 +292,10 @@ extension LiveLongJob: LivePatternModel {
             let note = LiveWords.pick(english, "آخر تحديث قديم", "Last update is old")
             var p = progress
             p.active = false
+            if percent == nil {
+                // Very old data must not retain a graphical estimate either.
+                p = LiveProgressData(active: false)
+            }
             let hero = percent.map { "\($0)%" } ?? "\(stage)/\(of)"
             return LivePatternSummary(pattern: .longJob, hero: hero, title: stageName, footnote: note,
                                       compactValue: percent == nil ? "—" : hero, tone: .muted, progress: p, isOld: true)

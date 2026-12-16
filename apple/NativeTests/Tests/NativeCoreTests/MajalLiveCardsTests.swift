@@ -12,6 +12,15 @@ final class MajalLiveCardsTests: XCTestCase {
                        since: since.map { now.addingTimeInterval($0) }, others: others, step: step, steps: steps)
     }
 
+    func testStaleWaitlistDoesNotPresentAnUnconfirmedCountdown() {
+        let card = state("waitlist", "waiting", count: 12, opens: 600)
+        let summary = MajalLiveCards.summary(card, now: now, stale: true)
+        XCTAssertTrue(summary.isOld)
+        XCTAssertEqual(summary.hero, "افتح للتحديث")
+        XCTAssertNil(summary.progress.resolvedFraction)
+        XCTAssertEqual(summary.compactValue, "")
+    }
+
     private func contract() throws -> [String: Any] {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("majal-live-contract.json")
         return try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
