@@ -10,6 +10,8 @@
  * «تقليل الحركة» يجعل كل ذلك فوريًّا. الألوان من متغيّرات CSS لكل موقع (--dm-ind-*).
  */
 export type DockMotionOptions = {
+  /** تحريك المؤشّر إلى الزر عند مرور الفأرة أيضاً. */
+  hover?: boolean;
   /** محدِّد الشريط نفسه */
   dock: string;
   /** محدِّد كل زرّ أو رابط في الشريط */
@@ -86,8 +88,8 @@ function attach(dock: HTMLElement, o: DockMotionOptions) {
   };
 
   /** يضع المؤشّر تحت الزرّ النشط؛ animate=false يضعه فورًا. */
-  const place = (animate: boolean) => {
-    const act = dock.querySelector<HTMLElement>(o.active);
+  const place = (animate: boolean, target?: HTMLElement) => {
+    const act = target ?? dock.querySelector<HTMLElement>(o.active);
     if (!act || !visible(dock)) {
       ind.style.opacity = "0";
       indBox = null;
@@ -113,8 +115,17 @@ function attach(dock: HTMLElement, o: DockMotionOptions) {
       ? { x: x0 + (x1 - x0) * 0.08, y: to.y + to.h * 0.06, w: (x1 - x0) * 0.84, h: to.h * 0.88 }
       : { x: to.x + to.w * 0.06, y: y0 + (y1 - y0) * 0.08, w: to.w * 0.88, h: (y1 - y0) * 0.84 };
     const kf = (b: Box, offset?: number) => ({ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`, ...(offset == null ? {} : { offset }) });
-    moveAnim = ind.animate([kf(from), kf(mid, 0.42), kf(to)], { duration: MOVE_MS, easing: EASE });
+    moveAnim = ind.animate([kf(from), kf(mid, 0.42), kf(to)], { duration: o.hover ? 260 : MOVE_MS, easing: EASE });
   };
+
+  if (o.hover) {
+    dock.addEventListener("pointerover", (event) => {
+      if (event.pointerType !== "mouse") return;
+      const link = links().find((el) => el.contains(event.target as Node));
+      if (link) place(true, link);
+    }, { passive: true });
+    dock.addEventListener("pointerleave", () => place(true), { passive: true });
+  }
 
   /** تغيّر شكل الشريط أو موضعه: كل أيقونة تنتقل من مكانها السابق، والشريط ينفرد من حدوده السابقة. */
   const reflow = () => {

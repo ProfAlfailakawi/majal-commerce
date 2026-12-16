@@ -543,8 +543,10 @@ html, body, #root {
 }
 
 body {
+  --majal-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.025' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
   background-color: var(--majal-bg);
   background-image:
+    var(--majal-grain),
     radial-gradient(circle at 10% 10%, rgba(199, 165, 91, 0.035) 0, transparent 40%),
     radial-gradient(circle at 90% 20%, rgba(74, 106, 163, 0.14) 0, transparent 40%),
     linear-gradient(180deg, var(--ink-850) 0%, var(--ink-800) 50%, #0b1322 100%);
@@ -894,7 +896,7 @@ textarea:disabled {
   --elev-3: 0 16px 40px rgba(15, 23, 42, 0.14);
 }
 :root[data-theme='light'] body {
-  background-image: linear-gradient(180deg, #fbf8f1 0%, #f7f4ec 60%, #f1ece0 100%);
+  background-image: var(--majal-grain), linear-gradient(180deg, #fbf8f1 0%, #f7f4ec 60%, #f1ece0 100%);
   color: #0b1220;
 }
 :root[data-theme='light'] .glass-nav { background: rgba(255, 255, 255, 0.94); border-bottom-color: rgba(11, 18, 32, 0.1); }
@@ -1359,6 +1361,48 @@ button, a, [role="button"], summary, select { touch-action: manipulation; }
    visible at once without the old wrapped two-row cluster. */
 .majal-section-rail { scroll-snap-type: x proximity; scroll-padding-inline: 0.5rem; }
 .majal-section-chip { scroll-snap-align: center; transition: background-color var(--dur-base, .2s) ease, color .2s ease; }
+/* Desktop navigation uses the existing destinations in a floating glass panel. */
+@media screen and (min-width: 1280px) and (min-height: 600px) {
+  .majal-shell {
+    --mj-side-edge: max(2rem, calc((100vw - 1280px) / 2 + 2rem));
+    --mj-side-width: 14rem;
+    --mj-side-space: calc(var(--mj-side-edge) + var(--mj-side-width) + 1rem);
+  }
+  .majal-header-row { position: relative; }
+  .majal-desktop-nav {
+    position: absolute; inset-inline-start: 0; top: calc(100% + 0.75rem);
+    display: flex; flex-direction: column; align-items: stretch; gap: 0.25rem;
+    width: var(--mj-side-width); padding: 0.5rem; border-radius: 1.5rem;
+    background: var(--majal-panel); border: 1px solid var(--majal-border);
+    -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4);
+    box-shadow: var(--edge-hi), var(--elev-2), 0 16px 36px -26px rgba(199,165,91,.35);
+    overflow: visible;
+  }
+  .majal-desktop-nav > button,
+  .majal-desktop-nav > div > button {
+    position: relative; z-index: 1; justify-content: flex-start; min-height: 44px;
+    width: 100%; background: transparent !important; box-shadow: none !important;
+  }
+  .majal-desktop-nav > button[aria-current='page'],
+  .majal-desktop-nav > div > .majal-more-current { color: var(--color-gold-300); }
+  .majal-desktop-nav > div > div {
+    top: 0; inset-inline-start: 100%; inset-inline-end: auto; margin: 0 0.5rem;
+  }
+  .majal-shell > main { margin-inline-start: var(--mj-side-space); min-width: 0; }
+  .majal-shell > :is(.majal-guide, .majal-sponsor-band) {
+    width: calc(100% - var(--mj-side-space)); margin-inline-start: var(--mj-side-space);
+    margin-inline-end: auto;
+  }
+}
+.majal-shell main .glass-card {
+  background: var(--color-ink-600);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .majal-desktop-nav, .mj2-nav-pill, .majal-section-rail .lg-tab-bar-glass {
+    background: var(--color-ink-600); -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+}
 @media (min-width: 600px) {
   .majal-section-rail { justify-content: stretch; }
   .majal-section-chip { flex: 1 1 0; min-width: max-content; font-size: 0.8125rem; padding-inline: 0.75rem; }
@@ -2442,13 +2486,28 @@ header.glass-nav.mj2-nav { background: transparent; border-bottom: 0; box-shadow
   }
   header .majal-section-rail > .majal-section-chip > svg { width: 1.25rem; height: 1.25rem; display: block; }
   header .majal-section-rail > .majal-section-chip[aria-current='page'] { color: var(--color-gold-300); background: rgb(199 165 91 / 0.14) !important; }
-  :root[data-theme='light'] header .majal-section-rail > .majal-section-chip[aria-current='page'] { color: #7d5a14; background: rgb(199 165 91 / 0.2) !important; }
+  :root[data-theme='light'] header .majal-section-rail > .majal-section-chip[aria-current='page'] { color: var(--color-gold-300); background: rgb(199 165 91 / 0.2) !important; }
   header .majal-section-rail .majal-chip-short { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   header .majal-section-rail .majal-chip-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* The page and the footer end above the bar. */
   footer.majal-footer { padding-bottom: calc(var(--mj-tabbar) + env(safe-area-inset-bottom, 0px)); }
   html { scroll-padding-bottom: calc(var(--mj-tabbar) + 1rem + env(safe-area-inset-bottom, 0px)); }
   body .majal-duo-toast { bottom: calc(var(--mj-tabbar) + 0.75rem + env(safe-area-inset-bottom, 0px)); }
+  /* Keep every name available to assistive technology; show the current label. */
+  header .majal-section-rail > .majal-section-chip:not([aria-current='page']) .majal-chip-short,
+  .majal-section-rail[data-glass] .lg-tab:not([aria-selected='true']) .lg-tab-label {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .majal-section-rail[data-glass] .lg-tab:not([aria-selected='true']) .lg-tab-face {
+    display: grid; place-items: center; height: 100%;
+  }
+  .majal-shell > main {
+    padding-bottom: calc(var(--mj-tabbar) + env(safe-area-inset-bottom, 0px) + 1rem) !important;
+  }
+  header .majal-section-rail.dm-kb {
+    transform: translateY(calc(100% + env(safe-area-inset-bottom, 0px) + 1rem));
+    opacity: 0; visibility: hidden; pointer-events: none;
+  }
 }
 
 /* ── 4b · The same bar on one piece of Liquid Glass (glisse TabBar, GlassSectionBar.tsx) ──
