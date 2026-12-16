@@ -43,6 +43,7 @@ struct MajalNowWidget: Widget {
         .configurationDisplayName("مجال")
         .description("ما يهمّك الآن في مجال: الإطلاقات والطلبات والموافقات.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline, .accessoryCircular])
+        .accountCarPlayPolicy()
     }
 }
 
@@ -210,66 +211,129 @@ struct MajalLaunchesControl: ControlWidget {
 }
 
 
-// Home Screen shortcuts to existing, authenticated app destinations.
+// Home Screen reading of the app's existing, role-scoped briefing.
 @available(iOS 17.0, *)
 struct MajalQuickAccessWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "MajalQuickAccess", provider: MajalQuickAccessProvider()) { _ in
-            MajalQuickAccessPanel(title: "مجال", tint: Color(red: 0.2863, green: 0.2235, blue: 0.3412),
+        StaticConfiguration(kind: "MajalQuickAccess", provider: MajalProvider()) { entry in
+            QuickPanel(title: "مجال", tint: Color(red: 0.2863, green: 0.2235, blue: 0.3412),
                 first: ("الطلبات", "bag", MajalLink.url("orders")),
-                second: ("الإطلاقات", "sparkles", MajalLink.url("launches")))
+                second: ("الإطلاقات", "sparkles", MajalLink.url("launches")), reading: reading(entry), symbol: "shippingbox")
         }
-        .configurationDisplayName("مجال · وصول سريع")
-        .description("اختصارات للوجهات الموجودة في التطبيق.")
-        .supportedFamilies([.systemMedium])
+        .configurationDisplayName("مجال · نظرة موجزة")
+        .description("نظرة على المعلومات المتاحة في التطبيق.")
+        .supportedFamilies([.systemMedium, .systemLarge])
+        .accountCarPlayPolicy()
+    }
+
+    private func reading(_ entry: MajalEntry) -> QuickReading? {
+        guard let b = entry.briefing, !b.account.isEmpty else { return nil }
+        return QuickReading(headline: b.headline, detail: b.detail,
+            metrics: [(b.primaryLabel, b.primary), (b.secondaryLabel, b.secondary)],
+            url: MajalLink.url(b.destination), date: b.updatedAt, english: !b.arabic)
     }
 }
 
 @available(iOS 17.0, *)
-private struct MajalQuickAccessProvider: TimelineProvider {
-    func placeholder(in context: Context) -> DateEntry { DateEntry(date: .now) }
-    func getSnapshot(in context: Context, completion: @escaping (DateEntry) -> Void) { completion(DateEntry(date: .now)) }
-    func getTimeline(in context: Context, completion: @escaping (Timeline<DateEntry>) -> Void) {
-        completion(Timeline(entries: [DateEntry(date: .now)], policy: .never))
-    }
-    struct DateEntry: TimelineEntry { let date: Date }
+private struct QuickReading {
+    var headline: String
+    var detail: String
+    var metrics: [(String, Int)]
+    var url: URL
+    var date: Date?
+    var english = false
+    var progress: Double? = nil
 }
 
 @available(iOS 17.0, *)
-private struct MajalQuickAccessPanel: View {
+private struct QuickPanel: View {
     let title: String
     let tint: Color
     let first: (String, String, URL)
     let second: (String, String, URL)
-    @Environment(\.colorScheme) private var scheme
+    let reading: QuickReading?
+    let symbol: String
+    @Environment(\.widgetFamily) private var family
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(title).font(.headline)
-                Spacer()
-                Image(systemName: "square.grid.2x2").font(.caption.weight(.semibold))
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 7) {
+                Image(systemName: symbol).font(.caption.weight(.semibold))
+                    .padding(6).background(.white.opacity(0.17), in: Circle())
+                Text(title).font(.subheadline.weight(.semibold))
+                Spacer(minLength: 0)
+                if let date = reading?.date {
+                    Text(date, style: .relative).font(.caption2).foregroundStyle(.white.opacity(0.8))
+                }
             }
-            HStack(spacing: 10) {
-                shortcut(first)
-                shortcut(second)
+            if let reading {
+                Link(destination: reading.url) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(reading.headline).font(.headline.weight(.semibold)).lineLimit(family == .systemLarge ? 4 : 2)
+                        if !reading.detail.isEmpty {
+                            Text(reading.detail).font(.caption).foregroundStyle(.white.opacity(0.84)).lineLimit(2)
+                        }
+                        if let progress = reading.progress {
+                            ProgressView(value: progress).tint(.white)
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }.privacySensitive()
+                if !reading.metrics.isEmpty {
+                    HStack(spacing: 6) {
+                        ForEach(Array(reading.metrics.prefix(2).enumerated()), id: \.offset) { _, metric in
+                            HStack(spacing: 5) {
+                                Text("\(metric.1)").font(.subheadline.monospacedDigit().weight(.bold))
+                                Text(metric.0).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 5)
+                            .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 9))
+                        }
+                    }.privacySensitive()
+                }
+            }
+            if family == .systemLarge || reading == nil {
+                Spacer(minLength: 0)
+                HStack(spacing: 8) {
+                    shortcut(first)
+                    shortcut(second)
+                }
             }
         }
         .foregroundStyle(.white)
-        .environment(\.layoutDirection, .rightToLeft)
+        .environment(\.layoutDirection, reading?.english == true ? .leftToRight : .rightToLeft)
         .containerBackground(for: .widget) {
-            LinearGradient(colors: [tint, tint.opacity(0.78), .black], startPoint: .topLeading, endPoint: .bottomTrailing)
+            ZStack(alignment: .topTrailing) {
+                LinearGradient(colors: [tint, tint.opacity(0.85), Color(white: 0.09)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                Circle().stroke(.white.opacity(0.08), lineWidth: 20).frame(width: 120, height: 120).offset(x: 35, y: -65)
+            }.clipped()
         }
     }
+
     private func shortcut(_ item: (String, String, URL)) -> some View {
         Link(destination: item.2) {
-            HStack(spacing: 8) {
-                Image(systemName: item.1).font(.title3.weight(.semibold))
-                Text(item.0).font(.subheadline.weight(.semibold)).lineLimit(2)
+            HStack(spacing: 6) {
+                Image(systemName: item.1).font(.caption.weight(.semibold))
+                Text(item.0).font(.caption.weight(.semibold)).lineLimit(2)
                 Spacer(minLength: 0)
-            }
-            .padding(10)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 15))
+            }.padding(9).frame(maxWidth: .infinity, alignment: .leading)
+                .background(.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 11))
         }
     }
+}
+
+/// CarPlay displays small widgets in a shared vehicle. Keep account-specific screens disfavored there.
+extension WidgetConfiguration {
+    func accountCarPlayPolicy() -> some WidgetConfiguration {
+        if #available(iOS 17.0, *) {
+            return disfavoredLocations(carPlayAccountLocations, for: [.systemSmall])
+        }
+        return self
+    }
+}
+
+@available(iOS 17.0, *)
+private var carPlayAccountLocations: [WidgetLocation] {
+    if #available(iOS 26.0, *) { return [.carPlay] }
+    return []
 }
