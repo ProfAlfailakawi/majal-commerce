@@ -472,6 +472,30 @@ public sealed partial class MainWindow : Window
             Icon = new SymbolIcon(Symbol.Home)
         });
         _nativeItems.Clear();
+        // Offer the same useful destinations at the top of the Windows navigation.
+        // Only destinations supplied by the signed-in page are eligible.
+        var quickTitles = new string[] { "غرفة العمليات", "الموافقات", "السوق", "المشاريع" };
+        var quickItems = items.EnumerateArray()
+            .Where(item => !string.IsNullOrWhiteSpace(ReadString(item, "id")))
+            .ToList();
+        var quickIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var title in quickTitles)
+        {
+            if (quickIds.Count == 4) break;
+            foreach (var item in quickItems)
+            {
+                var id = ReadString(item, "id");
+                if (ReadString(item, "label") != title || !quickIds.Add(id)) continue;
+                AppNav.MenuItems.Add(new NavigationViewItem
+                {
+                    Content = title,
+                    Tag = id,
+                    Icon = IconFor(ReadString(item, "symbol"))
+                });
+                break;
+            }
+        }
+        if (quickIds.Count > 0) AppNav.MenuItems.Add(new NavigationViewItemSeparator());
         var previousGroup = string.Empty;
 
         foreach (var item in items.EnumerateArray())
