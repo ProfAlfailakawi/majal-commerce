@@ -341,7 +341,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
           </div>
 
-          <nav aria-label="التنقل الرئيسي" className="hidden xl:flex items-center gap-1 glass-card p-1 rounded-2xl border border-white/10">
+          <nav aria-label="التنقل الرئيسي" className="majal-desktop-nav hidden xl:flex items-center gap-1 glass-card p-1 rounded-2xl border border-white/10">
             {primary.map(s => {
               const isActive = activeSurface === s.id;
               return (
@@ -363,7 +363,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 onClick={() => { setShowMore(v => !v); setShowNotifications(false); setShowRoleDropdown(false); }}
                 aria-expanded={showMore}
-                className={`flex items-center gap-1.5 px-3 py-2 min-h-10 rounded-xl text-sm font-medium whitespace-nowrap transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-2 min-h-10 rounded-xl text-sm font-medium whitespace-nowrap transition-all ${more.some(s => s.id === activeSurface) ? 'majal-more-current' : ''} ${
                   more.some(s => s.id === activeSurface) ? 'bg-gold-500 text-slate-950 font-black shadow-sm' : 'text-slate-300 hover:text-slate-100 hover:bg-white/5'
                 }`}
               >

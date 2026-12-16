@@ -10,11 +10,23 @@
 }
 /* مرجعٌ للمؤشّر حين لا يكون الشريط مُموضَعًا؛ أدنى أولوية فلا يغلب «fixed» في وضع الحاسوب. */
 :where(.majal-section-rail[data-dm]) { position: relative; }
-.majal-section-rail > .dm-ind {
+.majal-section-rail > .dm-ind,
+.majal-desktop-nav > .dm-ind {
   position: absolute; z-index: 0; pointer-events: none; opacity: 0;
   border-radius: var(--dm-ind-radius); background: var(--dm-ind-bg);
   box-shadow: inset 0 0 0 1px var(--dm-ind-ring);
   transition: transform .26s cubic-bezier(.34,1.56,.64,1), opacity .2s ease;
+}
+.majal-desktop-nav > .dm-ind {
+  --dm-ind-radius: 0.75rem;
+  background: rgba(199,165,91,.18);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(199,165,91,.3);
+}
+@media not all and (min-width: 1280px) {
+  .majal-desktop-nav > .dm-ind { display: none; }
+}
+@media (max-height: 599px) {
+  .majal-desktop-nav > .dm-ind { display: none; }
 }
 .majal-section-rail > .dm-ind.dm-press { transform: scale(.94); transition-duration: .09s; transition-timing-function: ease-out; }
 
@@ -37,7 +49,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .majal-section-rail > .dm-ind, .majal-section-rail[data-dm-ready] > .majal-section-chip { transition: none; }
+  .majal-section-rail > .dm-ind, .majal-desktop-nav > .dm-ind, .majal-section-rail[data-dm-ready] > .majal-section-chip { transition: none; }
   .majal-section-rail[data-dm-ready] > .majal-section-chip[aria-current="page"] > svg { animation: none; }
 }
 @media (prefers-contrast: more) {

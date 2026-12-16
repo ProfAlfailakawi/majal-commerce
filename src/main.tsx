@@ -72,6 +72,12 @@ installMotionReveal();
 if (document.documentElement.dataset.device === 'duo' || window.matchMedia('(max-width: 743px)').matches) {
   installDockMotion({dock: '.majal-section-rail', link: '.majal-section-chip', active: '.majal-section-chip[aria-current="page"]'});
 }
+installDockMotion({
+  dock: '.majal-desktop-nav',
+  link: ':scope > button, :scope > div > button',
+  active: '.majal-more-current, button[aria-current="page"]',
+  hover: true,
+});
 
 // Hidden Duo widget-corner diagnostic: nothing loads unless the URL asks for it.
 if (new URLSearchParams(window.location.search).get('duo-debug') === '1') {
