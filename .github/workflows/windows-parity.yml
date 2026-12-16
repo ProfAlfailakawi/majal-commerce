@@ -55,6 +55,8 @@ jobs:
           # These ActivityKit-only views and tests have no Windows-native counterpart.
           activity_paths = {
               "apple/ios/App/Shared/MajalLiveCards.swift",
+              "apple/ios/App/Shared/MajalLiveTheme.swift",
+              "apple/MajalLiveGallery/MajalLiveGallery.swift",
               "apple/NativeTests/Tests/NativeCoreTests/MajalLiveCardsTests.swift"
           }
           # Release version bumps are allowed only when every other project setting is unchanged.

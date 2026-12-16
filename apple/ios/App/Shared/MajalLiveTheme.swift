@@ -9,7 +9,9 @@ enum MajalLiveTheme {
     /// One theme per kind: the symbol and the progress shape change, the colours are the app's. (The kit's dots trail draws left to right
     /// in Arabic too, so the cards that read right to left use the numbered steps or the badge instead.)
     /// `season` is for the gallery; the card itself asks the clock (Ramadan only), and only while `MajalLiveBeauty.seasonsEnabled`.
-    static func theme(_ kind: String, now: Date = Date(), season: LiveSeason? = nil) -> LiveTheme {
+    static func theme(_ kind: String, now: Date = Date(), season: LiveSeason? = nil, stale: Bool = false) -> LiveTheme {
+        // An old reading has no confirmed progress. The badge keeps the clock visible without a progress bar.
+        if stale { return LiveTheme(accent: .gray, symbol: "clock", progress: .severityBadge) }
         let (symbol, progress): (String, LiveProgressStyle) = {
             switch kind {
             case "order": return ("bag.fill", .numberedSteps)
@@ -74,7 +76,7 @@ struct MajalPatternCard<Accessory: View>: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: summary.spoken(english: english)))
             } else {
-                LivePatternView(summary: summary, theme: MajalLiveTheme.theme(state.kind, now: now, season: season), surface: surface, english: english) { accessory }
+                LivePatternView(summary: summary, theme: MajalLiveTheme.theme(state.kind, now: now, season: season, stale: stale), surface: surface, english: english) { accessory }
                     .liveCelebration(MajalLiveBeauty.celebration(state, key: identityKey, slot: slot, stale: stale), store: MajalLiveBeauty.store)
             }
         }
