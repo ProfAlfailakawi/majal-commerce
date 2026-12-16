@@ -158,7 +158,10 @@ final class ShellModel: ObservableObject {
     // publishes none, which clears both, so nothing of one account is left for the next.
     private static let spotlightDomain = "shell.destinations"
     private func publishSystemEntries(_ list: [ShellNavItem]) {
-        let ordered = list.filter(\.tab) + list.filter { !$0.tab }
+        let available = list.filter(\.tab) + list.filter { !$0.tab }
+        let titles = ["غرفة العمليات", "الموافقات", "السوق", "المشاريع"]
+        let first = titles.compactMap { title in available.first { $0.label == title } }
+        let ordered = first + available.filter { item in !first.contains { $0.id == item.id } }
         UIApplication.shared.shortcutItems = ordered.prefix(4).map {
             UIApplicationShortcutItem(type: "shell.open", localizedTitle: $0.label, localizedSubtitle: nil,
                                       icon: UIApplicationShortcutIcon(systemImageName: $0.symbol),
