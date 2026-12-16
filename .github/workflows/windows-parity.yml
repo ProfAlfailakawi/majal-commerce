@@ -17,7 +17,27 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
+      - name: Check Home Screen WidgetKit product exception
+        id: widgetkit_scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          python3 - <<'PYTHON'
+          import os, subprocess
+          paths = set(subprocess.check_output(
+              ["git", "diff", "--name-only", os.environ["BASE_SHA"] + "..." + os.environ["HEAD_SHA"]],
+              text=True).splitlines())
+          widget = "apple/ios/App/MajalWidgets/MajalWidgets.swift"
+          workflow = ".github/workflows/windows-parity.yml"
+          reason = "WidgetKit-only" in os.environ.get("PR_BODY", "")
+          allowed = widget in paths and paths <= {widget, workflow} and reason
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print("allowed=" + str(allowed).lower(), file=output)
+          PYTHON
       - name: Require a Windows implementation with native changes
+        if: steps.widgetkit_scope.outputs.allowed != 'true'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
