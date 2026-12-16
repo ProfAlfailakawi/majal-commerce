@@ -57,6 +57,14 @@ jobs:
               "apple/ios/App/Shared/MajalLiveCards.swift",
               "apple/NativeTests/Tests/NativeCoreTests/MajalLiveCardsTests.swift"
           }
+          # Release version bumps are allowed only when every other project setting is unchanged.
+          project = "apple/ios/App/App.xcodeproj/project.pbxproj"
+          if project in changed:
+              def normalized_project(revision):
+                  text = subprocess.check_output(["git", "show", f"{revision}:{project}"], text=True)
+                  return re.sub(r"(?m)^(\s*(?:MARKETING_VERSION|CURRENT_PROJECT_VERSION)\s*=\s*)[^;]+;", r"\1VERSION;", text)
+              if normalized_project(base) == normalized_project(head):
+                  activity_paths.add(project)
           activity_only = all(
               p.startswith("apple/LiveActivityKit/") or p in activity_paths or p == ".github/workflows/windows-parity.yml"
               for p in changed if PurePosixPath(p).suffix.lower() not in docs
