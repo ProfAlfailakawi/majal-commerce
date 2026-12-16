@@ -98,6 +98,14 @@ final class LiveKitPatternsTests: XCTestCase {
         XCTAssertEqual(s.progress.resolvedFraction, 1)
     }
 
+    func testLongJobWithoutMeasuredProgressDoesNotInventAPercentage() {
+        let job = LiveLongJob(stages: ["a", "b", "c"], stage: 1)
+        XCTAssertNil(job.overallFraction)
+        XCTAssertEqual(job.state(now: t0), .indeterminate(stage: 2, of: 3))
+        XCTAssertEqual(job.summary(now: t0, english: true).hero, "2/3")
+        XCTAssertNil(LiveLongJob(stages: ["a", "b"], stage: 1, stageFraction: .nan).overallFraction)
+    }
+
     func testLongJobGoesOldAndThenHidesTheNumber() {
         let job = LiveLongJob(stages: ["a", "b"], stage: 1, stageFraction: 0.5, staleDate: at(100))
         XCTAssertEqual(job.state(now: at(50)), .working(percent: 75, stage: 2, of: 2))
@@ -111,6 +119,8 @@ final class LiveKitPatternsTests: XCTestCase {
         let hidden = job.summary(now: at(100 + 31 * 60), english: true)
         XCTAssertEqual(hidden.compactValue, "—")
         XCTAssertFalse(hidden.hero.contains("%"))
+        XCTAssertNil(hidden.progress.resolvedFraction)
+        XCTAssertEqual(hidden.progress.steps, 0)
         // a ready job is ready even past its stale date
         XCTAssertEqual(LiveLongJob(stages: ["a"], isReady: true, staleDate: at(-1)).state(now: t0), .ready)
         // bad input does not crash

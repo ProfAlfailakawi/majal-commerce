@@ -17,8 +17,8 @@ enum MajalLiveGalleryCatalog {
     }
 
     /// The real widget draws on the app's midnight navy (activityBackgroundTint); the island and the Always-On display are black.
-    @MainActor private static func card(_ s: MajalLiveState, _ surface: LiveSurface, _ english: Bool) -> AnyView {
-        let view = MajalPatternCard(state: s, surface: surface, english: english, now: now)
+    @MainActor private static func card(_ s: MajalLiveState, _ surface: LiveSurface, _ english: Bool, stale: Bool = false) -> AnyView {
+        let view = MajalPatternCard(state: s, surface: surface, english: english, now: now, stale: stale)
         switch surface {
         case .lockScreen, .stand, .small: return AnyView(view.background(MajalPalette.deep))
         default: return AnyView(view)
@@ -81,11 +81,25 @@ enum MajalLiveGalleryCatalog {
             addEnv("tinted", "\(name)-decide-hot", state("decide", "queue", count: 9, since: -30 * 3600, others: 2), style: style)
             addEnv("tinted", "\(name)-mine-nearly-out", state("mine", "live", cap: 40, sold: 36), style: style)
         }
+        for kind in ["order", "decide", "gates", "mine", "review", "verify", "waitlist"] {
+            let sample = state(kind, "pending", count: 9, cap: 40, sold: 36, opens: 1200, since: -30 * 3600)
+            out.append(LiveGalleryEntry(pattern: "stale", state: kind) { surface, english in
+                card(sample, surface, english, stale: true)
+            })
+        }
         return out
     }
 }
 
 final class MajalLiveGalleryTests: XCTestCase {
+    func testStaleCardsHideProgressForEveryKind() {
+        for kind in ["order", "decide", "gates", "mine", "review", "verify", "waitlist"] {
+            let theme = MajalLiveTheme.theme(kind, season: .ramadan, stale: true)
+            XCTAssertEqual(theme.progress, .severityBadge, kind)
+            XCTAssertEqual(theme.symbol, "clock", kind)
+            XCTAssertNil(theme.season, kind)
+        }
+    }
     /// The real run: only when `LIVE_GALLERY_DIR` names a scratch folder.
     @MainActor
     func testWriteMajalsGallery() throws {
