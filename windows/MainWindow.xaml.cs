@@ -19,6 +19,7 @@ public sealed partial class MainWindow : Window
     private readonly List<NavigationViewItem> _nativeItems = new();
     private readonly List<Window> _popupWindows = new();
     private bool _webViewReady;
+    private readonly HashSet<ulong> _cancelledNavigations = new();
     private string _activeNavigationId = string.Empty;
     private string _lastNativeNavigationSnapshot = string.Empty;
     private DateTimeOffset? _checkoutStartedAt;
@@ -246,6 +247,7 @@ public sealed partial class MainWindow : Window
         }
 
         args.Cancel = true;
+        _cancelledNavigations.Add(args.NavigationId);
         var isExternalAppLink = uri.Scheme is "mailto" or "tel" or "sms" or "facetime" or "whatsapp";
         var isUserLink = args.IsUserInitiated && !args.IsRedirected &&
             (uri.Scheme is "http" or "https");
@@ -256,6 +258,9 @@ public sealed partial class MainWindow : Window
     private void Core_NavigationCompleted(CoreWebView2 sender, CoreWebView2NavigationCompletedEventArgs args)
     {
         LoadingOverlay.Visibility = Visibility.Collapsed;
+        // A link we handed to Windows (or a download) leaves the current page on screen; it is not a connection failure.
+        if (_cancelledNavigations.Remove(args.NavigationId) ||
+            args.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled) return;
         SetErrorOverlayVisibility(args.IsSuccess ? Visibility.Collapsed : Visibility.Visible);
 
         if (args.IsSuccess && !string.IsNullOrWhiteSpace(sender.DocumentTitle))
