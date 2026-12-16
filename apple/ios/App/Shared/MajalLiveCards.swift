@@ -75,9 +75,15 @@ enum MajalLiveCards {
 
     /// Every card's reading as one summary of the kit: one hero, a title, a footnote, one compact value, a tone and a shape.
     static func summary(_ s: MajalLiveState, now: Date = Date(), english: Bool = false, stale: Bool = false) -> LivePatternSummary {
+        // Do not present an old count, status or deadline as a current reading.
+        if stale {
+            var out = LivePatternSummary(pattern: .deadline, hero: english ? "Open to refresh" : "افتح للتحديث",
+                                        title: nil, footnote: nil, compactValue: "", compactGlyph: "clock",
+                                        tone: .muted, progress: LiveProgressData())
+            out.isOld = true
+            return out
+        }
         var out = base(s, now: now, english: english)
-        // The system says this number is old (rule 13): drawn dimmed, never as current.
-        if stale { out.isOld = true }
         if let n = s.others, n > 0 {
             out.chip = LivePick(primary: nil, others: [LiveCandidate](repeating: LiveCandidate(key: "x", kind: s.kind, priority: .followOnly), count: n)).chip(english: english)
         }

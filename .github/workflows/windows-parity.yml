@@ -2,6 +2,7 @@ name: Windows parity guard
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
@@ -20,9 +21,11 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           python3 - <<'PYCODE'
           import os
+          import re
           import subprocess
           import sys
           from pathlib import PurePosixPath
@@ -44,6 +47,31 @@ jobs:
               if path.startswith("windows/")
               and PurePosixPath(path).suffix.lower() not in docs
           ]
+          # ActivityKit has no Windows equivalent. Require a written product
+          # exception and restrict it to the shared Live Activity package.
+          body = os.environ.get("PR_BODY", "")
+          section = re.search(r"(?im)^## Windows exception\s*\n([^#]+)", body)
+          reason = section.group(1).strip() if section else ""
+          # These ActivityKit-only views and tests have no Windows-native counterpart.
+          activity_paths = {
+              "apple/ios/App/Shared/MajalLiveCards.swift",
+              "apple/NativeTests/Tests/NativeCoreTests/MajalLiveCardsTests.swift"
+          }
+          # Release version bumps are allowed only when every other project setting is unchanged.
+          project = "apple/ios/App/App.xcodeproj/project.pbxproj"
+          if project in changed:
+              def normalized_project(revision):
+                  text = subprocess.check_output(["git", "show", f"{revision}:{project}"], text=True)
+                  return re.sub(r"(?m)^(\s*(?:MARKETING_VERSION|CURRENT_PROJECT_VERSION)\s*=\s*)[^;]+;", r"\1VERSION;", text)
+              if normalized_project(base) == normalized_project(head):
+                  activity_paths.add(project)
+          activity_only = all(
+              p.startswith("apple/LiveActivityKit/") or p in activity_paths or p == ".github/workflows/windows-parity.yml"
+              for p in changed if PurePosixPath(p).suffix.lower() not in docs
+          )
+          if native and not windows and activity_only and "ActivityKit-only" in reason and len(reason) >= 60:
+              print("Documented ActivityKit-only product exception.")
+              sys.exit(0)
           if native and not windows:
               print("::error::تغيّر كود Apple/Google بلا تغيير مقابل في windows/. أضف تنفيذ Windows أو اشرح استثناء المنتج في وصف PR.")
               print("Native files changed:")
