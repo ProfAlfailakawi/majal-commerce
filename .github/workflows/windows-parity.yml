@@ -96,6 +96,9 @@ jobs:
               sys.exit(0)
           # WidgetKit has no Windows equivalent either: a written exception, limited to exactly the files of the widget change.
           widget_files = {
+              "apple/NativeTests/Tests/NativeCoreTests/MajalLogicTests.swift",
+              "apple/ios/App/App/Screens/Logic/MajalModels.swift",
+              "apple/ios/App/App/Screens/MajalNative.swift",
               ".github/workflows/windows-parity.yml",
               "apple/GlanceKit/.gitignore",
               "apple/GlanceKit/MANIFEST.sha256",
