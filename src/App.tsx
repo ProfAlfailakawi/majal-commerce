@@ -9,6 +9,7 @@ import { AppErrorBoundary } from './components/common/AppErrorBoundary';
 import { AI_ASSISTANT_ENABLED, INTEGRATION_SIMULATORS_ENABLED, IS_DEMO_MODE } from './lib/runtime';
 import { AuthSession, authCsrfToken, logout, restoreAuthSession } from './lib/authClient';
 import { sessionRanOut } from './lib/sessionEnd';
+import { surfaceAfterRestore } from './native/coldLaunch';
 import { NATIVE_APPROVALS_EVENT, NATIVE_DROP_EVENT, NATIVE_PASSPORT_EVENT, buildNativeData, isNativeId, requestApprovalPane, nativeRequestHeaders, publishNativeData, registerNativeActions, registerNativeAuth } from './native/nativeData';
 import { SESSION_EXPIRED_EVENT } from './lib/apiFetch';
 import { ExperienceGuide } from './components/common/ExperienceGuide';
@@ -123,6 +124,10 @@ export default function App() {
     setShowOnboarding(false);
   };
 
+  // A section picked while the saved session is still being restored (Home Screen quick action, Spotlight, a tap):
+  // restoring must not replace it with the role's home. Access is checked again once the account is known.
+  const chosenWhileLoadingRef = React.useRef<SurfaceType | null>(null);
+
   useEffect(() => {
     if (IS_DEMO_MODE) return;
     let active = true;
@@ -130,9 +135,9 @@ export default function App() {
       .then(async session => {
         if (!active) return;
         if (session && store.setAuthenticatedUser(session.user)) {
-          const surface = surfaceForUser(session.user);
           await store.hydrateFromServer();
           if (!active) return;
+          const surface = surfaceAfterRestore(chosenWhileLoadingRef.current, surfaceForUser(session.user), s => canAccessSurface(store.activeUser, s));
           setAuthStatus('AUTHENTICATED');
           setActiveSurface(surface);
           store.setSurface(surface);
@@ -283,6 +288,7 @@ export default function App() {
     if (leavePrivatePages()) window.history.replaceState(null, '', '/');
     else if (legalDocument) window.history.pushState({}, '', '/');
     setLegalDocument(null);
+    if (authStatusRef.current === 'LOADING') chosenWhileLoadingRef.current = surface;
     if (!canAccessSurface(store.activeUser, surface)) {
       setActiveSurface('PUBLIC');
       store.setSurface('PUBLIC');

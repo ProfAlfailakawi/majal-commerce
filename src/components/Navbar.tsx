@@ -166,7 +166,11 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => window.removeEventListener('native-shell-place', on);
   }, []);
   // لا يبقى شيء من أقسام حساب لحساب آخر.
-  useEffect(() => { clearNativeSections(); }, [activeUser.id, authStatus]);
+  const sessionSettledRef = useRef(false);
+  useEffect(() => {
+    clearNativeSections({ keepRequest: !sessionSettledRef.current });
+    if (authStatus !== 'LOADING') sessionSettledRef.current = true;
+  }, [activeUser.id, authStatus]);
   useEffect(() => {
     const sym: Record<SurfaceType, string> = { PUBLIC: 'house', SHOWCASE: 'tag', DIRECTORY: 'truck.box', CONSUMER: 'storefront', CREATOR: 'sparkles', HOST: 'building.2', SUPPLIER: 'shippingbox', ADMIN: 'checkmark.shield', SUPER_ADMIN: 'crown' };
     const portalLabel: Partial<Record<SurfaceType, string>> = { CREATOR: 'مساحة المبدع', HOST: 'مساحة المنشأة', SUPPLIER: 'مساحة المورد', ADMIN: 'مركز العمليات', SUPER_ADMIN: 'مركز القيادة' };
