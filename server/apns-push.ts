@@ -16,6 +16,7 @@
 import { createHash, sign as signBytes } from 'node:crypto';
 import http2 from 'node:http2';
 import type { MajalDatabase } from './database';
+import { glanceApns } from '../src/lib/widgetGlance';
 
 export const APNS_ORIGIN = 'https://api.push.apple.com';
 export const APNS_EXPECTED_TOPIC = 'com.dralfailakawi.majal';
@@ -160,6 +161,15 @@ export function createApnsSender(options: { env?: () => Env; connect?: ApnsConne
       return deliver(token, LIVE_TOKEN_PATTERN, {
         pushType: 'liveactivity', topic: config => `${config.topic}.push-type.liveactivity`, priority: String(push.priority),
         expiration: nowSeconds => push.expirationSeconds === 0 ? 0 : nowSeconds + push.expirationSeconds, body: JSON.stringify({ aps: push.aps })
+      });
+    },
+    /** «Ask again» to the Home Screen widgets (iOS 26) or the app (iOS 17-25). No data travels in it. */
+    sendWidgetRefresh(token: string, kind: 'widgets' | 'background'): Promise<ApnsResult> {
+      const push = glanceApns(kind, '');
+      return deliver(token, LIVE_TOKEN_PATTERN, {
+        pushType: push.headers['apns-push-type'], priority: push.headers['apns-priority'], body: push.body,
+        topic: config => glanceApns(kind, config.topic).headers['apns-topic'],
+        expiration: nowSeconds => nowSeconds + 3600
       });
     }
   };

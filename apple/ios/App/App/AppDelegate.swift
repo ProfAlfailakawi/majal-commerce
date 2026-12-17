@@ -22,7 +22,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     // so the web page receives it through the "registration" event.
     func application(_ application: UIApplication,
                      didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        GlanceSilent.received(deviceToken: deviceToken)
         NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
+    }
+
+    /// iOS 17 to 25: the server's silent «the widgets' reading changed». It carries no data.
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+                     fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        guard GlanceSilent.isRefresh(userInfo) else { return completionHandler(.noData) }
+        Task { @MainActor in completionHandler(await MajalWidgetLink.shared.refresh(force: true) ? .newData : .noData) }
     }
 
     func application(_ application: UIApplication,

@@ -32,6 +32,7 @@ import { createCommercePublicRouter, createCommerceRouter } from './server/comme
 import { expireStaleHolds } from './server/checkout';
 import { deliveryReadiness, startNotificationDeliveryWorker } from './server/delivery';
 import { apnsReadiness, createApnsSender } from './server/apns-push';
+import { createWidgetRouter, createWidgets } from './server/widget-reading';
 import { createLiveActivityRouter, dispatchLiveActivities } from './server/live-activity';
 import { createMajalLiveFcmSender } from './server/live-activity-fcm';
 import { createGoogleIdTokenVerifier, createWakeBooker, liveWakeAuth, spacedRunner } from './server/live-activity-wake';
@@ -120,6 +121,15 @@ async function initializeApplication(app: express.Express) {
 
   // الطبقة الأولى للصندوق التجريبي: قائمة سماح تسبق كل موجّه (الويب هوك والدفع وPACI والذكاء وغيرها).
   app.use(demoGuard(demoRegistry));
+
+  // Widgets hear that something was written only after the answer has gone: nothing waits for them.
+  let widgetsWritten = () => {};
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS' && !req.path.startsWith('/api/v1/widget/')) {
+      res.once('finish', () => { if (res.statusCode < 400) widgetsWritten(); });
+    }
+    next();
+  });
 
   app.post('/api/v1/payments/webhooks/:provider', expressRateLimit(limitOptions(300, 60_000, 'payment-webhook')), express.raw({ type: 'application/json', limit: '256kb' }), createPaymentWebhookHandler(db, paymentRegistry));
   app.post('/api/v1/paci/internal/callback', expressRateLimit(limitOptions(120, 60_000, 'paci-callback')), express.raw({ type: 'application/json', limit: '64kb' }), createPaciCallbackHandler(db));
@@ -239,6 +249,15 @@ async function initializeApplication(app: express.Express) {
     const queue = process.env.LIVE_TASKS_QUEUE || '', url = process.env.LIVE_WAKE_URL || '', serviceAccount = process.env.LIVE_TRIGGER_SA || '';
     return queue && url && serviceAccount ? { queue, url, serviceAccount } : null;
   });
+  // Home Screen widgets: a read-only key per device and an «ask again» push; no data travels in the push.
+  const widgets = createWidgets({ db: realDb, sender: liveSender });
+  app.use('/api/v1/widget', createWidgetRouter(realDb, authConfig, widgets, (name, limit, options = {}) => expressRateLimit({
+    ...limitOptions(limit, 10 * 60_000, name),
+    ...(options.key ? { keyGenerator: options.key } : {}),
+    ...(options.skip ? { skip: options.skip } : {}),
+    ...(options.only401 ? { skipSuccessfulRequests: true, requestWasSuccessful: (_req, res) => res.statusCode !== 401 } : {}),
+  })));
+  widgetsWritten = () => void widgets.changed();
   const runLiveDispatch = spacedRunner(async () => {
     try {
       const result = await dispatchLiveActivities({ db: realDb, sender: liveSender, androidSender: liveAndroidSender });
@@ -433,7 +452,7 @@ async function initializeApplication(app: express.Express) {
   const stopHolds = startAdaptiveLoop(() => expireStaleHolds(db).catch(error => reportSweeperError('hold_sweeper_failed', error, {})), { activeMs: 60_000 });
   // Scheduled launches: remind the waitlist an hour ahead and announce the opening.
   const stopLaunches = startAdaptiveLoop(
-    () => sweepLaunchSchedule(db).catch(error => reportSweeperError('launch_schedule_sweeper_failed', error, {})),
+    () => sweepLaunchSchedule(db).then(swept => { if (swept.reminded || swept.opened) widgetsWritten(); }).catch(error => reportSweeperError('launch_schedule_sweeper_failed', error, {})),
     { activeMs: 60_000, wakeInMs: () => msUntilNextLaunchEvent(db) }
   );
   // A safety net for when no wake-up is booked (queue not set up): runs while the instance is serving people, never alone.
