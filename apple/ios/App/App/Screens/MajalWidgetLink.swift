@@ -7,6 +7,9 @@ import WidgetKit
 final class MajalWidgetLink {
     static let shared = MajalWidgetLink()
     private var refreshedAt = Date.distantPast
+    /// The app cannot read the session (the page holds it), so a new value per launch and per sign-out makes the next
+    /// enrolment go to the server again, which binds the key to whatever session is signed in now.
+    private var signIn = UUID().uuidString
     private let deviceKey = "majal.widget.device"
 
     private lazy var enrollment: GlanceEnrollment<MajalGlance> = {
@@ -39,9 +42,9 @@ final class MajalWidgetLink {
     func update(account: String, role: String) {
         let native = MajalNative.shared
         guard !account.isEmpty, native.isSignedIn, !native.demo else { return }
-        var proof = ["deviceId": deviceID, "language": "ar"]
+        var proof = ["deviceId": deviceID, "language": "ar", "signIn": signIn]
         if let device = GlanceSilent.deviceToken { proof["device"] = device }
-        let owner = [account, role, String((native.session.csrfToken ?? "").hashValueStable)].joined(separator: "|")
+        let owner = [account, role].joined(separator: "|")
         Task {
             _ = await enrollment.enroll(owner: owner, proof: proof)
             _ = await refresh()
@@ -62,13 +65,9 @@ final class MajalWidgetLink {
     /// The reading goes at once, then the key is withdrawn (told to the server until it answers).
     func signedOut() {
         refreshedAt = .distantPast
+        signIn = UUID().uuidString
         GlanceSource<MajalGlance>.majal.vault.set(.reading, nil)
         WidgetCenter.shared.reloadAllTimelines()
         Task { await enrollment.withdraw(); WidgetCenter.shared.reloadAllTimelines() }
     }
-}
-
-private extension String {
-    /// The same number for the same words in every launch (`hashValue` is not).
-    var hashValueStable: UInt64 { utf8.reduce(1_469_598_103_934_665_603) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 } }
 }

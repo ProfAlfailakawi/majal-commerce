@@ -15,10 +15,11 @@ import { Router, type Request, type RequestHandler, type Response } from 'expres
 import { AuthenticatedRequest, AuthConfig, requireAuth, requireCsrf } from './auth';
 import type { MajalDatabase } from './database';
 import { type ApnsResult } from './apns-push';
+import { spacedRunner } from './live-activity-wake';
 import { personCards, readDecide } from './live-activity-cards';
 import { isAdminRole, isHostRole, launchReading, readFulfil, type LiveContentState } from './live-activity-state';
 import {
-  createGlance, createOwnerDispatch, glanceBearer, glanceHash, glanceSha,
+  createGlance, glanceBearer, glanceHash, glanceSha, GLANCE_MIN_GAP_MS,
   type GlancePushResult, type GlanceRecord, type GlanceStore,
 } from '../src/lib/widgetGlance';
 
@@ -27,8 +28,14 @@ const SWIFT_EPOCH_S = 978_307_200;
 const RECORD_TTL_MS = 60 * 60_000;
 const UNKNOWN_TTL_MS = 10 * 60_000;
 const UNKNOWN_MAX = 2000;
-const HOLDERS_TTL_MS = 30 * 60_000;
-const SLOT_MS = 15 * 60_000;
+/** A built reading is reused this long (less while a sale is open): another instance's write is seen within it. */
+const READING_TTL_MS = 5 * 60_000;
+const LIVE_TTL_MS = 60_000;
+const READINGS_MAX = 2000;
+const RUN_GAP_MS = 5_000;
+/** A write stamped just before the last run but committed after it is still picked up. */
+const OVERLAP_MS = 30_000;
+const HAS_HOLDERS_TTL_MS = 10 * 60_000;
 const DELIVERED_SHOWN_MS = 24 * 60 * 60_000;
 
 export type WidgetLaunch = { id: string; name: string; state: 'soon' | 'live' | 'soldout'; opensAt?: number; left?: number; cap?: number; followed: boolean };
@@ -98,9 +105,8 @@ const fromCard = (s: LiveContentState) => ({
   ...(s.since === undefined ? {} : { since: unix(s.since) }),
 });
 
-/** The reading; 'refused' when this person may no longer see it. Throws SessionOver for a session that ran out. */
-export async function widgetReading(db: MajalDatabase, record: Pick<GlanceRecord, 'owner' | 'scope'>, now: number,
-  market: () => Promise<MarketRow[]> = () => db.prepare(MARKET_SQL).all<MarketRow>()): Promise<WidgetReading | 'refused'> {
+/** Who may be answered, checked on every read with one query. Throws SessionOver for a session that ran out. */
+async function authorize(db: MajalDatabase, record: Pick<GlanceRecord, 'owner' | 'scope'>, now: number): Promise<UserRow | 'refused'> {
   let scope: Scope;
   try { scope = JSON.parse(String(record.scope)) as Scope; } catch { return 'refused'; }
   const user = await db.prepare(`SELECT u.id, u.status, u.role, u.host_business_id,
@@ -113,7 +119,11 @@ export async function widgetReading(db: MajalDatabase, record: Pick<GlanceRecord
   // Gone before its time: signed out, password reset, or ended by the administration.
   if (!user.session_expires) return 'refused';
   const person: UserRow = { id: user.id, status: user.status, role: user.role, host_business_id: isHostRole(user.role) ? user.host_business_id : null };
+  return person;
+}
 
+/** The reading of a person already allowed to have it. */
+async function buildReading(db: MajalDatabase, person: UserRow, now: number, market: () => Promise<MarketRow[]>): Promise<WidgetReading> {
   const role: WidgetReading['role'] = isAdminRole(person.role) ? 'admin' : isHostRole(person.role) ? 'host' : person.role === 'CREATOR' ? 'creator' : 'buyer';
   const launches = await launchList(db, person.id, now, market);
   let head: Omit<WidgetReading, 'role' | 'launches'> = { kind: 'none', phase: 'clear', title: '', count: 0 };
@@ -154,6 +164,14 @@ export async function widgetReading(db: MajalDatabase, record: Pick<GlanceRecord
   return { role, ...head, launches };
 }
 
+/** The reading; 'refused' when this person may no longer see it. */
+export async function widgetReading(db: MajalDatabase, record: Pick<GlanceRecord, 'owner' | 'scope'>, now: number,
+  market: () => Promise<MarketRow[]> = () => db.prepare(MARKET_SQL).all<MarketRow>(),
+  build: (person: UserRow) => Promise<WidgetReading> = person => buildReading(db, person, now, market)): Promise<WidgetReading | 'refused'> {
+  const person = await authorize(db, record, now);
+  return person === 'refused' ? person : build(person);
+}
+
 /** A moment that should not wait the ordinary gap: a followed launch that is sold out or down to its last pieces. */
 export const urgentReading = (r: WidgetReading) => r.launches.some(l => l.followed && (l.state === 'soldout' || (l.state === 'live' && l.left !== undefined && l.left <= 3)));
 
@@ -174,7 +192,9 @@ const COLUMNS: Record<keyof GlanceRecord, string> = {
 export function sqlGlanceStore(db: MajalDatabase, now: () => number = Date.now) {
   const known = new Map<string, { at: number; record: GlanceRecord }>();
   const unknown = new Map<string, number>();
-  const store: GlanceStore & { has(id: string): Promise<boolean> } = {
+  const ids = new WeakMap<GlanceRecord, string>();
+  const remember = (id: string, record: GlanceRecord) => { ids.set(record, id); known.set(id, { at: now(), record }); };
+  const store: GlanceStore & { has(id: string): Promise<boolean>; cached(id: string): boolean; reread(record: GlanceRecord): Promise<boolean> } = {
     async get(id) {
       const hit = known.get(id);
       if (hit && now() - hit.at < RECORD_TTL_MS) return hit.record;
@@ -187,7 +207,7 @@ export function sqlGlanceStore(db: MajalDatabase, now: () => number = Date.now) 
         return null;
       }
       const record = recordOf(row);
-      known.set(id, { at: now(), record });
+      remember(id, record);
       return record;
     },
     async set(id, value) {
@@ -196,7 +216,7 @@ export function sqlGlanceStore(db: MajalDatabase, now: () => number = Date.now) 
           push = excluded.push, device = excluded.device, seen = excluded.seen, told = excluded.told, told_at = excluded.told_at, updated_at = excluded.updated_at`)
         .run(id, value.owner, value.language, value.scope ?? null, value.deviceId, value.push ?? null, value.device ?? null, value.seen ?? null, value.told ?? null, value.toldAt ?? null, value.updatedAt);
       unknown.delete(id);
-      known.set(id, { at: now(), record: value });
+      remember(id, value);
     },
     async patch(id, value) {
       const keys = Object.keys(value) as (keyof GlanceRecord)[];
@@ -204,7 +224,7 @@ export function sqlGlanceStore(db: MajalDatabase, now: () => number = Date.now) 
       await db.prepare(`UPDATE majal_widget_keys SET ${keys.map(k => `${COLUMNS[k]} = ?`).join(', ')} WHERE id = ?`)
         .run(...keys.map(k => (value[k] ?? null) as string | number | null), id);
       const hit = known.get(id);
-      if (hit) hit.record = { ...hit.record, ...value };
+      if (hit) Object.assign(hit.record, value);
     },
     async remove(id) {
       // Only an existing record is deleted: a stranger's made-up key costs a remembered miss, never a write.
@@ -216,19 +236,75 @@ export function sqlGlanceStore(db: MajalDatabase, now: () => number = Date.now) 
       return (await db.prepare('SELECT * FROM majal_widget_keys WHERE owner = ? LIMIT 50').all<Row>(owner)).map(row => ({ id: String(row.id), record: recordOf(row) }));
     },
     async has(id) { return (await store.get(id)) !== null; },
+    cached(id) { const hit = known.get(id); return !!hit && now() - hit.at < RECORD_TTL_MS; },
+    /** Another instance may have enrolled the key again (a new sign-in). True when the row's scope is not the remembered one. */
+    async reread(record) {
+      const id = ids.get(record);
+      if (!id) return false;
+      const row = await db.prepare('SELECT * FROM majal_widget_keys WHERE id = ?').get<Row>(id);
+      if (!row) return false;
+      const fresh = recordOf(row);
+      if (fresh.scope === record.scope && fresh.owner === record.owner) return false;
+      Object.assign(record, fresh);
+      return true;
+    },
   };
   return store;
+}
+
+// ---------------------------------------------------------------------------------------------------------------- who a write concerns
+
+const chunks = <T,>(list: T[]) => Array.from({ length: Math.ceil(list.length / 500) }, (_, i) => list.slice(i * 500, (i + 1) * 500));
+const marks = (list: unknown[]) => list.map(() => '?').join(',');
+
+/**
+ * The people whose reading a write since `from` may have moved: an order's buyer, its launch's creator, business and followers,
+ * the two sides of a collaboration, and the administrators for what waits on them. The cost follows the writes, not the key holders.
+ */
+export async function affectedOwners(db: MajalDatabase, from: string, to: string): Promise<Set<string>> {
+  const out = new Set<string>();
+  const launches = new Set<string>();
+  const rows = (sql: string, ...args: string[]) => db.prepare(sql).all<Row>(...args);
+  const add = (list: Row[]) => { for (const r of list) if (r.u) out.add(String(r.u)); return list.length; };
+
+  for (const r of await rows('SELECT consumer_user_id AS u, launch_id AS l FROM orders WHERE updated_at > ?', from)) { add([r]); launches.add(String(r.l)); }
+  for (const r of await rows(`SELECT id AS l FROM launches WHERE updated_at > ?
+    UNION SELECT id AS l FROM launches WHERE status = 'LIVE' AND starts_at > ? AND starts_at <= ?`, from, from, to)) launches.add(String(r.l));
+  const sides = await rows('SELECT cp.user_id AS u, c.organization_id AS o FROM collaborations c JOIN creator_profiles cp ON cp.id = c.creator_id WHERE c.updated_at > ?', from);
+  add(sides);
+  const orgs = new Set(sides.map(r => String(r.o)));
+  add(await rows('SELECT user_id AS u FROM drop_waitlist WHERE updated_at > ?', from));
+  add(await rows('SELECT user_id AS u FROM creator_follows WHERE created_at > ?', from));
+  add(await rows('SELECT cp.user_id AS u FROM recipe_access_grants g JOIN creator_profiles cp ON cp.id = g.creator_id WHERE g.updated_at > ?', from));
+  let decisions = add(await rows('SELECT cp.user_id AS u FROM products p JOIN creator_profiles cp ON cp.id = p.creator_id WHERE p.updated_at > ?', from));
+  decisions += add(await rows('SELECT user_id AS u FROM supplier_profiles WHERE updated_at > ?', from));
+  for (const [table, column] of [['job_posts', 'submitted_at'], ['review_reports', 'created_at'], ['account_deletion_requests', 'requested_at']]) {
+    decisions += (await rows(`SELECT 1 AS x FROM ${table} WHERE ${column} > ? LIMIT 1`, from)).length;
+  }
+  if (decisions) add(await rows("SELECT DISTINCT u.id AS u FROM majal_widget_keys k JOIN users u ON u.id = k.owner WHERE u.role IN ('ADMIN','SUPER_ADMIN')"));
+
+  for (const some of chunks([...launches])) {
+    const about = await rows(`SELECT l.organization_id AS o, c.creator_id AS cr, cp.user_id AS u FROM launches l
+      JOIN collaborations c ON c.id = l.collaboration_id JOIN creator_profiles cp ON cp.id = c.creator_id WHERE l.id IN (${marks(some)})`, ...some);
+    add(about);
+    for (const r of about) orgs.add(String(r.o));
+    const creators = [...new Set(about.map(r => String(r.cr)))];
+    if (creators.length) add(await rows(`SELECT user_id AS u FROM creator_follows WHERE creator_id IN (${marks(creators)})`, ...creators));
+    add(await rows(`SELECT user_id AS u FROM drop_waitlist WHERE status = 'WAITING' AND launch_id IN (${marks(some)})`, ...some));
+  }
+  for (const some of chunks([...orgs])) add(await rows(`SELECT user_id AS u FROM organization_memberships WHERE status = 'ACTIVE' AND organization_id IN (${marks(some)})`, ...some));
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------------------------- service
 
 export interface WidgetSender { configured(): boolean; sendWidgetRefresh(token: string, kind: 'widgets' | 'background'): Promise<ApnsResult> }
 
-export function createWidgets(deps: { db: MajalDatabase; sender: WidgetSender; now?: () => number; env?: Record<string, string | undefined> }) {
+export function createWidgets(deps: { db: MajalDatabase; sender: WidgetSender; now?: () => number; env?: Record<string, string | undefined>; gapMs?: number }) {
   const now = deps.now ?? Date.now;
   const env = deps.env ?? process.env;
   const { db, sender } = deps;
-  const base = sqlGlanceStore(db, now);
+  const store = sqlGlanceStore(db, now);
   let shared: MarketCache | null = null;
   const market = () => {
     if (!shared || now() - shared.at > 60_000) {
@@ -238,89 +314,106 @@ export function createWidgets(deps: { db: MajalDatabase; sender: WidgetSender; n
     return shared.rows;
   };
 
-  /** Who holds which key: read once, renewed every half hour and kept in step with this instance's own writes. */
-  let index: Map<string, GlanceRecord> | null = null;
-  let indexAt = 0;
-  async function holders() {
-    if (index && now() - indexAt <= HOLDERS_TTL_MS) return index;
-    const rows = await db.prepare('SELECT * FROM majal_widget_keys LIMIT 5000').all<Row>();
-    index = new Map(rows.map(row => [String(row.id), recordOf(row)]));
-    indexAt = now();
-    return index;
-  }
-  const store: typeof base = {
-    ...base,
-    set: async (id, value) => { await base.set(id, value); index?.set(id, value); },
-    patch: async (id, value) => { await base.patch(id, value); const k = index?.get(id); if (k) index!.set(id, { ...k, ...value }); },
-    remove: async (id) => { await base.remove(id); index?.delete(id); },
+  /** Built readings by owner. A write drops its owners; a countdown that has passed or the age limit drops the rest. */
+  const readings = new Map<string, Map<string, { until: number; reading: Promise<WidgetReading> }>>();
+  const build = (person: UserRow) => {
+    const scope = `${person.role}|${person.host_business_id ?? ''}`;
+    const hit = readings.get(person.id)?.get(scope);
+    if (hit && now() < hit.until) return hit.reading;
+    const at = now();
+    const entry = { until: at + LIVE_TTL_MS, reading: buildReading(db, person, at, market) };
+    if (readings.size >= READINGS_MAX) readings.clear();
+    const mine = readings.get(person.id) ?? new Map<string, typeof entry>();
+    readings.set(person.id, mine.set(scope, entry));
+    entry.reading.then(r => {
+      const ttl = r.launches.some(l => l.state === 'live') ? LIVE_TTL_MS : READING_TTL_MS;
+      const opens = r.launches.filter(l => l.state === 'soon' && l.opensAt !== undefined).map(l => (l.opensAt! - SWIFT_EPOCH_S) * 1000);
+      entry.until = Math.min(at + ttl, ...opens);
+    }, () => { entry.until = 0; });
+    return entry.reading;
+  };
+  /** A refusal or an ended session is believed only after the row itself has been read again. */
+  const read = async (record: GlanceRecord): Promise<WidgetReading | 'refused'> => {
+    const once = () => widgetReading(db, record, now(), market, build);
+    try {
+      const out = await once();
+      return out === 'refused' && await store.reread(record) ? once() : out;
+    } catch (error) {
+      if (error instanceof SessionOver && await store.reread(record)) return once();
+      throw error;
+    }
   };
   const send = async (kind: 'widgets' | 'background', token: string): Promise<GlancePushResult> => {
     const r = await sender.sendWidgetRefresh(token, kind);
     return { sent: r.ok, dead: r.gone, reason: r.skipped ? 'APNS_NOT_CONFIGURED' : r.error };
   };
   const switches = { readingOn: () => env.WIDGET_GLANCE !== 'off', pushOn: () => env.WIDGET_PUSH !== 'off' };
-  const glance = createGlance({ store, send, now, read: record => widgetReading(db, record, now(), market), ...switches });
+  const glance = createGlance({ store, send, now, read, ...switches });
 
-  /** One pass over a change: each reading is made once, however many devices share it. */
-  const pass = new Map<string, WidgetReading | 'refused'>();
-  const same = (r: GlanceRecord) => `${r.owner}|${r.scope}`;
-  const notifier = createGlance({
-    store: { ...store, byOwner: async owner => [...(index ?? [])].filter(([, r]) => r.owner === owner && pass.has(same(r))).map(([id, record]) => ({ id, record })) },
-    send, now, read: async record => pass.get(same(record))!, ...switches,
-  });
-  const urgent = new Set<string>();
-  const dispatch = createOwnerDispatch({
-    owners: async () => [...new Set([...(await holders()).values()].map(r => r.owner))],
-    changed: owner => notifier.changed(owner, { urgent: urgent.has(owner) }),
-    now,
-  });
-
-  /** One small query that moves when anything a reading is made of may have moved. */
-  const fingerprint = async () => {
-    const row = await db.prepare(`SELECT
-      (SELECT COUNT(*) || ':' || COALESCE(MAX(updated_at), '') FROM orders) AS o,
-      (SELECT COUNT(*) || ':' || COALESCE(MAX(updated_at), '') FROM launches) AS l,
-      (SELECT COUNT(*) FROM launches WHERE status = 'LIVE' AND starts_at <= ?) AS opened,
-      (SELECT COUNT(*) || ':' || COALESCE(MAX(updated_at), '') FROM collaborations) AS c,
-      (SELECT COUNT(*) || ':' || COALESCE(MAX(updated_at), '') FROM products) AS p,
-      (SELECT COUNT(*) || ':' || COALESCE(MAX(updated_at), '') FROM supplier_profiles) AS s`).get<Row>(new Date(now()).toISOString());
-    return JSON.stringify([row, Math.floor(now() / SLOT_MS)]);
-  };
-  let last = '';
-  let running: Promise<void> | null = null;
-
-  async function push() {
-    if (env.WIDGET_GLANCE === 'off' || env.WIDGET_PUSH === 'off' || !sender.configured()) return;
-    const all = await holders();
-    if (![...all.values()].some(r => r.push || r.device)) return;
-    const mark = await fingerprint();
-    if (mark === last) return;
-    pass.clear();
-    const hashes = new Map<string, string>();
-    for (const record of all.values()) {
-      if (!(record.push || record.device) || pass.has(same(record))) continue;
-      try {
-        const reading = await widgetReading(db, record, now(), market);
-        pass.set(same(record), reading);
-        const hot = reading !== 'refused' && urgentReading(reading);
-        if (hot) urgent.add(record.owner); else urgent.delete(record.owner);
-        // With the time slot: a change held back by the gap is looked at again in the next slot, not forgotten.
-        const slot = hot ? 0 : Math.floor(now() / SLOT_MS);
-        hashes.set(record.owner, `${hashes.get(record.owner) ?? ''}${reading === 'refused' ? reading : glanceHash(reading)}:${slot};`);
-      } catch (error) {
-        if (!(error instanceof SessionOver)) console.warn(JSON.stringify({ severity: 'WARNING', event: 'widget_reading_failed', error: error instanceof Error ? error.message.slice(0, 80) : 'unknown' }));
-      }
-    }
-    if (hashes.size) await dispatch.run(() => hashes);
-    last = mark;
+  let anyHolder = { at: -Infinity, yes: false };
+  async function hasHolders() {
+    if (anyHolder.yes || now() - anyHolder.at < HAS_HOLDERS_TTL_MS) return anyHolder.yes;
+    anyHolder = { at: now(), yes: !!(await db.prepare('SELECT 1 AS x FROM majal_widget_keys WHERE push IS NOT NULL OR device IS NOT NULL LIMIT 1').get<Row>()) };
+    return anyHolder.yes;
   }
+
+  /** Held back by the gap, or not delivered: looked at again with the first write after its time. */
+  const deferred = new Map<string, { at: number; tries: number }>();
+
+  async function tell(records: Array<{ id: string; record: GlanceRecord }>, owner: string) {
+    const tries = deferred.get(owner)?.tries ?? 0;
+    deferred.delete(owner);
+    const notifier = createGlance({ store: { ...store, byOwner: async () => records }, send, now, read, ...switches });
+    try {
+      let urgent = false;
+      let wait: number | undefined;
+      for (const { record } of records) {
+        const reading = await read(record);
+        if (reading === 'refused') continue;
+        if (urgentReading(reading)) urgent = true;
+        const hash = glanceHash(reading);
+        const until = Number(record.toldAt || 0) + GLANCE_MIN_GAP_MS;
+        if (hash !== record.seen && hash !== record.told && now() < until) wait = Math.min(wait ?? until, until);
+      }
+      await notifier.changed(owner, { urgent });
+      if (wait !== undefined && !urgent) deferred.set(owner, { at: wait, tries: 0 });
+    } catch (error) {
+      if (error instanceof SessionOver) return;
+      if (tries < 2) deferred.set(owner, { at: now(), tries: tries + 1 });
+      console.warn(JSON.stringify({ severity: 'WARNING', event: 'widget_push_failed', error: error instanceof Error ? error.message.slice(0, 80) : 'unknown' }));
+    }
+  }
+
+  let since = now() - OVERLAP_MS;
+  async function push() {
+    if (env.WIDGET_GLANCE === 'off') return;
+    const at = now();
+    const owners = await affectedOwners(db, new Date(since).toISOString(), new Date(at).toISOString());
+    since = at - OVERLAP_MS;
+    if (owners.size) shared = null;
+    for (const owner of owners) readings.delete(owner);
+    for (const [owner, due] of deferred) if (due.at <= at) owners.add(owner);
+    if (env.WIDGET_PUSH === 'off' || !sender.configured() || !owners.size || !(await hasHolders())) return;
+    const held = new Map<string, Array<{ id: string; record: GlanceRecord }>>();
+    for (const some of chunks([...owners])) {
+      const rows = await db.prepare(`SELECT * FROM majal_widget_keys WHERE (push IS NOT NULL OR device IS NOT NULL) AND owner IN (${marks(some)})`).all<Row>(...some);
+      for (const row of rows) held.set(String(row.owner), [...(held.get(String(row.owner)) ?? []), { id: String(row.id), record: recordOf(row) }]);
+    }
+    for (const [owner, records] of held) await tell(records, owner);
+  }
+
+  const spaced = spacedRunner(() => push().catch(error => {
+    console.warn(JSON.stringify({ severity: 'WARNING', event: 'widget_push_failed', error: error instanceof Error ? error.message.slice(0, 80) : 'unknown' }));
+  }), deps.gapMs ?? RUN_GAP_MS, now);
 
   return {
     has: (key: string) => store.has(glanceSha(key)),
+    /** Memory only: whether this key was recently found. */
+    cached: (key: string) => store.cached(glanceSha(key)),
     async enroll(session: { userId: string; role: string; org: string; tokenHash: string; expiresAt: string }, body: Record<string, unknown>) {
       const scope: Scope = { session: session.tokenHash, expires: session.expiresAt, role: session.role, org: session.org };
       const answer = await glance.enroll({ key: body?.key, owner: session.userId, language: body?.language, deviceId: body?.deviceId, device: body?.device, scope: JSON.stringify(scope) });
-      if (answer.status === 200) dispatch.add(session.userId);
+      if (answer.status === 200) { anyHolder = { at: now(), yes: true }; readings.delete(session.userId); }
       return answer;
     },
     async snapshot(key: string, input: { known?: unknown; push?: unknown }) {
@@ -330,12 +423,8 @@ export function createWidgets(deps: { db: MajalDatabase; sender: WidgetSender; n
       }
     },
     revoke: glance.revoke,
-    /** After the Live Activity run. One at a time, and never a reason for that run to fail. */
-    changed(): Promise<void> {
-      running ??= push().catch(error => { console.warn(JSON.stringify({ severity: 'WARNING', event: 'widget_push_failed', error: error instanceof Error ? error.message.slice(0, 80) : 'unknown' })); })
-        .finally(() => { running = null; });
-      return running;
-    },
+    /** After something was written. One run at a time, calls in between share the next, and never a reason for the caller to fail. */
+    changed: spaced,
   };
 }
 export type Widgets = ReturnType<typeof createWidgets>;
@@ -343,14 +432,14 @@ export type Widgets = ReturnType<typeof createWidgets>;
 // ---------------------------------------------------------------------------------------------------------------- routes
 
 /** `limit(name, per10Minutes, options)` is built where the shared rate-limit store lives (server.ts). */
-export type WidgetLimit = (name: string, limit: number, options?: { key?: (req: Request) => string; skip?: (req: Request) => Promise<boolean> | boolean }) => RequestHandler;
+export type WidgetLimit = (name: string, limit: number, options?: { key?: (req: Request) => string; skip?: (req: Request) => Promise<boolean> | boolean; only401?: boolean }) => RequestHandler;
 
 export function createWidgetRouter(db: MajalDatabase, authConfig: AuthConfig, widgets: Widgets, limit: WidgetLimit) {
   const router = Router();
   const keyOf = (req: Request) => glanceBearer(req.headers.authorization);
   const isKnown = async (req: Request) => { const key = keyOf(req); return key ? widgets.has(key) : false; };
-  // A known key has its own budget; only strangers share a small one for their address.
-  const stranger = limit('widget-unknown', 30, { skip: isKnown });
+  // Refused calls are counted per address and stopped before anything is looked up; a key already in memory is never stopped.
+  const stranger = limit('widget-unknown', 30, { skip: req => !!keyOf(req) && widgets.cached(keyOf(req)), only401: true });
   const holder = limit('widget-key', 60, { key: req => glanceSha(keyOf(req)), skip: async req => !(await isKnown(req)) });
   const answer = (fn: (req: Request) => Promise<{ status: number; body?: object }>): RequestHandler => async (req, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');

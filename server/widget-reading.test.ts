@@ -7,7 +7,7 @@ import { rateLimit } from 'express-rate-limit';
 import { createAuthRouter, createUser } from './auth';
 import type { ApnsResult } from './apns-push';
 import { openTestDatabase } from './test-db';
-import { createWidgetRouter, createWidgets } from './widget-reading';
+import { affectedOwners, createWidgetRouter, createWidgets } from './widget-reading';
 
 const config = {
   production: false, sessionSecret: 'test-session-secret-that-is-long-enough-123456',
@@ -31,11 +31,11 @@ async function setup() {
   await db.prepare("INSERT INTO orders(id,launch_id,consumer_user_id,units,unit_price_fils,total_fils,status,created_at,updated_at) VALUES('o1','lch_w',?,2,10000,20000,'PAID',?,?)").run(buyer, at, at);
   const sent: string[] = [];
   const sender = { configured: () => true, sendWidgetRefresh: async (token: string, kind: 'widgets' | 'background'): Promise<ApnsResult> => { sent.push(`${kind}:${token}`); return { ok: true, gone: false, status: 200 }; } };
-  const widgets = createWidgets({ db, sender, now: () => clock.now, env: {} });
+  const widgets = createWidgets({ db, sender, now: () => clock.now, env: {}, gapMs: 0 });
   const app = express();
   app.use(express.json());
   app.use('/api/v1/auth', createAuthRouter(db, config));
-  app.use('/api/v1/widget', createWidgetRouter(db, config, widgets, (_n, limit, o = {}) => rateLimit({ windowMs: 600_000, limit, ...(o.key ? { keyGenerator: o.key } : {}), ...(o.skip ? { skip: o.skip } : {}), validate: false })));
+  app.use('/api/v1/widget', createWidgetRouter(db, config, widgets, (_n, limit, o = {}) => rateLimit({ windowMs: 600_000, limit, ...(o.only401 ? { skipSuccessfulRequests: true, requestWasSuccessful: (_q, r) => r.statusCode !== 401 } : {}), ...(o.key ? { keyGenerator: o.key } : {}), ...(o.skip ? { skip: o.skip } : {}), validate: false })));
   const server = app.listen(0);
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const login = async (email: string) => {
@@ -115,5 +115,42 @@ test('a push goes only on a real change, one per gap, and revoke removes the key
     assert.equal((await t.post('revoke', {}, auth)).status, 200);
     assert.equal((await t.post('snapshot', {}, auth)).status, 401);
     assert.equal((await t.db.prepare('SELECT COUNT(*) AS c FROM majal_widget_keys').get<{ c: number }>())!.c, 0);
+  } finally { await t.close(); }
+});
+
+test('a key enrolled again elsewhere is not refused from the remembered record', async () => {
+  const t = await setup();
+  try {
+    const { key, auth } = await t.enroll();
+    assert.equal((await t.post('snapshot', {}, auth)).status, 200);
+    // Another instance: a new session takes over the same row, and the old session ends.
+    const row = await t.db.prepare('SELECT scope FROM majal_widget_keys').get<{ scope: string }>();
+    const scope = JSON.parse(row!.scope);
+    await t.db.prepare('UPDATE sessions SET token_hash = ? WHERE token_hash = ?').run('moved', scope.session);
+    await t.db.prepare('UPDATE majal_widget_keys SET scope = ?').run(JSON.stringify({ ...scope, session: 'moved' }));
+    assert.equal((await t.post('snapshot', {}, { authorization: `Bearer ${key}` })).status, 200);
+  } finally { await t.close(); }
+});
+
+test('refused calls are limited per address before any lookup, and a remembered key is not', async () => {
+  const t = await setup();
+  try {
+    const { auth } = await t.enroll();
+    assert.equal((await t.post('snapshot', {}, auth)).status, 200);
+    for (let i = 0; i < 30; i++) assert.equal((await t.post('snapshot', {}, { authorization: `Bearer ${randomBytes(32).toString('hex')}` })).status, 401);
+    assert.equal((await t.post('snapshot', {}, { authorization: `Bearer ${randomBytes(32).toString('hex')}` })).status, 429);
+    assert.equal((await t.post('snapshot', {}, auth)).status, 200);
+  } finally { await t.close(); }
+});
+
+test('a write concerns only its own people', async () => {
+  const t = await setup();
+  try {
+    const stranger = (await createUser(t.db, { name: 'غريبة', email: 'other@w.test', password, role: 'CONSUMER' })).id;
+    const now = iso(t.clock.now);
+    await t.db.prepare("UPDATE orders SET updated_at = ? WHERE id = 'o1'").run(now);
+    const owners = await affectedOwners(t.db, iso(t.clock.now - 1000), now);
+    assert.ok(owners.has(t.buyer));
+    assert.ok(!owners.has(stranger));
   } finally { await t.close(); }
 });

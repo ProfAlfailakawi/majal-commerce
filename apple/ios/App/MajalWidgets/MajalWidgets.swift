@@ -168,6 +168,7 @@ struct MajalNowView: View {
                 switch family {
                 case .accessoryInline:
                     Label(words.map { [$0.number, $0.line].compactMap { $0 }.joined(separator: " ") } ?? "افتح مجال", systemImage: words?.symbol ?? "sparkles")
+                        .privacySensitive()
                 case .accessoryCircular:
                     ZStack {
                         AccessoryWidgetBackground()

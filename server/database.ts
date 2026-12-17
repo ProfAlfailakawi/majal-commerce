@@ -1942,6 +1942,8 @@ const migrations = [
         updated_at BIGINT NOT NULL
       );
       CREATE INDEX IF NOT EXISTS idx_majal_widget_keys_owner ON majal_widget_keys(owner);
+      CREATE INDEX IF NOT EXISTS idx_orders_updated ON orders(updated_at);
+      CREATE INDEX IF NOT EXISTS idx_launches_updated ON launches(updated_at);
     `
   }
 ] as const;
