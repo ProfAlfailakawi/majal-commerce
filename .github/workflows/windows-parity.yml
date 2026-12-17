@@ -36,8 +36,35 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               print("allowed=" + str(allowed).lower(), file=output)
           PYTHON
+      - name: Check the standing Lock Screen exception
+        id: lockscreen_scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          python3 - <<'LOCKRULE'
+          import os, re, subprocess
+          # Owner-approved standing exception (Dec 2026): Windows has no Lock Screen cards. It applies only when every native
+          # change is an Apple Lock Screen file and the PR explains it under "## Windows exception" with "ActivityKit-only".
+          changed = subprocess.check_output(
+              ["git", "diff", "--name-only", os.environ["BASE_SHA"] + "..." + os.environ["HEAD_SHA"]], text=True).splitlines()
+          native = [f for f in changed if f.startswith(("apple/", "android/", "google/", "play/"))
+                    and not f.endswith((".md", ".png")) and ".xcassets/" not in f]
+          surface = re.compile(
+              r"^apple/(LiveActivityKit/.+|NativeTests/.+\.swift|ios/App/App\.xcodeproj/project\.pbxproj"
+              r"|ios/App/.*(Live|Lock|Card|Calm|Moment|Widgets|NativeShell|Companion|Listen|Components|MirasShared"
+              r"|AskScreen|AccountScreen|OrbitDesign|OrbitScreen|HarisNative|HarisLogic)[^/]*\.swift)$")
+          section = re.search(r"(?im)^## Windows exception\s*\n([^#]+)", os.environ.get("PR_BODY") or "")
+          reason = section.group(1).strip() if section else ""
+          core = any(re.search(r"(Live|Lock)[^/]*\.swift$|^apple/LiveActivityKit/", f) for f in native)
+          allowed = bool(native) and core and all(surface.match(f) for f in native) \
+              and "ActivityKit-only" in reason and len(reason) >= 60
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print("allowed=" + str(allowed).lower(), file=output)
+          LOCKRULE
       - name: Require a Windows implementation with native changes
-        if: steps.widgetkit_scope.outputs.allowed != 'true'
+        if: steps.widgetkit_scope.outputs.allowed != 'true' && steps.lockscreen_scope.outputs.allowed != 'true'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
