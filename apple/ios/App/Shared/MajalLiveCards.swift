@@ -182,6 +182,21 @@ enum MajalLiveCards {
     }
 }
 
+/// The person's «شاشة القفل» switch (`LiveCalmSettings.allOff`, under `majal.live.calm.*`). Off means no card starts and the
+/// server holds no start token for this phone. It belongs to the device, so signing out keeps it.
+enum MajalLiveSwitch {
+    static func isOn(_ defaults: UserDefaults) -> Bool {
+        !LiveCalmStore(prefix: "majal.live", defaults: defaults).load("settings", default: LiveCalmSettings()).allOff
+    }
+    static func set(_ on: Bool, _ defaults: UserDefaults) {
+        let store = LiveCalmStore(prefix: "majal.live", defaults: defaults)
+        var settings = store.load("settings", default: LiveCalmSettings())
+        settings.allOff = !on
+        store.save(settings, "settings")
+    }
+    static var isOn: Bool { isOn(.standard) }
+}
+
 // MARK: - Phase 10: the one celebration and the season touch (apple/LiveActivityKit/BEAUTY.md)
 //
 // Only ONE ending of Majal celebrates (charter 4.4 «تم التوصيل»): a customer's own order that was handed over, as a read-only status.
