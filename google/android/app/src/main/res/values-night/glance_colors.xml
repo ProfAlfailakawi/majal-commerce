@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="gw_ground">#1B1425</color>
+    <color name="gw_ground_deep">#100C17</color>
+    <color name="gw_ink">#F5F0FB</color>
+    <color name="gw_quiet">#B8F5F0FB</color>
+    <color name="gw_dim">#8CF5F0FB</color>
+    <color name="gw_accent">#BC9DE6</color>
+    <color name="gw_velvet">#5F3F8C</color>
+    <color name="gw_shade">#3D2660</color>
+    <color name="gw_back">#293D2660</color>
+    <color name="gw_glow">#66FBDA92</color>
+</resources>

@@ -1,0 +1,20 @@
+apply plugin: 'com.android.library'
+
+android {
+    namespace = 'kw.edu.glancekit'
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        minSdkVersion rootProject.ext.minSdkVersion
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+}
+
+dependencies {
+    implementation "androidx.core:core:1.17.0"
+    implementation project(':capacitor-android')
+    implementation platform('com.google.firebase:firebase-bom:35.3.0')
+    implementation 'com.google.firebase:firebase-messaging'
+    testImplementation "junit:junit:$junitVersion"
+    // The platform's org.json is a stub in local unit tests.
+    testImplementation "org.json:json:20240303"
+}

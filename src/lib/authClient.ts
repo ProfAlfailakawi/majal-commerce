@@ -152,6 +152,8 @@ export async function register(input: {
 }
 
 export async function logout() {
+  // Android app: the Home Screen widgets are wiped at once (the server withdraws their key with the session anyway).
+  (globalThis as { Capacitor?: { Plugins?: { Glance?: { clear(): Promise<void> } } } }).Capacitor?.Plugins?.Glance?.clear().catch(() => {});
   // Before the request: an explicit sign-out is never read as expiry, even if the server says 401.
   setSessionEnd(null);
   await request<void>('/api/v1/auth/logout', { method: 'POST' });

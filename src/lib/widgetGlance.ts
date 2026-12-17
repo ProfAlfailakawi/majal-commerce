@@ -1,5 +1,5 @@
 /**
- * GlanceKit's server half (the phone half is apple/GlanceKit). The same file in every app's server: change it in
+ * GlanceKit's server half (the phone half is apple/GlanceKit and google/android/GlanceKit). The same file in every app's server: change it in
  * Order-New-2026 first, then copy it. It knows nothing about orders, lectures or any other app's data.
  *
  * A widget holds one random key. The server keeps only its SHA-256, with whose reading it opens. The key is read-only:
@@ -18,6 +18,8 @@ export type GlanceRecord = {
   push?: string | null;
   /** The app's ordinary APNs token, used only for a silent refresh on iOS 17 to 25. */
   device?: string | null;
+  /** An Android widget's FCM registration token. Never set beside the APNs two. */
+  fcm?: string | null;
   /** The reading this phone last fetched, and the one it was last told about. */
   seen?: string | null;
   told?: string | null;
@@ -40,6 +42,8 @@ export type GlanceOptions = {
   /** The words-only reading; null when there is nothing to show; 'refused' when this person may no longer see it. Throws when the data could not be read. */
   read(record: GlanceRecord): Promise<object | null | 'refused'>;
   send(kind: 'widgets' | 'background', token: string): Promise<GlancePushResult>;
+  /** The Android refresh. A server without it leaves Android widgets to their own schedule. */
+  sendFcm?(token: string): Promise<GlancePushResult>;
   now?: () => number;
   /** The kill switches, read on every call. */
   readingOn?: () => boolean;
@@ -56,6 +60,7 @@ const TOUCH_AFTER_MS = 24 * 60 * 60 * 1000;
 export const glanceSha = (value: string) => createHash('sha256').update(value).digest('hex');
 export const validGlanceKey = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 export const validApnsToken = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{16,400}$/.test(value);
+export const validFcmToken = (value: unknown): value is string => typeof value === 'string' && value.length >= 80 && value.length <= 4096 && /^[A-Za-z0-9_:-]+$/.test(value);
 export const glanceBearer = (header: unknown): string => {
   const key = /^Bearer ([a-f0-9]{64})$/.exec(String(header ?? ''))?.[1];
   return key ?? '';
@@ -67,6 +72,23 @@ export function glanceApns(kind: 'widgets' | 'background', bundleId: string): { 
   return kind === 'widgets'
     ? { headers: { 'apns-push-type': 'widgets', 'apns-topic': `${bundleId}.push-type.widgets`, 'apns-priority': '10' }, body: JSON.stringify({ aps: { 'content-changed': true } }) }
     : { headers: { 'apns-push-type': 'background', 'apns-topic': bundleId, 'apns-priority': '5' }, body: JSON.stringify({ aps: { 'content-available': 1 }, glance: 1 }) };
+}
+
+/** The Android refresh over the server's own Firebase Messaging: data only, normal priority, no content. */
+export function glanceFcmSender(messaging: () => { send(message: any): Promise<string> } | null) {
+  return async (token: string): Promise<GlancePushResult> => {
+    const at = messaging();
+    if (!at) return { sent: false, reason: 'FCM_NOT_CONFIGURED' };
+    try {
+      await at.send({ token, data: { glance: '1' }, android: { priority: 'normal', ttl: 60 * 60 * 1000, collapseKey: 'glance' } });
+      return { sent: true };
+    } catch (error: any) {
+      const code = String(error?.code || '');
+      // The message is fixed, so an «invalid argument» can only be the token.
+      const dead = ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token', 'messaging/invalid-argument'].includes(code);
+      return { sent: false, dead, reason: code || 'FCM_SEND_FAILED' };
+    }
+  };
 }
 
 type Answer = { status: number; body?: object };
@@ -101,7 +123,7 @@ export function createGlance(options: GlanceOptions) {
     return { status: 200, body: { ok: true } };
   }
 
-  async function snapshot(key: string, input: { known?: unknown; push?: unknown }): Promise<Answer> {
+  async function snapshot(key: string, input: { known?: unknown; push?: unknown; fcm?: unknown }): Promise<Answer> {
     if (!readingOn()) return { status: 503 };
     if (!validGlanceKey(key)) return { status: 401 };
     const id = glanceSha(key);
@@ -114,6 +136,7 @@ export function createGlance(options: GlanceOptions) {
     const patch: Partial<GlanceRecord> = {};
     const push = String(input.push ?? '').toLowerCase();
     if (validApnsToken(push) && push !== record.push) patch.push = push;
+    if (validFcmToken(input.fcm) && input.fcm !== record.fcm) patch.fcm = input.fcm;
     if (hash !== record.seen) patch.seen = hash;
     if (Object.keys(patch).length || now() - record.updatedAt > TOUCH_AFTER_MS) await store.patch(id, { ...patch, updatedAt: now() });
     if (!reading) return { status: 204 };
@@ -137,17 +160,18 @@ export function createGlance(options: GlanceOptions) {
     await Promise.all((await store.byOwner(owner)).map(async ({ id, record }) => {
       const at = now();
       if (at - record.updatedAt > GLANCE_TTL_MS) { await store.remove(id); return; }
-      if (!record.push && !record.device) return;
+      const fcm = options.sendFcm && record.fcm;
+      if (!record.push && !record.device && !fcm) return;
       const reading = await options.read(record);
       if (reading === 'refused') { await store.remove(id); return; }
       const hash = reading ? glanceHash(reading) : 'empty';
       if (hash === record.seen || hash === record.told) return;
       if (!urgent && at - Number(record.toldAt || 0) < GLANCE_MIN_GAP_MS) return;
-      const kind = record.push ? 'widgets' : 'background';
-      const result = await options.send(kind, String(record.push || record.device));
-      if (result.dead) await store.patch(id, record.push ? { push: null } : { device: null });
+      const apple = record.push || record.device;
+      const result = apple ? await options.send(record.push ? 'widgets' : 'background', apple) : await options.sendFcm!(String(fcm));
+      if (result.dead) await store.patch(id, record.push ? { push: null } : record.device ? { device: null } : { fcm: null });
       else if (result.sent) { told += 1; await store.patch(id, { told: hash, toldAt: at }); }
-      else if (result.reason !== 'APNS_NOT_CONFIGURED') failed += 1;
+      else if (result.reason !== 'APNS_NOT_CONFIGURED' && result.reason !== 'FCM_NOT_CONFIGURED') failed += 1;
     }));
     // The caller tries this person again later.
     if (failed) throw new Error('GLANCE_PUSH_FAILED');

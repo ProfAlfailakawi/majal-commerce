@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="104dp" android:height="60dp" android:viewportWidth="104" android:viewportHeight="60">
+    <path android:fillColor="@color/gw_back" android:pathData="M0,0h104v60h-104z" />
+    <path android:fillColor="@color/gw_glow" android:pathData="M22,38a30,20 0,1 0,60 0a30,20 0,1 0,-60 0z" />
+    <path android:fillColor="@color/gw_accent" android:pathData="M30,48h44v3h-44z" />
+    <path android:fillColor="@color/gw_velvet" android:pathData="M0.0,0 L32.3,0 Q32.3,25.2 8.3,37.2 Q8.3,50.4 17.1,60 Q14.2,55 11.4,60 Q8.5,55 5.7,60 Q2.8,55 0.0,60 Z" />
+    <path android:fillColor="@color/gw_shade" android:pathData="M104.0,0 L71.7,0 Q71.7,25.2 95.7,37.2 Q95.7,50.4 86.9,60 Q89.8,55 92.6,60 Q95.5,55 98.3,60 Q101.2,55 104.0,60 Z" />
+    <path android:fillColor="@color/gw_shade" android:pathData="M0,0 L104,0 L104,7 Q93.6,15 83.2,7 Q72.8,15 62.4,7 Q52.0,15 41.6,7 Q31.2,15 20.8,7 Q10.4,15 0.0,7 Z" />
+</vector>

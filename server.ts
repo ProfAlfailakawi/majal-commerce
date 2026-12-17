@@ -34,7 +34,7 @@ import { deliveryReadiness, startNotificationDeliveryWorker } from './server/del
 import { apnsReadiness, createApnsSender } from './server/apns-push';
 import { createWidgetRouter, createWidgets } from './server/widget-reading';
 import { createLiveActivityRouter, dispatchLiveActivities } from './server/live-activity';
-import { createMajalLiveFcmSender } from './server/live-activity-fcm';
+import { createMajalLiveFcmSender, createMajalWidgetFcmSender } from './server/live-activity-fcm';
 import { createGoogleIdTokenVerifier, createWakeBooker, liveWakeAuth, spacedRunner } from './server/live-activity-wake';
 import { installProcessSafetyHandlers, reportError, reportSweeperError, requestTelemetry, resolveTrustProxyHops, structuredLog } from './server/observability';
 import { secureStorageReadiness } from './server/secure-storage';
@@ -250,7 +250,7 @@ async function initializeApplication(app: express.Express) {
     return queue && url && serviceAccount ? { queue, url, serviceAccount } : null;
   });
   // Home Screen widgets: a read-only key per device and an «ask again» push; no data travels in the push.
-  const widgets = createWidgets({ db: realDb, sender: liveSender });
+  const widgets = createWidgets({ db: realDb, sender: liveSender, fcm: createMajalWidgetFcmSender() });
   app.use('/api/v1/widget', createWidgetRouter(realDb, authConfig, widgets, (name, limit, options = {}) => expressRateLimit({
     ...limitOptions(limit, 10 * 60_000, name),
     ...(options.key ? { keyGenerator: options.key } : {}),

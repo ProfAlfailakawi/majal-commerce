@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gw_now_name">مجال · الآن</string>
+    <string name="gw_now_description">ما يخصّ دورك الآن: طلبك، أو ما تبقّى من إطلاقك، أو ما ينتظر التسليم.</string>
+    <string name="gw_launch_name">مجال · الإطلاق القادم</string>
+    <string name="gw_launch_description">موعد الإطلاق، ثم «متاح الآن»، ثم «نفدت الكمية».</string>
+    <string name="gw_brand">مجال</string>
+    <string name="gw_sample_now">طلبك قيد التجهيز</string>
+    <string name="gw_sample_launch">إطلاق تجريبي</string>
+    <string name="gw_sample_stage">متاح الآن</string>
+</resources>

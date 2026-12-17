@@ -51,6 +51,21 @@
             android:name=".MajalLiveHideReceiver"
             android:exported="false" />
 
+        <!-- Home Screen widgets (GlanceKit). -->
+        <meta-data android:name="kw.edu.glancekit.app" android:value="kw.edu.majal.app.MajalGlanceApp" />
+        <receiver android:name=".MajalNowWidget" android:exported="false" android:label="@string/gw_now_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_majal_now_info" />
+        </receiver>
+        <receiver android:name=".MajalLaunchWidget" android:exported="false" android:label="@string/gw_launch_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_majal_launch_info" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
