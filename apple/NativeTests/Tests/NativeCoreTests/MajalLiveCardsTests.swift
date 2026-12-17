@@ -216,3 +216,17 @@ final class MajalLiveCardsTests: XCTestCase {
         "It is time"
     ]
 }
+
+/// «شاشة القفل»: the switch is on until the person says otherwise, stays off across launches, and comes back on.
+final class MajalLiveSwitchTests: XCTestCase {
+    func testOffPersistsAndOnRestores() throws {
+        let suite = "majal.live.test.switch"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite)); defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertTrue(MajalLiveSwitch.isOn(defaults))
+        MajalLiveSwitch.set(false, defaults)
+        XCTAssertFalse(MajalLiveSwitch.isOn(try XCTUnwrap(UserDefaults(suiteName: suite))))
+        MajalLiveSwitch.set(true, defaults)
+        XCTAssertTrue(MajalLiveSwitch.isOn(defaults))
+    }
+}

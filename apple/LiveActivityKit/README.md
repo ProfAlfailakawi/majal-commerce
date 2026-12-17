@@ -12,6 +12,7 @@ each repository at `apple/LiveActivityKit/`. The source of truth is `ProfAlfaila
 | `Sources/LiveKitCalm.swift` | app | calm charter rules, pure: priority pick and «و2 غيرها», lifetime and freshness, countdown, quiet hours, alert verdict, fallback decision, permission moment |
 | `Sources/LiveKitCalmState.swift` | app | what the charter remembers: hide memory, the person's switches, counters and their export, `LiveCalmStore` |
 | `Sources/LiveKitControlCenter.swift` | app | `LiveControlCenterView`: one settings page (cards, alerts, quiet hours), injected model, system colours only |
+| `Sources/LiveKitScreenPage.swift` | app | `LiveScreenPage`: the one «شاشة القفل» page (card preview, main switch, kinds, sound, quiet hours, system-off state) |
 | `Sources/LiveKitPatterns.swift` | app and widgets | the shared patterns, pure: long job, shared card, queue, approval path, deadline, audio, widget handoff, broadcast gate, stand scale, shape geometry. See `PATTERNS.md` |
 | `Sources/LiveKitPatternViews.swift` | app and widgets | `LiveTheme`, `LiveSurface`, `LivePatternView` (one hero, seven surfaces), the nine progress shapes, `LivePriorityChip` |
 | `Sources/LiveKitSeasons.swift` | app and widgets | Phase 10 seasons, pure: Umm al-Qura Ramadan table 1445-1465 AH, injected exam and competition windows, season visuals. See `BEAUTY.md` |

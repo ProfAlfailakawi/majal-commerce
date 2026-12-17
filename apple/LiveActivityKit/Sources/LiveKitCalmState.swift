@@ -124,6 +124,8 @@ struct LiveCalmSettings: Codable, Equatable {
     var mutedAlerts: Set<String> = []
     var quiet = LiveQuietHours()
     var fallback = LiveFallbackPolicy()
+    /// The page's one main switch. On top of the per-kind choices, which it keeps: switching back on restores them.
+    var allOff = false
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -132,10 +134,11 @@ struct LiveCalmSettings: Codable, Equatable {
         mutedAlerts = try c.decodeIfPresent(Set<String>.self, forKey: .mutedAlerts) ?? []
         quiet = try c.decodeIfPresent(LiveQuietHours.self, forKey: .quiet) ?? LiveQuietHours()
         fallback = try c.decodeIfPresent(LiveFallbackPolicy.self, forKey: .fallback) ?? LiveFallbackPolicy()
+        allOff = try c.decodeIfPresent(Bool.self, forKey: .allOff) ?? false
     }
-    private enum Keys: String, CodingKey { case disabledCards, mutedAlerts, quiet, fallback }
+    private enum Keys: String, CodingKey { case disabledCards, mutedAlerts, quiet, fallback, allOff }
 
-    func cardAllowed(kind: String) -> Bool { !disabledCards.contains(kind) }
+    func cardAllowed(kind: String) -> Bool { !allOff && !disabledCards.contains(kind) }
     func alertsAllowed(kind: String) -> Bool { !mutedAlerts.contains(kind) }
 
     mutating func setCard(_ kind: String, on: Bool) {
