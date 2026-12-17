@@ -9,7 +9,8 @@
  * A key is made inside a sign-in and outlives it: it works while it is used and expires after 14 idle days. Signing out, another
  * account on the phone, a password change, a forced sign-out, suspension, deletion or a role change end it: the row is deleted
  * with the session (widget-keys.ts), and every read checks the row, the account, the role and the password again.
- * A key made before this rule (no `secret` in its scope) still stops answering when its session runs out.
+ * It also stops 90 days after the last signed-in enrolment (the app enrols again when opened signed in). An administrator's key,
+ * and a key made before this rule (no `secret` in its scope), still stops answering when its session runs out.
  *
  * WIDGET_GLANCE=off and WIDGET_PUSH=off turn the reading or the pushes off.
  */
@@ -59,10 +60,14 @@ export type WidgetReading = {
 /** A key nobody has read or renewed for this long is over. */
 export const WIDGET_IDLE_MS = 14 * 24 * 60 * 60_000;
 
-type Scope = { session: string; expires: string; role: string; org: string; secret?: string };
+/** Counted from the enrolment that last wrote the key, however much it is used. */
+export const WIDGET_MAX_AGE_MS = 90 * 24 * 60 * 60_000;
+
+/** `kid` is the row's own id, so no other row with the same sign-in can vouch for this one. */
+type Scope = { session: string; expires: string; role: string; org: string; secret?: string; kid?: string; born?: number };
 type UserRow = { id: string; status: string; role: string; host_business_id: string | null };
 
-/** An older key whose session ran out by itself: say nothing, and do not take the phone's reading away. */
+/** An administrator's key, or an older one, whose session ran out by itself: say nothing, and do not take the phone's reading away. */
 export class SessionOver extends Error { constructor() { super('WIDGET_SESSION_OVER'); } }
 
 /** Changes when the password does; the scope never holds the stored hash itself. */
@@ -113,22 +118,23 @@ const fromCard = (s: LiveContentState) => ({
   ...(s.since === undefined ? {} : { since: unix(s.since) }),
 });
 
-/** Who may be answered, checked on every read with one query. Throws SessionOver for an older key whose session ran out. */
+/** Who may be answered, checked on every read with one query. Throws SessionOver for an administrator's or an older key whose session ran out. */
 async function authorize(db: MajalDatabase, record: Pick<GlanceRecord, 'owner' | 'scope'>, now: number): Promise<UserRow | 'refused'> {
   let scope: Scope;
   try { scope = JSON.parse(String(record.scope)) as Scope; } catch { return 'refused'; }
   const user = await db.prepare(`SELECT u.id, u.status, u.role, u.host_business_id, u.password_hash,
-      (SELECT MAX(k.updated_at) FROM majal_widget_keys k WHERE k.owner = u.id AND k.scope = ?) AS key_used,
+      (SELECT MAX(k.updated_at) FROM majal_widget_keys k WHERE k.owner = u.id AND k.scope = ? AND (? = '' OR k.id = ?)) AS key_used,
       (SELECT s.expires_at FROM sessions s WHERE s.token_hash = ? AND s.user_id = u.id) AS session_expires,
       (SELECT 1 FROM organization_memberships m WHERE m.organization_id = u.host_business_id AND m.user_id = u.id AND m.role = u.role AND m.status = 'ACTIVE' LIMIT 1) AS member
-    FROM users u WHERE u.id = ?`).get<UserRow & { password_hash: string; key_used: number | string | null; session_expires: string | null; member: number | null }>(String(record.scope), scope.session, record.owner);
+    FROM users u WHERE u.id = ?`).get<UserRow & { password_hash: string; key_used: number | string | null; session_expires: string | null; member: number | null }>(String(record.scope), scope.kid ?? '', scope.kid ?? '', scope.session, record.owner);
   if (!user || user.status !== 'ACTIVE' || user.role !== scope.role) return 'refused';
   if (isHostRole(user.role) && (!user.member || user.host_business_id !== scope.org)) return 'refused';
   // Deleted with its session (perhaps by another instance), or idle too long.
   if (user.key_used === null || now - num(user.key_used) > WIDGET_IDLE_MS) return 'refused';
   if (scope.secret !== undefined && scope.secret !== secretOf(user.password_hash)) return 'refused';
   const ranOut = now >= Date.parse(scope.expires);
-  if (ranOut && scope.secret === undefined) throw new SessionOver();
+  if (ranOut && (scope.secret === undefined || isAdminRole(user.role))) throw new SessionOver();
+  if (scope.born !== undefined && now - scope.born > WIDGET_MAX_AGE_MS) return 'refused';
   // Gone before its time: ended by something that did not delete the key itself.
   if (!ranOut && !user.session_expires) return 'refused';
   const person: UserRow = { id: user.id, status: user.status, role: user.role, host_business_id: isHostRole(user.role) ? user.host_business_id : null };
@@ -207,7 +213,7 @@ export function sqlGlanceStore(db: MajalDatabase, now: () => number = Date.now) 
   const unknown = new Map<string, number>();
   const ids = new WeakMap<GlanceRecord, string>();
   const remember = (id: string, record: GlanceRecord) => { ids.set(record, id); known.set(id, { at: now(), record }); };
-  const store: GlanceStore & { has(id: string): Promise<boolean>; cached(id: string): boolean; reread(record: GlanceRecord): Promise<boolean> } = {
+  const store: GlanceStore & { has(id: string): Promise<boolean>; cached(id: string): boolean; drop(id: string): void; reread(record: GlanceRecord): Promise<boolean> } = {
     async get(id) {
       const hit = known.get(id);
       if (hit && now() - hit.at < RECORD_TTL_MS) return hit.record;
@@ -248,6 +254,8 @@ export function sqlGlanceStore(db: MajalDatabase, now: () => number = Date.now) 
     async byOwner(owner) {
       return (await db.prepare('SELECT * FROM majal_widget_keys WHERE owner = ? LIMIT 50').all<Row>(owner)).map(row => ({ id: String(row.id), record: recordOf(row) }));
     },
+    /** The row was written elsewhere (enrolment's transaction): read it again next time. */
+    drop(id) { known.delete(id); unknown.delete(id); },
     async has(id) { return (await store.get(id)) !== null; },
     cached(id) { const hit = known.get(id); return !!hit && now() - hit.at < RECORD_TTL_MS; },
     /** Another instance may have enrolled the key again (a new sign-in). True when the row's scope is not the remembered one. */
@@ -424,19 +432,22 @@ export function createWidgets(deps: { db: MajalDatabase; sender: WidgetSender; n
     /** Memory only: whether this key was recently found. */
     cached: (key: string) => store.cached(glanceSha(key)),
     async enroll(session: { userId: string; role: string; org: string; tokenHash: string; expiresAt: string }, body: Record<string, unknown>) {
-      const signedIn = () => db.prepare('SELECT u.password_hash FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND u.id = ?')
-        .get<{ password_hash: string }>(session.tokenHash, session.userId);
-      const person = await signedIn();
-      if (!person) return { status: 401 };
-      const scope: Scope = { session: session.tokenHash, expires: session.expiresAt, role: session.role, org: session.org, secret: secretOf(person.password_hash) };
-      const answer = await glance.enroll({ key: body?.key, owner: session.userId, language: body?.language, deviceId: body?.deviceId, device: body?.device, scope: JSON.stringify(scope) });
-      if (answer.status !== 200) return answer;
-      // Signed out everywhere while the key was being written: it must not survive that.
-      if (!(await signedIn())) { await store.remove(glanceSha(String(body?.key))); return { status: 401 }; }
-      // Another account on this phone ends the last one's key, whether or not the phone managed to say so.
-      await db.prepare('DELETE FROM majal_widget_keys WHERE device_id = ? AND owner <> ?').run(String(body?.deviceId).trim(), session.userId);
-      anyHolder = { at: now(), yes: true };
-      readings.delete(session.userId);
+      const id = glanceSha(String(body?.key));
+      // The session is checked and the key written in one transaction, with the session row locked (PostgreSQL), so a
+      // revocation runs wholly before (no key is made) or wholly after (the key is deleted with it).
+      const answer = await db.transaction(async tx => {
+        const lock = tx.dialect === 'postgres' ? ' FOR UPDATE OF s' : '';
+        const person = await tx.prepare(`SELECT s.expires_at, u.password_hash FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND u.id = ?${lock}`)
+          .get<{ expires_at: string; password_hash: string }>(session.tokenHash, session.userId);
+        if (!person || Date.parse(person.expires_at) <= Date.now()) return { status: 401 };
+        const scope: Scope = { session: session.tokenHash, expires: session.expiresAt, role: session.role, org: session.org, secret: secretOf(person.password_hash), kid: id, born: now() };
+        const out = await createGlance({ store: sqlGlanceStore(tx, now), send, now, read, ...switches })
+          .enroll({ key: body?.key, owner: session.userId, language: body?.language, deviceId: body?.deviceId, device: body?.device, scope: JSON.stringify(scope) });
+        // Another account on this phone ends the last one's key, whether or not the phone managed to say so.
+        if (out.status === 200) await tx.prepare('DELETE FROM majal_widget_keys WHERE device_id = ? AND owner <> ?').run(String(body?.deviceId).trim(), session.userId);
+        return out;
+      });
+      if (answer.status === 200) { store.drop(id); anyHolder = { at: now(), yes: true }; readings.delete(session.userId); }
       return answer;
     },
     async snapshot(key: string, input: { known?: unknown; push?: unknown }) {

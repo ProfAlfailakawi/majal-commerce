@@ -582,8 +582,8 @@ export function requireAuth(db: MajalDatabase, config: AuthConfig) {
     `).get(sha256(token)) as unknown as SessionRow | undefined;
 
     if (!row || new Date(row.expires_at).getTime() <= Date.now() || row.status !== 'ACTIVE') {
-      if (row && row.status !== 'ACTIVE') await dropWidgetKeys(db, row.id);
       if (row) await db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(row.token_hash);
+      if (row && row.status !== 'ACTIVE') await dropWidgetKeys(db, row.id);
       clearSessionCookies(res, config);
       return jsonError(res, 401, 'انتهت الجلسة أو الحساب غير متاح.', 'SESSION_EXPIRED');
     }
@@ -1133,10 +1133,20 @@ export function createAuthRouter(db: MajalDatabase, config: AuthConfig) {
     return res.json({ user: req.auth.user, csrfToken, expiresAt: req.auth.expiresAt });
   });
 
-  router.post('/logout', authenticated, csrfProtected, async (req: AuthenticatedRequest, res) => {
+  // Signing out of a session that has already run out is refused below, but it still ends that session's widget key.
+  // The same proof as a live sign-out: the session cookie and the CSRF token derived from it.
+  const dropRanOutWidgetKey = async (req: AuthenticatedRequest, _res: Response, next: NextFunction) => {
+    const token = parseCookies(req.header('cookie')).get(config.cookieName);
+    if (token && token.length <= 256 && safeTextEqual(req.header('x-csrf-token') ?? '', csrfTokenFor(config, token))) {
+      await dropSessionWidgetKeys(db, sha256(token));
+    }
+    next();
+  };
+
+  router.post('/logout', dropRanOutWidgetKey, authenticated, csrfProtected, async (req: AuthenticatedRequest, res) => {
     if (req.auth) {
-      await dropSessionWidgetKeys(db, req.auth.user.id, req.auth.tokenHash);
       await db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(req.auth.tokenHash);
+      await dropSessionWidgetKeys(db, req.auth.tokenHash);
       await logAuthEvent(db, config, {
         userId: req.auth.user.id,
         email: req.auth.user.email,

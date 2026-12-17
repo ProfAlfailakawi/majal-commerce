@@ -38,13 +38,17 @@ struct MPageData: Equatable {
     var role: String?
     var accountType: String?
     var demo: Bool
+    /// The page says the session ran out by itself (not a sign-out). False whenever it does not say so.
+    var expired = false
 
     static func decode(_ any: Any?) -> MPageData? {
         guard let d = any as? [String: Any], (d["v"] as? Int) == 1 else { return nil }
         let account = (d["account"] as? String).flatMap { $0.isEmpty ? nil : $0 }
-        return MPageData(account: account, authenticated: (d["authenticated"] as? Bool) ?? false,
+        let authenticated = (d["authenticated"] as? Bool) ?? false
+        return MPageData(account: account, authenticated: authenticated,
                          role: d["role"] as? String, accountType: d["accountType"] as? String,
-                         demo: (d["demo"] as? Bool) ?? false)
+                         demo: (d["demo"] as? Bool) ?? false,
+                         expired: !authenticated && (d["ended"] as? String) == "expired")
     }
 }
 

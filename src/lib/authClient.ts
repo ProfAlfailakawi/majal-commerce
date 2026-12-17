@@ -1,4 +1,5 @@
 import { User } from '../types/majal';
+import { setSessionEnd } from './sessionEnd';
 
 export interface AuthSession {
   user: User & { mfaEnabled?: boolean };
@@ -69,6 +70,7 @@ function setSessionHint(on: boolean) {
 function rememberSession(session: AuthSession) {
   csrfToken = session.csrfToken;
   setSessionHint(true);
+  setSessionEnd(session.expiresAt);
   return session;
 }
 
@@ -150,6 +152,8 @@ export async function register(input: {
 }
 
 export async function logout() {
+  // Before the request: an explicit sign-out is never read as expiry, even if the server says 401.
+  setSessionEnd(null);
   await request<void>('/api/v1/auth/logout', { method: 'POST' });
   csrfToken = null;
   setSessionHint(false);

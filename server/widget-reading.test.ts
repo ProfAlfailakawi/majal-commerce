@@ -49,9 +49,8 @@ async function setup() {
   };
   const post = (path: string, body: object, headers: Record<string, string> = {}) =>
     fetch(`${url}/api/v1/widget/${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
-  const enroll = async (email = 'buyer@w.test', extra: object = {}) => {
+  const enroll = async (email = 'buyer@w.test', extra: object = {}, key = randomBytes(32).toString('hex')) => {
     const session = await login(email);
-    const key = randomBytes(32).toString('hex');
     const res = await post('enroll', { key, deviceId: DEVICE, language: 'ar', ...extra }, { cookie: session.cookie, 'x-csrf-token': session.csrf });
     assert.equal(res.status, 200);
     return { key, session, auth: { authorization: `Bearer ${key}` } };
@@ -160,6 +159,80 @@ test('sign-out takes this session\'s key only; another account on the phone ends
     await createUser(t.db, { name: 'أخرى', email: 'next@w.test', password, role: 'CONSUMER' });
     await t.enroll('next@w.test', { deviceId: 'device-00000002' });
     assert.equal((await t.post('snapshot', {}, other.auth)).status, 401);
+  } finally { await t.close(); }
+});
+
+test('signing out after the session ran out still ends that session\'s key', async () => {
+  const t = await setup();
+  try {
+    for (const purged of [false, true]) {
+      const phone = await t.enroll();
+      await t.db.prepare(purged ? 'DELETE FROM sessions' : "UPDATE sessions SET expires_at = '1970-01-01T00:00:00.000Z'").run();
+      const logout = (csrf: string) => fetch(`${t.url}/api/v1/auth/logout`, { method: 'POST', headers: { cookie: phone.session.cookie, 'x-csrf-token': csrf } });
+      await logout('forged');
+      assert.equal(await keys(t), 1, 'no key is dropped without the session\'s token');
+      assert.equal((await logout(phone.session.csrf)).status, 401);
+      assert.equal(await keys(t), 0, purged ? 'purged' : 'expired');
+    }
+  } finally { await t.close(); }
+});
+
+test('another row of the same sign-in cannot vouch for a removed key', async () => {
+  const t = await setup();
+  try {
+    const { auth } = await t.enroll();
+    assert.equal((await t.post('snapshot', {}, auth)).status, 200);
+    await t.db.prepare(`INSERT INTO majal_widget_keys(id, owner, language, scope, device_id, told_at, updated_at)
+      SELECT 'sibling', owner, language, scope, 'device-00000009', told_at, updated_at FROM majal_widget_keys`).run();
+    await t.db.prepare("DELETE FROM majal_widget_keys WHERE id <> 'sibling'").run();
+    assert.equal((await t.post('snapshot', {}, auth)).status, 401);
+  } finally { await t.close(); }
+});
+
+test('a key stops 90 days after its last signed-in enrolment, however much it is used', async () => {
+  const t = await setup();
+  try {
+    const { key, auth } = await t.enroll();
+    const use = async (days: number) => {
+      for (let d = 0; d < days; d += 10) { t.clock.now += 10 * DAY; assert.equal((await t.post('snapshot', {}, auth)).status, 200, `day ${d}`); }
+    };
+    await use(80);
+    // Opened signed in again: the same key starts over.
+    await t.enroll('buyer@w.test', {}, key);
+    await use(90);
+    t.clock.now += HOUR;
+    assert.equal((await t.post('snapshot', {}, auth)).status, 401);
+    assert.equal(await keys(t), 0);
+  } finally { await t.close(); }
+});
+
+test('an administrator\'s key stays tied to the session', async () => {
+  const t = await setup();
+  try {
+    await createUser(t.db, { name: 'إدارة', email: 'admin@w.test', password, role: 'ADMIN' });
+    const { auth } = await t.enroll('admin@w.test');
+    assert.equal((await t.post('snapshot', {}, auth)).status, 200);
+    t.clock.now += 9 * HOUR;
+    assert.equal((await t.post('snapshot', {}, auth)).status, 503);
+  } finally { await t.close(); }
+});
+
+test('no key is written for a session that is gone or run out by the time it is enrolled', async () => {
+  const t = await setup();
+  try {
+    await t.enroll();
+    await t.db.prepare('DELETE FROM majal_widget_keys').run();
+    for (const [name, end] of [['gone', 'DELETE FROM sessions'], ['run out', "UPDATE sessions SET expires_at = '1970-01-01T00:00:00.000Z'"]]) {
+      const row = await t.db.prepare('SELECT token_hash, user_id FROM sessions').get<{ token_hash: string; user_id: string }>();
+      await t.db.prepare(end).run();
+      const out = await t.widgets.enroll({ userId: row!.user_id, role: 'CONSUMER', org: '', tokenHash: row!.token_hash, expiresAt: iso(t.clock.now + HOUR) },
+        { key: 'd'.repeat(64), deviceId: DEVICE });
+      assert.equal(out.status, 401, name);
+      assert.equal(await keys(t), 0, name);
+      await t.enroll();
+      await t.db.prepare('DELETE FROM majal_widget_keys').run();
+      await t.db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(row!.token_hash);
+    }
   } finally { await t.close(); }
 });
 

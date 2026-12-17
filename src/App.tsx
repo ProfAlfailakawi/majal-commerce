@@ -8,6 +8,7 @@ import { canAccessSurface } from './lib/permissions';
 import { AppErrorBoundary } from './components/common/AppErrorBoundary';
 import { AI_ASSISTANT_ENABLED, INTEGRATION_SIMULATORS_ENABLED, IS_DEMO_MODE } from './lib/runtime';
 import { AuthSession, authCsrfToken, logout, restoreAuthSession } from './lib/authClient';
+import { sessionRanOut } from './lib/sessionEnd';
 import { NATIVE_APPROVALS_EVENT, NATIVE_DROP_EVENT, NATIVE_PASSPORT_EVENT, buildNativeData, isNativeId, requestApprovalPane, nativeRequestHeaders, publishNativeData, registerNativeActions, registerNativeAuth } from './native/nativeData';
 import { SESSION_EXPIRED_EVENT } from './lib/apiFetch';
 import { ExperienceGuide } from './components/common/ExperienceGuide';
@@ -199,7 +200,7 @@ export default function App() {
    */
   const nativeUser = store.activeUser;
   useEffect(() => {
-    publishNativeData(buildNativeData({ accountId: nativeUser.id === 'anonymous' ? null : nativeUser.id, role: nativeUser.role, accountType: nativeUser.accountType, authenticated: authStatus === 'AUTHENTICATED', demo: IS_DEMO_MODE }));
+    publishNativeData(buildNativeData({ accountId: nativeUser.id === 'anonymous' ? null : nativeUser.id, role: nativeUser.role, accountType: nativeUser.accountType, authenticated: authStatus === 'AUTHENTICATED', demo: IS_DEMO_MODE, ranOut: sessionRanOut() }));
   }, [authStatus, nativeUser.id, nativeUser.role, nativeUser.accountType]);
   useEffect(() => { registerNativeAuth(() => nativeRequestHeaders(authCsrfToken())); }, []);
   useEffect(() => {

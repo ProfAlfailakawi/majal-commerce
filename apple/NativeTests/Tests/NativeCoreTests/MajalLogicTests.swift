@@ -6,6 +6,11 @@ final class MajalLogicTests: XCTestCase {
     func testPageDataVisitorAndSignedIn() {
         XCTAssertNil(MPageData.decode(nil))
         XCTAssertNil(MPageData.decode(["v": 2]))
+        // Only an explicit «expired» from a signed-out page keeps the widget; everything else forgets.
+        XCTAssertEqual(MPageData.decode(["v": 1, "authenticated": false, "ended": "expired"])?.expired, true)
+        XCTAssertEqual(MPageData.decode(["v": 1, "authenticated": false])?.expired, false)
+        XCTAssertEqual(MPageData.decode(["v": 1, "authenticated": false, "ended": "other"])?.expired, false)
+        XCTAssertEqual(MPageData.decode(["v": 1, "account": "u1", "authenticated": true, "ended": "expired"])?.expired, false)
         let visitor = MPageData.decode(["v": 1, "account": "", "authenticated": false])
         XCTAssertNil(visitor?.account)
         XCTAssertEqual(visitor?.authenticated, false)
