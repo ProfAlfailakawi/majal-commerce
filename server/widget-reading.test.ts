@@ -10,6 +10,7 @@ import { dropWidgetKeys } from './widget-keys';
 import { engageKillSwitch } from './kill-switch';
 import type { ApnsResult } from './apns-push';
 import { openTestDatabase } from './test-db';
+import { createMajalWidgetFcmSender } from './live-activity-fcm';
 import { affectedOwners, createWidgetRouter, createWidgets } from './widget-reading';
 
 const config = {
@@ -315,4 +316,40 @@ test('a write concerns only its own people', async () => {
     assert.ok(owners.has(t.buyer));
     assert.ok(!owners.has(stranger));
   } finally { await t.close(); }
+});
+
+test('an Android widget is told by FCM, without content, and a dead token is dropped', async () => {
+  const t = await setup();
+  try {
+    const sent: string[] = [];
+    let dead = false;
+    const fcm = { configured: () => true, send: async (token: string) => { sent.push(token); return dead ? { sent: false, dead: true } : { sent: true }; } };
+    const widgets = createWidgets({ db: t.db, sender: { configured: () => false, sendWidgetRefresh: async () => ({ ok: false, gone: false, skipped: true, status: 0 }) }, fcm, now: () => t.clock.now, env: {}, gapMs: 0 });
+    const { key } = await t.enroll();
+    const token = 'f'.repeat(120);
+    assert.equal((await widgets.snapshot(key, { fcm: token })).status, 200);
+    const row = () => t.db.prepare('SELECT fcm FROM majal_widget_keys').get<{ fcm: string | null }>();
+    assert.equal((await row())?.fcm, token);
+    const touch = async (units: number) => {
+      t.clock.now += 20 * 60_000;
+      await t.db.prepare("UPDATE orders SET status = ?, updated_at = ?, fulfilled_at = ? WHERE id = 'o1'").run(units ? 'PAID' : 'FULFILLED', iso(t.clock.now), iso(t.clock.now));
+      await widgets.changed();
+    };
+    await touch(0);
+    assert.deepEqual(sent, [token]);
+    await widgets.snapshot(key, {});
+    dead = true;
+    await touch(1);
+    assert.equal((await row())?.fcm, null);
+  } finally { await t.close(); }
+});
+
+test('the FCM refresh carries no content and treats a refused token as dead', async () => {
+  let body = '';
+  let status = 200;
+  const sender = createMajalWidgetFcmSender({ projectId: () => 'p', accessToken: async () => 't', fetcher: (async (_u: unknown, init: RequestInit) => { body = String(init.body); return new Response('{}', { status }); }) as typeof fetch });
+  assert.deepEqual(await sender.send('x'), { sent: true });
+  assert.deepEqual(JSON.parse(body).message.data, { glance: '1' });
+  status = 404;
+  assert.equal((await sender.send('x')).dead, true);
 });

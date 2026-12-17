@@ -1945,6 +1945,13 @@ const migrations = [
       CREATE INDEX IF NOT EXISTS idx_orders_updated ON orders(updated_at);
       CREATE INDEX IF NOT EXISTS idx_launches_updated ON launches(updated_at);
     `
+  },
+  {
+    /* Android widgets (google/android/GlanceKit): the Firebase refresh token. Additive. */
+    version: 39,
+    sql: `
+      ALTER TABLE majal_widget_keys ADD COLUMN fcm TEXT;
+    `
   }
 ] as const;
 

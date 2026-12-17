@@ -1,5 +1,7 @@
 include ':LiveKit'
 project(':LiveKit').projectDir = new File('./LiveKit')
+include ':GlanceKit'
+project(':GlanceKit').projectDir = new File('./GlanceKit')
 include ':app'
 include ':capacitor-cordova-android-plugins'
 project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')

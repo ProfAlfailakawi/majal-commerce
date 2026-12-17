@@ -1,5 +1,5 @@
 /*
- * Majal's half of the Home Screen widgets (apple/GlanceKit, src/lib/widgetGlance.ts): whose reading a key opens, what it says,
+ * Majal's half of the Home Screen widgets (apple/GlanceKit, google/android/GlanceKit, src/lib/widgetGlance.ts): whose reading a key opens, what it says,
  * and who is told that it changed.
  *
  * Read only: nothing here writes to orders, stock, offers or payments, and nothing there calls it. A reading holds a status,
@@ -200,11 +200,11 @@ type Row = Record<string, unknown>;
 const recordOf = (row: Row): GlanceRecord => ({
   owner: String(row.owner), language: row.language === 'en' ? 'en' : 'ar', scope: row.scope == null ? undefined : String(row.scope),
   deviceId: String(row.device_id), push: (row.push as string) ?? null, device: (row.device as string) ?? null,
-  seen: (row.seen as string) ?? null, told: (row.told as string) ?? null, toldAt: num(row.told_at), updatedAt: num(row.updated_at),
+  fcm: (row.fcm as string) ?? null, seen: (row.seen as string) ?? null, told: (row.told as string) ?? null, toldAt: num(row.told_at), updatedAt: num(row.updated_at),
 });
 const COLUMNS: Record<keyof GlanceRecord, string> = {
   owner: 'owner', language: 'language', scope: 'scope', deviceId: 'device_id', push: 'push', device: 'device',
-  seen: 'seen', told: 'told', toldAt: 'told_at', updatedAt: 'updated_at',
+  fcm: 'fcm', seen: 'seen', told: 'told', toldAt: 'told_at', updatedAt: 'updated_at',
 };
 
 /** The key table with its memory in front: a record is read once an hour, an unknown key once in ten minutes. */
@@ -230,10 +230,10 @@ export function sqlGlanceStore(db: MajalDatabase, now: () => number = Date.now) 
       return record;
     },
     async set(id, value) {
-      await db.prepare(`INSERT INTO majal_widget_keys(id, owner, language, scope, device_id, push, device, seen, told, told_at, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)
+      await db.prepare(`INSERT INTO majal_widget_keys(id, owner, language, scope, device_id, push, device, fcm, seen, told, told_at, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
         ON CONFLICT(id) DO UPDATE SET owner = excluded.owner, language = excluded.language, scope = excluded.scope, device_id = excluded.device_id,
-          push = excluded.push, device = excluded.device, seen = excluded.seen, told = excluded.told, told_at = excluded.told_at, updated_at = excluded.updated_at`)
-        .run(id, value.owner, value.language, value.scope ?? null, value.deviceId, value.push ?? null, value.device ?? null, value.seen ?? null, value.told ?? null, value.toldAt ?? null, value.updatedAt);
+          push = excluded.push, device = excluded.device, fcm = excluded.fcm, seen = excluded.seen, told = excluded.told, told_at = excluded.told_at, updated_at = excluded.updated_at`)
+        .run(id, value.owner, value.language, value.scope ?? null, value.deviceId, value.push ?? null, value.device ?? null, value.fcm ?? null, value.seen ?? null, value.told ?? null, value.toldAt ?? null, value.updatedAt);
       unknown.delete(id);
       remember(id, value);
     },
@@ -321,7 +321,10 @@ export async function affectedOwners(db: MajalDatabase, from: string, to: string
 
 export interface WidgetSender { configured(): boolean; sendWidgetRefresh(token: string, kind: 'widgets' | 'background'): Promise<ApnsResult> }
 
-export function createWidgets(deps: { db: MajalDatabase; sender: WidgetSender; now?: () => number; env?: Record<string, string | undefined>; gapMs?: number }) {
+/** The Android refresh: data only, normal priority, no content. */
+export interface WidgetFcmSender { configured(): boolean; send(token: string): Promise<GlancePushResult> }
+
+export function createWidgets(deps: { db: MajalDatabase; sender: WidgetSender; fcm?: WidgetFcmSender; now?: () => number; env?: Record<string, string | undefined>; gapMs?: number }) {
   const now = deps.now ?? Date.now;
   const env = deps.env ?? process.env;
   const { db, sender } = deps;
@@ -368,13 +371,14 @@ export function createWidgets(deps: { db: MajalDatabase; sender: WidgetSender; n
     const r = await sender.sendWidgetRefresh(token, kind);
     return { sent: r.ok, dead: r.gone, reason: r.skipped ? 'APNS_NOT_CONFIGURED' : r.error };
   };
+  const sendFcm = deps.fcm ? (token: string) => deps.fcm!.send(token) : undefined;
   const switches = { readingOn: () => env.WIDGET_GLANCE !== 'off', pushOn: () => env.WIDGET_PUSH !== 'off' };
-  const glance = createGlance({ store, send, now, read, ...switches });
+  const glance = createGlance({ store, send, sendFcm, now, read, ...switches });
 
   let anyHolder = { at: -Infinity, yes: false };
   async function hasHolders() {
     if (anyHolder.yes || now() - anyHolder.at < HAS_HOLDERS_TTL_MS) return anyHolder.yes;
-    anyHolder = { at: now(), yes: !!(await db.prepare('SELECT 1 AS x FROM majal_widget_keys WHERE push IS NOT NULL OR device IS NOT NULL LIMIT 1').get<Row>()) };
+    anyHolder = { at: now(), yes: !!(await db.prepare('SELECT 1 AS x FROM majal_widget_keys WHERE push IS NOT NULL OR device IS NOT NULL OR fcm IS NOT NULL LIMIT 1').get<Row>()) };
     return anyHolder.yes;
   }
 
@@ -384,7 +388,7 @@ export function createWidgets(deps: { db: MajalDatabase; sender: WidgetSender; n
   async function tell(records: Array<{ id: string; record: GlanceRecord }>, owner: string) {
     const tries = deferred.get(owner)?.tries ?? 0;
     deferred.delete(owner);
-    const notifier = createGlance({ store: { ...store, byOwner: async () => records }, send, now, read, ...switches });
+    const notifier = createGlance({ store: { ...store, byOwner: async () => records }, send, sendFcm, now, read, ...switches });
     try {
       let urgent = false;
       let wait: number | undefined;
@@ -414,10 +418,10 @@ export function createWidgets(deps: { db: MajalDatabase; sender: WidgetSender; n
     if (owners.size) shared = null;
     for (const owner of owners) readings.delete(owner);
     for (const [owner, due] of deferred) if (due.at <= at) owners.add(owner);
-    if (env.WIDGET_PUSH === 'off' || !sender.configured() || !owners.size || !(await hasHolders())) return;
+    if (env.WIDGET_PUSH === 'off' || !(sender.configured() || deps.fcm?.configured()) || !owners.size || !(await hasHolders())) return;
     const held = new Map<string, Array<{ id: string; record: GlanceRecord }>>();
     for (const some of chunks([...owners])) {
-      const rows = await db.prepare(`SELECT * FROM majal_widget_keys WHERE (push IS NOT NULL OR device IS NOT NULL) AND owner IN (${marks(some)})`).all<Row>(...some);
+      const rows = await db.prepare(`SELECT * FROM majal_widget_keys WHERE (push IS NOT NULL OR device IS NOT NULL OR fcm IS NOT NULL) AND owner IN (${marks(some)})`).all<Row>(...some);
       for (const row of rows) held.set(String(row.owner), [...(held.get(String(row.owner)) ?? []), { id: String(row.id), record: recordOf(row) }]);
     }
     for (const [owner, records] of held) await tell(records, owner);
@@ -450,7 +454,7 @@ export function createWidgets(deps: { db: MajalDatabase; sender: WidgetSender; n
       if (answer.status === 200) { store.drop(id); anyHolder = { at: now(), yes: true }; readings.delete(session.userId); }
       return answer;
     },
-    async snapshot(key: string, input: { known?: unknown; push?: unknown }) {
+    async snapshot(key: string, input: { known?: unknown; push?: unknown; fcm?: unknown }) {
       try { return await glance.snapshot(key, input); } catch (error) {
         if (!(error instanceof SessionOver)) throw error;
         return { status: 503 };
@@ -491,7 +495,7 @@ export function createWidgetRouter(db: MajalDatabase, authConfig: AuthConfig, wi
       const { user, tokenHash, expiresAt } = (req as AuthenticatedRequest).auth!;
       return widgets.enroll({ userId: user.id, role: user.role, org: user.hostBusinessId ?? '', tokenHash, expiresAt }, req.body || {});
     }));
-  router.post('/snapshot', stranger, holder, answer(req => widgets.snapshot(keyOf(req), { known: req.body?.known, push: req.body?.push })));
+  router.post('/snapshot', stranger, holder, answer(req => widgets.snapshot(keyOf(req), { known: req.body?.known, push: req.body?.push, fcm: req.body?.fcm })));
   router.post('/revoke', stranger, holder, answer(req => widgets.revoke(keyOf(req))));
   return router;
 }

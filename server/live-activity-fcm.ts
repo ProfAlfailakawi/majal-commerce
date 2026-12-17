@@ -66,3 +66,30 @@ export function createMajalLiveFcmSender(options: { enabled?: () => boolean; pro
     }
   };
 }
+
+/** Home Screen widgets: «ask again», nothing else. Off without an FCM project; WIDGET_PUSH=off stops it too. */
+export function createMajalWidgetFcmSender(options: { projectId?: () => string; accessToken?: () => Promise<string>; fetcher?: typeof fetch } = {}) {
+  const projectId = options.projectId ?? (() => process.env.FCM_PROJECT_ID?.trim() || '');
+  const accessToken = options.accessToken ?? googleAccessToken;
+  const fetcher = options.fetcher ?? fetch;
+  return {
+    configured: () => Boolean(projectId()),
+    async send(token: string) {
+      const project = projectId();
+      if (!project) return { sent: false, reason: 'FCM_NOT_CONFIGURED' };
+      try {
+        const response = await fetcher(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(project)}/messages:send`, {
+          method: 'POST',
+          headers: { authorization: `Bearer ${await accessToken()}`, 'content-type': 'application/json' },
+          body: JSON.stringify({ message: { token, data: { glance: '1' }, android: { priority: 'normal', ttl: '3600s', collapse_key: 'glance' } } }),
+          signal: AbortSignal.timeout(12_000)
+        });
+        if (response.ok) return { sent: true };
+        // The message is fixed, so a 400 can only be the token.
+        return { sent: false, dead: [400, 404, 410].includes(response.status), reason: `FCM_${response.status}` };
+      } catch (error) {
+        return { sent: false, reason: error instanceof Error ? error.name : 'FCM_SEND_FAILED' };
+      }
+    }
+  };
+}

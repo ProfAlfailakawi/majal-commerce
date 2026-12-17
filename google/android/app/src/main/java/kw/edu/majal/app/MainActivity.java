@@ -12,6 +12,7 @@ import android.webkit.WebView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.BridgeActivity;
+import kw.edu.glancekit.GlancePlugin;
 
 public class MainActivity extends BridgeActivity {
 
@@ -27,6 +28,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(MajalLiveFcmPlugin.class);
         registerPlugin(NavShortcutsPlugin.class);
+        registerPlugin(GlancePlugin.class); // The page's sign-out wipes the widgets at once.
         super.onCreate(savedInstanceState);
         if (savedInstanceState == null) openAppLink(getIntent());
     }
@@ -37,12 +39,14 @@ public class MainActivity extends BridgeActivity {
         super.onResume();
         resumed = true;
         refreshLiveNotice();
+        MajalGlanceLink.update(this);
     }
 
     @Override
     public void onPause() {
         resumed = false;
         refreshLiveNotice();
+        MajalGlanceLink.update(this);
         super.onPause();
     }
 
