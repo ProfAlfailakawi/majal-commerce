@@ -42,9 +42,10 @@ export function releaseNativeSections(surface: string) {
  * تسجيل الخروج أو تبديل الحساب: لا يبقى شيء من حساب لحساب آخر. البوابة المعروضة الآن
  * تخصّ الحساب الحالي بالضرورة فتبقى، وما غادر الشاشة يُنسى.
  */
-export function clearNativeSections() {
+export function clearNativeSections({ keepRequest = false } = {}) {
   for (const [surface, e] of registry) if (!e.mounted) registry.delete(surface);
-  pending = null;
+  // A section asked for at cold start waits through session restoration (same account, not a switch).
+  if (!keepRequest) pending = null;
   notify();
 }
 
