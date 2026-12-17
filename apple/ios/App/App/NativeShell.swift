@@ -101,6 +101,7 @@ final class ShellModel: ObservableObject {
 
     func label(for id: String) -> String {
         if id == ShellScript.accountID { return ShellLang.t("الحساب والإعدادات", "Account & settings") }
+        if id == ShellScript.lockScreenID { return ShellLang.t("شاشة القفل", "Lock Screen") }
         if id == ShellScript.searchID { return ShellLang.t("بحث سريع", "Quick search") }
         return destinations.first { $0.id == id }?.label ?? ShellBrand.name
     }
@@ -293,6 +294,8 @@ enum ShellScript {
     static let handlerName = "nativeShell"
     static let moreID = "__more"
     static let accountID = "__account"
+    /// Native only: the page never hears of it.
+    static let lockScreenID = "__lockscreen"
     static let searchID = "__search"
     /// Read at document start so a reload keeps the right chrome hidden.
     static var placement: ShellPlacement = .bare
@@ -579,6 +582,7 @@ enum ShellSymbols {
         case ShellScript.searchID: return "magnifyingglass"
         case ShellScript.moreID: return "ellipsis.circle"
         case ShellScript.accountID: return "person.crop.circle"
+        case ShellScript.lockScreenID: return "lock.iphone"
         default: return ShellModel.shared.destinations.first { $0.id == id }?.symbol ?? "square.grid.2x2"
         }
     }
@@ -706,6 +710,7 @@ struct MoreView: View {
     @Binding var path: [String]
     /// The quick-access tip shows on this visit (the very first visit of «المزيد» only).
     @State private var showsTip: Bool?
+    @ObservedObject private var data = MajalNative.shared
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -733,6 +738,13 @@ struct MoreView: View {
                     }
                 }
                 Section { ThemePickerRow(model: model) }
+                if MajalLockScreenPage.available(signedIn: data.isSignedIn, demo: data.demo, role: data.role) {
+                    Section {
+                        NavigationLink(value: ShellScript.lockScreenID) {
+                            ShellRow(item: ShellNavItem(id: ShellScript.lockScreenID, label: model.label(for: ShellScript.lockScreenID), badge: 0))
+                        }
+                    }
+                }
                 Section {
                     NavigationLink(value: ShellScript.accountID) {
                         ShellRow(item: ShellNavItem(id: ShellScript.accountID, label: ShellLang.t("الحساب والإعدادات", "Account & settings"), badge: 0), neutral: true)
@@ -746,6 +758,7 @@ struct MoreView: View {
             .onDisappear { if showsTip == true { AppQuickAccessTipRow.finish(); showsTip = false } }
             .onChange(of: path) { p in if !p.isEmpty, showsTip == true { AppQuickAccessTipRow.finish(); showsTip = false } }
             .navigationDestination(for: String.self) { id in
+                if id == ShellScript.lockScreenID { MajalLockScreenPage() } else {
                 MajalContent(model: model, id: id, placement: .stack, stopsAtBottomBar: true)
                     .environment(\.majalEmbedded, true)
                     .navigationTitle(model.label(for: id))
@@ -757,6 +770,7 @@ struct MoreView: View {
                     }
                     // A new screen asked for while another is pushed is a new view, so it opens too.
                     .id(id)
+                }
             }
         }
     }
@@ -809,6 +823,8 @@ struct SplitShell: View {
     @State private var width: CGFloat = 0
     @ObservedObject private var data = MajalNative.shared
     @State private var showNotifications = false
+    /// «شاشة القفل» is the app's own page: it takes the detail column without asking the web page to move.
+    @State private var showsLockScreen = false
 
     /// Too narrow for the sidebar and the page side by side (an iPad in portrait, a narrow
     /// Stage Manager window): the sidebar slides over the page, so it gives the page back once
@@ -819,7 +835,7 @@ struct SplitShell: View {
 
     var body: some View {
         NavigationSplitView(columnVisibility: $visibility) {
-            List(selection: Binding(get: { model.active }, set: choose)) {
+            List(selection: Binding(get: { showsLockScreen ? ShellScript.lockScreenID : model.active }, set: choose)) {
                 ForEach(model.grouped(model.destinations), id: \.title) { g in
                     Section(g.title) {
                         ForEach(g.items) { item in ShellRow(item: item).tag(Optional(item.id)) }
@@ -827,6 +843,10 @@ struct SplitShell: View {
                 }
                 Section { ThemePickerRow(model: model) }
                 Section {
+                    if MajalLockScreenPage.available(signedIn: data.isSignedIn, demo: data.demo, role: data.role) {
+                        ShellRow(item: ShellNavItem(id: ShellScript.lockScreenID, label: model.label(for: ShellScript.lockScreenID), badge: 0))
+                            .tag(Optional(ShellScript.lockScreenID))
+                    }
                     ShellRow(item: ShellNavItem(id: ShellScript.accountID, label: ShellLang.t("الحساب والإعدادات", "Account & settings"), badge: 0), neutral: true)
                         .tag(Optional(ShellScript.accountID))
                 }
@@ -842,25 +862,29 @@ struct SplitShell: View {
             }
             .navigationSplitViewColumnWidth(min: 240, ideal: hingeSidebarWidth ?? 280, max: max(340, hingeSidebarWidth ?? 0))
         } detail: {
-            // Top and bottom, plus a thin screen-edge side: the sidebar reports itself as a wide side
-            // safe area, so the page still stops at it rather than run underneath (SplitDetailEdges).
-            GeometryReader { g in
-                MajalContent(model: model, id: model.active ?? "", placement: .split, ignoredEdges: SplitDetailEdges.ignored(g.safeAreaInsets))
+            if showsLockScreen {
+                NavigationStack { MajalLockScreenPage() }
+            } else {
+                // Top and bottom, plus a thin screen-edge side: the sidebar reports itself as a wide side
+                // safe area, so the page still stops at it rather than run underneath (SplitDetailEdges).
+                GeometryReader { g in
+                    MajalContent(model: model, id: model.active ?? "", placement: .split, ignoredEdges: SplitDetailEdges.ignored(g.safeAreaInsets))
+                }
+                    // Rule q6: no floating button. While the sidebar is away its button lives in a title bar above the page,
+                    // with the sidebar's own search and bell (or sign-in for a visitor).
+                    .duoMenuBar(shown: visibility == .detailOnly && !data.hasNativeBar(for: model.active),
+                                title: model.label(for: model.active ?? ""),
+                                open: { selectionHaptic(); withAnimation(.easeInOut(duration: 0.25)) { visibility = .all } },
+                                trailing: {
+                                    if model.canSearch { searchButton }
+                                    if data.isSignedIn && !data.demo {
+                                        bellButton
+                                    } else if data.settled && !data.isSignedIn {
+                                        Button { selectionHaptic(); model.openAccount() } label: { Image(systemName: "person.crop.circle") }
+                                            .accessibilityLabel(ShellLang.t("دخول", "Sign in"))
+                                    }
+                                })
             }
-                // Rule q6: no floating button. While the sidebar is away its button lives in a title bar above the page,
-                // with the sidebar's own search and bell (or sign-in for a visitor).
-                .duoMenuBar(shown: visibility == .detailOnly && !data.hasNativeBar(for: model.active),
-                            title: model.label(for: model.active ?? ""),
-                            open: { selectionHaptic(); withAnimation(.easeInOut(duration: 0.25)) { visibility = .all } },
-                            trailing: {
-                                if model.canSearch { searchButton }
-                                if data.isSignedIn && !data.demo {
-                                    bellButton
-                                } else if data.settled && !data.isSignedIn {
-                                    Button { selectionHaptic(); model.openAccount() } label: { Image(systemName: "person.crop.circle") }
-                                        .accessibilityLabel(ShellLang.t("دخول", "Sign in"))
-                                }
-                            })
         }
         .navigationSplitViewStyle(.balanced)
         // The shell's «بحث» (sidebar, or the title bar when the sidebar is away) stands in for the page header's.
@@ -894,6 +918,9 @@ struct SplitShell: View {
             guard let r else { return }
             choose(r.id)
         }
+        // The page moved on its own (a card, a link), or the account changed: the lock screen page steps aside.
+        .onChange(of: model.active) { _ in showsLockScreen = false }
+        .onChange(of: data.account) { _ in showsLockScreen = false }
     }
 
     private var searchButton: some View {
@@ -908,7 +935,18 @@ struct SplitShell: View {
 
     private func choose(_ id: String?) {
         guard let id else { return }
-        if id != ShellScript.accountID && id == model.active { return }
+        if id == ShellScript.lockScreenID {
+            selectionHaptic()
+            showsLockScreen = true
+            if overlaysPage { withAnimation(.easeInOut(duration: 0.25)) { visibility = .detailOnly } }
+            return
+        }
+        let leavingLockScreen = showsLockScreen
+        showsLockScreen = false
+        if id != ShellScript.accountID && id == model.active {
+            if leavingLockScreen && overlaysPage { withAnimation(.easeInOut(duration: 0.25)) { visibility = .detailOnly } }
+            return
+        }
         selectionHaptic()
         model.openDestination(id)
         if overlaysPage { withAnimation(.easeInOut(duration: 0.25)) { visibility = .detailOnly } }

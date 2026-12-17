@@ -37,6 +37,11 @@ final class MajalLive {
         guard #available(iOS 16.2, *) else { return }
         host.coordinator.start()
         MajalLiveHideHook.run = { [weak self] key in await self?.hide(key: key) }
+        // Switched off stays off after a relaunch, and a card the server had already sent on its way ends on arrival.
+        if !MajalLiveSwitch.isOn { stopEverywhere() }
+        Task {
+            for await card in Activity<MajalLiveAttributes>.activityUpdates where !MajalLiveSwitch.isOn { host.coordinator.end(card) }
+        }
         #endif
     }
 
@@ -56,6 +61,7 @@ final class MajalLive {
         #if canImport(ActivityKit) && os(iOS)
         guard #available(iOS 16.2, *) else { return }
         let c = host.coordinator
+        guard MajalLiveSwitch.isOn else { c.endAll(); return }
         c.refreshStartRegistration()
         // A card that already ended is never ended again (it keeps its time); a stale one is live and is updated, not rebuilt.
         let live = c.activities.filter { $0.attributes.identity.kind == kind && Self.isLive($0.activityState) }
@@ -102,6 +108,37 @@ final class MajalLive {
         host.coordinator.removeStartRegistration()
         #endif
     }
+
+    /// The «شاشة القفل» switch.
+    func setOn(_ on: Bool) {
+        #if canImport(ActivityKit) && os(iOS)
+        guard #available(iOS 16.2, *) else { return }
+        MajalLiveSwitch.set(on, .standard)
+        guard on else { chosenCardKey = nil; stopEverywhere(); return }
+        host.coordinator.refreshStartRegistration()
+        // A moment already under way comes back now, not at the next reading.
+        Task { await refreshCards() }
+        #endif
+    }
+
+    /// Whether a card is up right now.
+    var hasCard: Bool {
+        #if canImport(ActivityKit) && os(iOS)
+        guard #available(iOS 16.2, *) else { return false }
+        return host.coordinator.activities.contains { Self.isLive($0.activityState) }
+        #else
+        return false
+        #endif
+    }
+
+    #if canImport(ActivityKit) && os(iOS)
+    /// Ends every card and takes back the token the server would start the next one with.
+    @available(iOS 16.2, *)
+    private func stopEverywhere() {
+        host.coordinator.endAll()
+        host.coordinator.removeStartRegistration()
+    }
+    #endif
 
     /// «إخفاء»: the card goes at once, this launch (or the queue) stays hidden until it ends, and the server is told.
     func hide(key: String?) async {
@@ -164,6 +201,7 @@ final class MajalLive {
     func syncCards(_ reply: MajalLiveCardsReply) {
         guard #available(iOS 16.2, *) else { return }
         let c = host.coordinator
+        guard MajalLiveSwitch.isOn else { chosenCardKey = nil; c.endAll(); return }
         c.refreshStartRegistration()
         let live = c.activities.filter { Self.isLive($0.activityState) }
         let held = live.filter { !MajalLiveCards.isNew($0.attributes.identity.kind) }.map { (key: $0.attributes.identity.key, state: $0.content.state) }
@@ -243,6 +281,7 @@ final class MajalLiveHost: LiveHost {
     func liveKey(_ attributes: MajalLiveAttributes) -> String { attributes.identity.key }
 
     func registration(_ activity: Activity<MajalLiveAttributes>, token: String) -> [String: String]? {
+        guard MajalLiveSwitch.isOn else { return nil }
         let identity = activity.attributes.identity
         var body = ["activityId": activity.id, "token": token, "key": identity.key]
         if let ticket = identity.ticket, !ticket.isEmpty { body["ticket"] = ticket; return body }
@@ -257,7 +296,7 @@ final class MajalLiveHost: LiveHost {
     func startRegistration(token: String) -> [String: String]? {
         let native = MajalNative.shared
         // Only a consumer is sent cards by the server; staff and administrators have none to start.
-        guard native.isSignedIn, !native.demo, !MRole.isHost(native.role), !MRole.isAdmin(native.role) else { return nil }
+        guard MajalLiveSwitch.isOn, native.isSignedIn, !native.demo, !MRole.isHost(native.role), !MRole.isAdmin(native.role) else { return nil }
         return ["token": token, "deviceId": Self.deviceID()]
     }
 

@@ -27,14 +27,17 @@ struct LiveControlKind: Identifiable, Equatable {
     var symbol: String?
     /// False for a card that never makes a sound: it appears only in the cards list.
     var hasAlert: Bool
+    /// False for a card that cannot be switched off but whose sound can (NAHJ's emergency stop): it appears only in the sound list.
+    var hasCard: Bool
     var id: String { kind }
 
-    init(kind: String, title: String, detail: String? = nil, symbol: String? = nil, hasAlert: Bool = true) {
+    init(kind: String, title: String, detail: String? = nil, symbol: String? = nil, hasAlert: Bool = true, hasCard: Bool = true) {
         self.kind = kind
         self.title = title
         self.detail = detail
         self.symbol = symbol
         self.hasAlert = hasAlert
+        self.hasCard = hasCard
     }
 }
 
@@ -131,7 +134,7 @@ struct LiveControlCenterView: View {
     var body: some View {
         Form {
             Section {
-                ForEach(model.kinds) { kind in
+                ForEach(model.kinds.filter(\.hasCard)) { kind in
                     row(kind, isOn: model.cardBinding(kind.kind))
                 }
             } header: {
