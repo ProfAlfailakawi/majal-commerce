@@ -230,7 +230,7 @@ final class MajalNative: ObservableObject {
         if role != data.role { role = data.role }
         if accountType != data.accountType { accountType = data.accountType }
         if demo != data.demo { demo = data.demo }
-        adopt(account: data.authenticated ? data.account : nil)
+        adopt(account: data.authenticated ? data.account : nil, expired: data.expired)
         if !settled { settled = true }
         refreshOutside()
     }
@@ -274,7 +274,9 @@ final class MajalNative: ObservableObject {
     /// A different person than the last one never sees the last one's readings: that folder is erased at once.
     /// A visitor reading (also what the page says for a moment at launch) hides the cache without erasing it,
     /// unless this very run saw the person signed in: then it is a real sign-out and nothing is left behind.
-    private func adopt(account next: String?) {
+    /// A session that merely ran out clears the same things but keeps the widget's key, and remembers whose it is,
+    /// so a later sign-out or another account still ends it.
+    private func adopt(account next: String?, expired: Bool) {
         if let next {
             if let old = UserDefaults.standard.string(forKey: Self.lastAccountKey), old != next { store.eraseAll(); MajalCompanion.shared.forget() }
             store.identity = next
@@ -284,9 +286,11 @@ final class MajalNative: ObservableObject {
         } else {
             if sawSignedIn {
                 store.eraseAll()
-                MajalCompanion.shared.forget()
-                UserDefaults.standard.removeObject(forKey: Self.lastAccountKey)
-                sawSignedIn = false
+                MajalCompanion.shared.forget(keepWidget: expired)
+                if !expired {
+                    UserDefaults.standard.removeObject(forKey: Self.lastAccountKey)
+                    sawSignedIn = false
+                }
                 unread = 0
             }
             store.identity = nil

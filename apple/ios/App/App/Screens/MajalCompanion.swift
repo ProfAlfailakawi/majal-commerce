@@ -45,13 +45,13 @@ final class MajalCompanion {
     }
 
     /// Signed out (or another account): nothing of the last person remains outside the app.
-    func forget() {
+    func forget(keepWidget: Bool = false) {
         MajalLive.shared.forget()
         MajalWatchLink.shared.signedOut()
         MajalLiveDismissal.clear()
         lastBriefing = nil
         MajalShared.clear()
-        MajalWidgetLink.shared.signedOut()
+        if keepWidget { MajalWidgetLink.shared.sessionEnded() } else { MajalWidgetLink.shared.signedOut() }
         WidgetCenter.shared.reloadAllTimelines()
         CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [Self.spotlightDomain]) { _ in }
         activity?.invalidate(); activity = nil

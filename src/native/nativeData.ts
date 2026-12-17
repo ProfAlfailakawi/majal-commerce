@@ -20,6 +20,8 @@ export type NativeData = {
   locale: 'ar';
   /** البيئة التجريبية تبقى كلها في الصفحة. */
   demo: boolean;
+  /** 'expired': the session ran out by itself. Absent for a sign-out, a revoked session or anything unsure. */
+  ended?: 'expired';
 };
 
 export function buildNativeData(input: {
@@ -28,6 +30,7 @@ export function buildNativeData(input: {
   accountType?: string | null;
   authenticated: boolean;
   demo?: boolean;
+  ranOut?: boolean;
 }): NativeData {
   const key = input.accountId ? String(input.accountId).slice(0, 80) : null;
   const authed = input.authenticated && !!key;
@@ -39,6 +42,7 @@ export function buildNativeData(input: {
     accountType: authed && input.accountType ? String(input.accountType).slice(0, 16) : null,
     locale: 'ar',
     demo: authed && !!input.demo,
+    ...(!authed && input.ranOut ? { ended: 'expired' as const } : {}),
   };
 }
 

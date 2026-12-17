@@ -14,6 +14,7 @@ import { MajalDatabase, withTransaction } from './database';
 import { emailChannelConfigured, sendResendEmail } from './delivery';
 import { syncRoleClaim } from './firebase-mirror';
 import { enforceIdentityEligibility, identityRolesAllowed, identityRolesOf, revokeIdentityLinks } from './identity-store';
+import { dropSessionWidgetKeys, dropWidgetKeys } from './widget-keys';
 
 export type AuthRole =
   | 'CREATOR'
@@ -582,6 +583,7 @@ export function requireAuth(db: MajalDatabase, config: AuthConfig) {
 
     if (!row || new Date(row.expires_at).getTime() <= Date.now() || row.status !== 'ACTIVE') {
       if (row) await db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(row.token_hash);
+      if (row && row.status !== 'ACTIVE') await dropWidgetKeys(db, row.id);
       clearSessionCookies(res, config);
       return jsonError(res, 401, 'انتهت الجلسة أو الحساب غير متاح.', 'SESSION_EXPIRED');
     }
@@ -1031,6 +1033,7 @@ export function createAuthRouter(db: MajalDatabase, config: AuthConfig) {
         // SECURITY: revoke all existing sessions on credential change so a prior (possibly
         // attacker-held) session cannot survive a password reset.
         await tx.prepare('DELETE FROM sessions WHERE user_id = ?').run(existingUser!.id);
+        await dropWidgetKeys(tx, existingUser!.id);
         // «حسابٌ واحد»: a password reset also drops every linked Apple/Google sign-in, so a
         // link planted by whoever held the old credentials does not outlive them.
         await revokeIdentityLinks(tx, existingUser!.id);
@@ -1130,9 +1133,20 @@ export function createAuthRouter(db: MajalDatabase, config: AuthConfig) {
     return res.json({ user: req.auth.user, csrfToken, expiresAt: req.auth.expiresAt });
   });
 
-  router.post('/logout', authenticated, csrfProtected, async (req: AuthenticatedRequest, res) => {
+  // Signing out of a session that has already run out is refused below, but it still ends that session's widget key.
+  // The same proof as a live sign-out: the session cookie and the CSRF token derived from it.
+  const dropRanOutWidgetKey = async (req: AuthenticatedRequest, _res: Response, next: NextFunction) => {
+    const token = parseCookies(req.header('cookie')).get(config.cookieName);
+    if (token && token.length <= 256 && safeTextEqual(req.header('x-csrf-token') ?? '', csrfTokenFor(config, token))) {
+      await dropSessionWidgetKeys(db, sha256(token));
+    }
+    next();
+  };
+
+  router.post('/logout', dropRanOutWidgetKey, authenticated, csrfProtected, async (req: AuthenticatedRequest, res) => {
     if (req.auth) {
       await db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(req.auth.tokenHash);
+      await dropSessionWidgetKeys(db, req.auth.tokenHash);
       await logAuthEvent(db, config, {
         userId: req.auth.user.id,
         email: req.auth.user.email,

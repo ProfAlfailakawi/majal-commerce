@@ -62,6 +62,11 @@ final class MajalWidgetLink {
         }
     }
 
+    /// The session ran out by itself: the key and its reading stay; the next sign-in enrols again.
+    func sessionEnded() {
+        signIn = UUID().uuidString
+    }
+
     /// The reading goes at once, then the key is withdrawn (told to the server until it answers).
     func signedOut() {
         refreshedAt = .distantPast

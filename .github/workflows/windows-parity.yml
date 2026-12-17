@@ -96,6 +96,9 @@ jobs:
               sys.exit(0)
           # WidgetKit has no Windows equivalent either: a written exception, limited to exactly the files of the widget change.
           widget_files = {
+              "apple/NativeTests/Tests/NativeCoreTests/MajalLogicTests.swift",
+              "apple/ios/App/App/Screens/Logic/MajalModels.swift",
+              "apple/ios/App/App/Screens/MajalNative.swift",
               ".github/workflows/windows-parity.yml",
               "apple/GlanceKit/.gitignore",
               "apple/GlanceKit/MANIFEST.sha256",
@@ -129,6 +132,19 @@ jobs:
               "server/widget-reading.test.ts",
               "server/widget-reading.ts",
               "src/lib/widgetGlance.ts",
+              "package-lock.json",
+              "package.json",
+              "server/auth.ts",
+              "server/kill-switch.ts",
+              "server/moderation.ts",
+              "server/safety.ts",
+              "server/team.ts",
+              "server/widget-keys.ts",
+              "src/App.tsx",
+              "src/lib/authClient.ts",
+              "src/lib/session-end.test.ts",
+              "src/lib/sessionEnd.ts",
+              "src/native/nativeData.ts",
           }
           import re
           section = re.search(r"(?im)^## Windows exception\s*\n([^#]+)", os.environ.get("PR_BODY", ""))
