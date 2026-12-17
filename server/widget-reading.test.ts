@@ -114,7 +114,7 @@ test('a push goes only on a real change, one per gap, and revoke removes the key
     assert.equal(t.sent.length, 1);
     assert.equal((await t.post('revoke', {}, auth)).status, 200);
     assert.equal((await t.post('snapshot', {}, auth)).status, 401);
-    assert.equal((await t.db.prepare('SELECT COUNT(*) AS c FROM majal_widget_keys').get<{ c: number }>())!.c, 0);
+    assert.equal(Number((await t.db.prepare('SELECT COUNT(*) AS c FROM majal_widget_keys').get<{ c: number | string }>())!.c), 0);
   } finally { await t.close(); }
 });
 
