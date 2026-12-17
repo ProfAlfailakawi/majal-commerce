@@ -60,6 +60,16 @@ jobs:
           core = any(re.search(r"(Live|Lock)[^/]*\.swift$|^apple/LiveActivityKit/", f) for f in native)
           allowed = bool(native) and core and all(surface.match(f) for f in native) \
               and "ActivityKit-only" in reason and len(reason) >= 60
+          # Owner-approved standing exception (Dec 2026): a Mac-only build fix. Every native file is under apple/macos/, or its
+          # whole change is added platform guards (#if os(iOS) / #else / #endif) and nothing else.
+          def guards_only(path):
+              diff = subprocess.check_output(["git", "diff", "-U0",
+                  os.environ["BASE_SHA"] + "..." + os.environ["HEAD_SHA"], "--", path], text=True).split("\n@@", 1)
+              body = [l for l in (diff[1].splitlines() if len(diff) > 1 else []) if l.startswith(("+", "-"))]
+              return bool(body) and all(re.match(r"\+\s*#(if (os\(iOS\)|!os\(macOS\))|else|endif)\s*$", l) for l in body)
+          mac = bool(native) and all(f.startswith("apple/macos/") or guards_only(f) for f in native) \
+              and "Mac-only" in reason and len(reason) >= 60
+          allowed = allowed or mac
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               print("allowed=" + str(allowed).lower(), file=output)
           LOCKRULE
