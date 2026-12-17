@@ -6,8 +6,10 @@
  * counts, times and the public name of a launch: never a person's name, a phone, an address, an amount or what is in an order.
  * The words «now» are the Live Activity's own readers (live-activity-cards.ts), so the card and the widget never disagree.
  *
- * A key lives inside the sign-in that made it. Signing out, a password reset, a forced sign-out, suspension or a role change
- * refuse it at the next read. When that session simply runs out, nothing more is answered and the phone lets its reading age.
+ * A key is made inside a sign-in and outlives it: it works while it is used and expires after 14 idle days. Signing out, another
+ * account on the phone, a password change, a forced sign-out, suspension, deletion or a role change end it: the row is deleted
+ * with the session (widget-keys.ts), and every read checks the row, the account, the role and the password again.
+ * A key made before this rule (no `secret` in its scope) still stops answering when its session runs out.
  *
  * WIDGET_GLANCE=off and WIDGET_PUSH=off turn the reading or the pushes off.
  */
@@ -54,11 +56,17 @@ export type WidgetReading = {
   launches: WidgetLaunch[];
 };
 
-type Scope = { session: string; expires: string; role: string; org: string };
+/** A key nobody has read or renewed for this long is over. */
+export const WIDGET_IDLE_MS = 14 * 24 * 60 * 60_000;
+
+type Scope = { session: string; expires: string; role: string; org: string; secret?: string };
 type UserRow = { id: string; status: string; role: string; host_business_id: string | null };
 
-/** The session ran out by itself: say nothing, and do not take the phone's reading away. */
+/** An older key whose session ran out by itself: say nothing, and do not take the phone's reading away. */
 export class SessionOver extends Error { constructor() { super('WIDGET_SESSION_OVER'); } }
+
+/** Changes when the password does; the scope never holds the stored hash itself. */
+const secretOf = (passwordHash: string) => glanceSha(`widget:${passwordHash}`).slice(0, 32);
 
 const num = (v: unknown) => Number(v ?? 0) || 0;
 const unix = (v: number) => v + SWIFT_EPOCH_S;
@@ -105,19 +113,24 @@ const fromCard = (s: LiveContentState) => ({
   ...(s.since === undefined ? {} : { since: unix(s.since) }),
 });
 
-/** Who may be answered, checked on every read with one query. Throws SessionOver for a session that ran out. */
+/** Who may be answered, checked on every read with one query. Throws SessionOver for an older key whose session ran out. */
 async function authorize(db: MajalDatabase, record: Pick<GlanceRecord, 'owner' | 'scope'>, now: number): Promise<UserRow | 'refused'> {
   let scope: Scope;
   try { scope = JSON.parse(String(record.scope)) as Scope; } catch { return 'refused'; }
-  const user = await db.prepare(`SELECT u.id, u.status, u.role, u.host_business_id,
+  const user = await db.prepare(`SELECT u.id, u.status, u.role, u.host_business_id, u.password_hash,
+      (SELECT MAX(k.updated_at) FROM majal_widget_keys k WHERE k.owner = u.id AND k.scope = ?) AS key_used,
       (SELECT s.expires_at FROM sessions s WHERE s.token_hash = ? AND s.user_id = u.id) AS session_expires,
       (SELECT 1 FROM organization_memberships m WHERE m.organization_id = u.host_business_id AND m.user_id = u.id AND m.role = u.role AND m.status = 'ACTIVE' LIMIT 1) AS member
-    FROM users u WHERE u.id = ?`).get<UserRow & { session_expires: string | null; member: number | null }>(scope.session, record.owner);
+    FROM users u WHERE u.id = ?`).get<UserRow & { password_hash: string; key_used: number | string | null; session_expires: string | null; member: number | null }>(String(record.scope), scope.session, record.owner);
   if (!user || user.status !== 'ACTIVE' || user.role !== scope.role) return 'refused';
   if (isHostRole(user.role) && (!user.member || user.host_business_id !== scope.org)) return 'refused';
-  if (now >= Date.parse(scope.expires)) throw new SessionOver();
-  // Gone before its time: signed out, password reset, or ended by the administration.
-  if (!user.session_expires) return 'refused';
+  // Deleted with its session (perhaps by another instance), or idle too long.
+  if (user.key_used === null || now - num(user.key_used) > WIDGET_IDLE_MS) return 'refused';
+  if (scope.secret !== undefined && scope.secret !== secretOf(user.password_hash)) return 'refused';
+  const ranOut = now >= Date.parse(scope.expires);
+  if (ranOut && scope.secret === undefined) throw new SessionOver();
+  // Gone before its time: ended by something that did not delete the key itself.
+  if (!ranOut && !user.session_expires) return 'refused';
   const person: UserRow = { id: user.id, status: user.status, role: user.role, host_business_id: isHostRole(user.role) ? user.host_business_id : null };
   return person;
 }
@@ -411,9 +424,19 @@ export function createWidgets(deps: { db: MajalDatabase; sender: WidgetSender; n
     /** Memory only: whether this key was recently found. */
     cached: (key: string) => store.cached(glanceSha(key)),
     async enroll(session: { userId: string; role: string; org: string; tokenHash: string; expiresAt: string }, body: Record<string, unknown>) {
-      const scope: Scope = { session: session.tokenHash, expires: session.expiresAt, role: session.role, org: session.org };
+      const signedIn = () => db.prepare('SELECT u.password_hash FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND u.id = ?')
+        .get<{ password_hash: string }>(session.tokenHash, session.userId);
+      const person = await signedIn();
+      if (!person) return { status: 401 };
+      const scope: Scope = { session: session.tokenHash, expires: session.expiresAt, role: session.role, org: session.org, secret: secretOf(person.password_hash) };
       const answer = await glance.enroll({ key: body?.key, owner: session.userId, language: body?.language, deviceId: body?.deviceId, device: body?.device, scope: JSON.stringify(scope) });
-      if (answer.status === 200) { anyHolder = { at: now(), yes: true }; readings.delete(session.userId); }
+      if (answer.status !== 200) return answer;
+      // Signed out everywhere while the key was being written: it must not survive that.
+      if (!(await signedIn())) { await store.remove(glanceSha(String(body?.key))); return { status: 401 }; }
+      // Another account on this phone ends the last one's key, whether or not the phone managed to say so.
+      await db.prepare('DELETE FROM majal_widget_keys WHERE device_id = ? AND owner <> ?').run(String(body?.deviceId).trim(), session.userId);
+      anyHolder = { at: now(), yes: true };
+      readings.delete(session.userId);
       return answer;
     },
     async snapshot(key: string, input: { known?: unknown; push?: unknown }) {

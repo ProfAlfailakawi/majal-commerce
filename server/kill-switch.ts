@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { MajalDatabase, withTransaction } from './database';
+import { dropAllWidgetKeys } from './widget-keys';
 
 /**
  * Trust Kill Switch
@@ -47,6 +48,7 @@ export async function engageKillSwitch(db: MajalDatabase, name: KillSwitchName, 
     let affected = 0;
     if (name === 'SESSIONS') {
       affected = (await tx.prepare('DELETE FROM sessions').run()).changes; // users simply re-authenticate
+      await dropAllWidgetKeys(tx);
     } else if (name === 'TEMP_GRANTS') {
       const grants = await tx.prepare("UPDATE secret_exposure_grants SET status = 'REVOKED', closed_at = ?, updated_at = ? WHERE status = 'ACTIVE'").run(stamp, stamp);
       const access = await tx.prepare("UPDATE recipe_access_grants SET status = 'REVOKED', updated_at = ? WHERE status IN ('REQUESTED', 'APPROVED')").run(stamp);

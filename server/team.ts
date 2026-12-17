@@ -5,6 +5,7 @@ import { AuthConfig, AuthenticatedRequest, AuthRole, createUser, normalizeEmail,
 import { MajalDatabase, withTransaction } from './database';
 import { enforceIdentityEligibility } from './identity-store';
 import { SURFACE, notify, orgMemberIds } from './notify';
+import { dropWidgetKeys } from './widget-keys';
 
 /*
  * Facility team self-service. The HOST_OWNER invites colleagues by a private one-time link,
@@ -152,6 +153,7 @@ export function createTeamRouter(db: MajalDatabase, authConfig: AuthConfig) {
       await tx.prepare('UPDATE users SET role = ?, status = ?, updated_at = ? WHERE id = ? AND host_business_id = ?').run(role, accountStatus, now(), req.params.userId, orgId);
       await enforceIdentityEligibility(tx, req.params.userId); // «حسابٌ واحد»: staff roles drop every link
       await tx.prepare('DELETE FROM sessions WHERE user_id = ?').run(req.params.userId);
+      await dropWidgetKeys(tx, req.params.userId);
       await audit(tx, req, 'TEAM_MEMBER_CHANGED', req.params.userId, orgId, { role, status });
     });
     res.json({ userId: req.params.userId, role, status });
@@ -168,6 +170,7 @@ export function createTeamRouter(db: MajalDatabase, authConfig: AuthConfig) {
       await tx.prepare("UPDATE users SET role = 'CONSUMER', host_business_id = NULL, updated_at = ? WHERE id = ? AND host_business_id = ?").run(now(), req.params.userId, orgId);
       await enforceIdentityEligibility(tx, req.params.userId);
       await tx.prepare('DELETE FROM sessions WHERE user_id = ?').run(req.params.userId);
+      await dropWidgetKeys(tx, req.params.userId);
       await audit(tx, req, 'TEAM_MEMBER_REMOVED', req.params.userId, orgId, {});
     });
     res.json({ ok: true });

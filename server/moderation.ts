@@ -6,6 +6,7 @@ import { enforceIdentityEligibility } from './identity-store';
 import { syncRoleClaim } from './firebase-mirror';
 import { ASSIGNABLE_ROLES } from '../src/lib/assignableRoles';
 import { SURFACE, creatorUserId, notify } from './notify';
+import { dropWidgetKeys } from './widget-keys';
 
 /*
  * إجراءات الإشراف الإدارية.
@@ -82,6 +83,7 @@ export function createModerationRouter(db: MajalDatabase, authConfig: AuthConfig
       await tx.prepare('UPDATE users SET role = ?, updated_at = ? WHERE id = ?').run(role, now(), userId);
       await enforceIdentityEligibility(tx, userId); // «حسابٌ واحد»: a role off the allowlist drops every link
       await tx.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+      await dropWidgetKeys(tx, userId);
     });
     await recordModeration(db, req, 'USER', userId, 'ROLE_CHANGED', target.role, role, reason);
     void syncRoleClaim(userId, role, target.status);
@@ -108,7 +110,10 @@ export function createModerationRouter(db: MajalDatabase, authConfig: AuthConfig
     await withTransaction(db, async tx => {
       await tx.prepare('UPDATE users SET status = ?, updated_at = ? WHERE id = ?').run(status, now(), userId);
       await enforceIdentityEligibility(tx, userId);
-      if (status !== 'ACTIVE') await tx.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+      if (status !== 'ACTIVE') {
+        await tx.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+        await dropWidgetKeys(tx, userId);
+      }
     });
     await recordModeration(db, req, 'USER', userId, 'USER_STATUS_CHANGED', target.status, status, reason);
     void syncRoleClaim(userId, target.role, status);

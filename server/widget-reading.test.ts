@@ -4,7 +4,10 @@ import { randomBytes } from 'node:crypto';
 import { AddressInfo } from 'node:net';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
-import { createAuthRouter, createUser } from './auth';
+import { createAuthRouter, createUser, purgeExpiredSessions } from './auth';
+import { readdirSync, readFileSync } from 'node:fs';
+import { dropWidgetKeys } from './widget-keys';
+import { engageKillSwitch } from './kill-switch';
 import type { ApnsResult } from './apns-push';
 import { openTestDatabase } from './test-db';
 import { affectedOwners, createWidgetRouter, createWidgets } from './widget-reading';
@@ -53,7 +56,7 @@ async function setup() {
     assert.equal(res.status, 200);
     return { key, session, auth: { authorization: `Bearer ${key}` } };
   };
-  return { db, clock, sent, widgets, post, enroll, buyer, close: async () => { server.close(); await db.close(); } };
+  return { db, url, clock, sent, widgets, post, enroll, buyer, close: async () => { server.close(); await db.close(); } };
 }
 
 test('enrolment needs a signed-in session; the reading is role scoped and says no name, amount or contact', async () => {
@@ -82,7 +85,7 @@ async function setupStaff(t: Awaited<ReturnType<typeof setup>>) {
   return (await t.enroll('staff@w.test')).auth;
 }
 
-test('the key dies with sign-out, password reset, suspension and role change; a session that ran out keeps the phone reading', async () => {
+test('the key dies with a removed session, password change, suspension and role change', async () => {
   const t = await setup();
   try {
     const out = await t.enroll();
@@ -95,9 +98,95 @@ test('the key dies with sign-out, password reset, suspension and role change; a 
       await t.db.prepare("UPDATE users SET status = 'ACTIVE', role = 'CONSUMER' WHERE id = ?").run(t.buyer);
     }
     const k = await t.enroll();
-    t.clock.now += 9 * 3_600_000;
-    assert.equal((await t.post('snapshot', {}, k.auth)).status, 503);
+    await t.db.prepare("UPDATE users SET password_hash = 'changed' WHERE id = ?").run(t.buyer);
+    assert.equal((await t.post('snapshot', {}, k.auth)).status, 401, 'password');
   } finally { await t.close(); }
+});
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+
+test('the key outlives its session, is renewed by use and expires after 14 idle days', async () => {
+  const t = await setup();
+  try {
+    const { auth } = await t.enroll();
+    t.clock.now += 9 * HOUR;
+    assert.equal((await t.post('snapshot', {}, auth)).status, 200);
+    await t.db.prepare('UPDATE sessions SET expires_at = ?').run(iso(0)); // the purge runs on the real clock
+    assert.ok(await purgeExpiredSessions(t.db));
+    for (let i = 0; i < 3; i++) {
+      t.clock.now += 13 * DAY;
+      assert.equal((await t.post('snapshot', {}, auth)).status, 200, `use ${i}`);
+    }
+    t.clock.now += 14 * DAY + HOUR;
+    assert.equal((await t.post('snapshot', {}, auth)).status, 401);
+    assert.equal(await keys(t), 0);
+  } finally { await t.close(); }
+});
+
+const keys = async (t: Awaited<ReturnType<typeof setup>>) =>
+  Number((await t.db.prepare('SELECT COUNT(*) AS c FROM majal_widget_keys').get<{ c: number | string }>())!.c);
+
+test('after the session ran out, a deleted row, a password change or a lost role still refuse a remembered key', async () => {
+  const t = await setup();
+  try {
+    const endings: Array<[string, () => Promise<unknown>]> = [
+      ['row deleted elsewhere', () => dropWidgetKeys(t.db, t.buyer)],
+      ['kill switch', () => engageKillSwitch(t.db, 'SESSIONS', t.buyer, 'test', 'req-1')],
+      ['password', () => t.db.prepare("UPDATE users SET password_hash = 'changed' WHERE id = ?").run(t.buyer)],
+      ['role', () => t.db.prepare("UPDATE users SET role = 'CREATOR' WHERE id = ?").run(t.buyer)],
+    ];
+    for (const [name, end] of endings) {
+      const original = (await t.db.prepare('SELECT password_hash AS h FROM users WHERE id = ?').get<{ h: string }>(t.buyer))!.h;
+      const { auth } = await t.enroll();
+      t.clock.now += 9 * HOUR;
+      assert.equal((await t.post('snapshot', {}, auth)).status, 200, name);
+      await end();
+      assert.equal((await t.post('snapshot', {}, auth)).status, 401, name);
+      await t.db.prepare("UPDATE users SET password_hash = ?, role = 'CONSUMER' WHERE id = ?").run(original, t.buyer);
+    }
+  } finally { await t.close(); }
+});
+
+test('sign-out takes this session\'s key only; another account on the phone ends the last key', async () => {
+  const t = await setup();
+  try {
+    const phone = await t.enroll();
+    const other = await t.enroll('buyer@w.test', { deviceId: 'device-00000002' });
+    const res = await fetch(`${t.url}/api/v1/auth/logout`, { method: 'POST', headers: { cookie: phone.session.cookie, 'x-csrf-token': phone.session.csrf } });
+    assert.equal(res.status, 204);
+    assert.equal((await t.post('snapshot', {}, phone.auth)).status, 401);
+    assert.equal((await t.post('snapshot', {}, other.auth)).status, 200);
+    await createUser(t.db, { name: 'أخرى', email: 'next@w.test', password, role: 'CONSUMER' });
+    await t.enroll('next@w.test', { deviceId: 'device-00000002' });
+    assert.equal((await t.post('snapshot', {}, other.auth)).status, 401);
+  } finally { await t.close(); }
+});
+
+test('a key from before this rule still stops with its session', async () => {
+  const t = await setup();
+  try {
+    const { auth } = await t.enroll();
+    const row = await t.db.prepare('SELECT scope FROM majal_widget_keys').get<{ scope: string }>();
+    const { secret: _new, ...old } = JSON.parse(row!.scope);
+    await t.db.prepare('UPDATE majal_widget_keys SET scope = ?').run(JSON.stringify(old));
+    t.clock.now += 9 * HOUR;
+    assert.equal((await t.post('snapshot', {}, auth)).status, 503);
+  } finally { await t.close(); }
+});
+
+test('every place that ends a session early also ends its widget keys', () => {
+  const found: string[] = [];
+  for (const file of readdirSync(new URL('.', import.meta.url))) {
+    if (!file.endsWith('.ts') || file.endsWith('.test.ts')) continue;
+    const lines = readFileSync(new URL(file, import.meta.url), 'utf8').split('\n');
+    lines.forEach((line, i) => {
+      // Plain expiry is the one ending a key outlives.
+      if (!line.includes('DELETE FROM sessions') || line.includes('expires_at')) return;
+      if (!lines.slice(Math.max(0, i - 2), i + 3).some(l => /drop(All|Session)?WidgetKeys\(/.test(l))) found.push(`${file}:${i + 1}`);
+    });
+  }
+  assert.deepEqual(found, []);
 });
 
 test('a push goes only on a real change, one per gap, and revoke removes the key', async () => {

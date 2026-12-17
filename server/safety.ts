@@ -4,6 +4,7 @@ import { AuthConfig, AuthenticatedRequest, clearSessionCookies, requireAuth, req
 import { MajalDatabase, withTransaction } from './database';
 import { syncRoleClaim } from './firebase-mirror';
 import { revokeIdentityLinks } from './identity-store';
+import { dropWidgetKeys } from './widget-keys';
 
 /*
  * App Store guideline 1.2 (reporting published reviews) and 5.1.1(v) (account deletion request).
@@ -105,6 +106,7 @@ export function createSafetyRouter(db: MajalDatabase, authConfig: AuthConfig) {
       }
       await tx.prepare("UPDATE users SET status = 'SUSPENDED', updated_at = ? WHERE id = ?").run(requestedAt, caller.id);
       await tx.prepare('DELETE FROM sessions WHERE user_id = ?').run(caller.id);
+      await dropWidgetKeys(tx, caller.id);
       // «حسابٌ واحد»: a linked Apple/Google sign-in must not reopen an account queued for erasure.
       await revokeIdentityLinks(tx, caller.id);
     });
