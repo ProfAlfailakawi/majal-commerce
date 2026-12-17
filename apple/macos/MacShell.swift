@@ -448,5 +448,5 @@ final class MajalCompanion {
     /// nil means «nothing to say from this screen»: the reading already there is left alone (as on iPhone).
     func update(_ b: MajalBriefing?) { if let b { MacMenuStatus.shared.set(b) } }
     func index(_ items: [MajalSpotItem]) {}
-    func forget(keepWidget: Bool = false) { MacMenuStatus.shared.set(nil) }   // no widgets on the Mac
+    func forget() { MacMenuStatus.shared.set(nil) }
 }
