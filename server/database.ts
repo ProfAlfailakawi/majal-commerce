@@ -1920,6 +1920,29 @@ const migrations = [
         PRIMARY KEY(device_id, registration_id)
       );
     `
+  },
+  {
+    /*
+     * Home Screen widgets (apple/GlanceKit). Additive. One row per key: only the key's SHA-256, whose reading it opens, the
+     * session it was made in, and Apple's refresh tokens. No name, phone, address or amount.
+     */
+    version: 38,
+    sql: `
+      CREATE TABLE IF NOT EXISTS majal_widget_keys (
+        id TEXT PRIMARY KEY,
+        owner TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        language TEXT NOT NULL,
+        scope TEXT,
+        device_id TEXT NOT NULL,
+        push TEXT,
+        device TEXT,
+        seen TEXT,
+        told TEXT,
+        told_at BIGINT,
+        updated_at BIGINT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_majal_widget_keys_owner ON majal_widget_keys(owner);
+    `
   }
 ] as const;
 

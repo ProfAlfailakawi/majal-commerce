@@ -7,6 +7,7 @@ struct MajalWidgetsBundle: WidgetBundle {
     var body: some Widget {
         if #available(iOS 17.0, *) { MajalQuickAccessWidget() }
         MajalNowWidget()
+        if #available(iOS 17.0, *) { MajalLaunchWidget() }
         #if canImport(ActivityKit)
         if #available(iOS 16.2, *) { MajalLiveActivity() }
         #endif
@@ -19,166 +20,274 @@ struct MajalWidgetsBundle: WidgetBundle {
 
 struct MajalEntry: TimelineEntry {
     let date: Date
-    let briefing: MajalBriefing?
+    let state: MajalGlanceState
+    var chosen: String? = nil
+    var relevance: TimelineEntryRelevance? {
+        guard case .reading(let g, .fresh, _) = state else { return nil }
+        if g.kind == "fulfil" || g.kind == "decide", g.count > 0 { return TimelineEntryRelevance(score: 50) }
+        if g.launches.contains(where: { $0.followed && $0.state == "live" }) { return TimelineEntryRelevance(score: 70) }
+        let soon = g.launches.contains { l in l.followed && l.opensAt.map { Double($0) - date.timeIntervalSince1970 < 3600 && Double($0) > date.timeIntervalSince1970 } == true }
+        return TimelineEntryRelevance(score: soon ? 60 : 0)
+    }
+}
+
+/// One source for every widget: the server's reading (renewed here), or the app's own briefing until there is one.
+enum MajalTimeline {
+    static func current() -> (reading: MajalGlance, checkedAt: Date)? {
+        MajalGlance.current(saved: GlanceSource<MajalGlance>.majal.saved, briefing: MajalShared.readBriefing())
+    }
+
+    static var sample: MajalGlance {
+        let soon = Int(Date().timeIntervalSince1970) + 5400
+        return MajalGlance(role: "buyer", kind: "order", phase: "received", title: "", count: 1, launches: [
+            .init(id: "a", name: "إطلاق تجريبي", state: "live", left: 24, cap: 40, followed: true),
+            .init(id: "b", name: "إطلاق قادم", state: "soon", opensAt: soon, followed: true)])
+    }
+
+    static func entry(now: Date = Date(), preview: Bool = false, chosen: String? = nil) -> MajalEntry {
+        var found = current()
+        if found == nil, preview { found = (sample, now) }
+        return MajalEntry(date: now, state: .of(found, now: now), chosen: chosen)
+    }
+
+    static func timeline(chosen: String? = nil) async -> Timeline<MajalEntry> {
+        let answer = await GlanceSource<MajalGlance>.majal.renew()
+        let now = Date(), found = current()
+        let limits = found?.reading.limits ?? GlanceLimits(oldMinutes: 360, expiredMinutes: 1440)
+        let dates = GlanceSchedule.dates(now: now, updatedAt: found?.checkedAt, limits: limits, moments: found?.reading.moments ?? [])
+        let entries = dates.map { MajalEntry(date: $0, state: .of(found, now: $0), chosen: chosen) }
+        let open = found?.reading.launches.contains { $0.state == "live" } ?? false
+        return Timeline(entries: entries, policy: .after(GlanceSchedule.reload(now: now, active: open, failed: answer == .failed)))
+    }
 }
 
 struct MajalProvider: TimelineProvider {
-    func placeholder(in context: Context) -> MajalEntry { MajalEntry(date: Date(), briefing: Self.sample) }
-    func getSnapshot(in context: Context, completion: @escaping (MajalEntry) -> Void) {
-        completion(MajalEntry(date: Date(), briefing: MajalShared.readBriefing() ?? (context.isPreview ? Self.sample : nil)))
-    }
+    func placeholder(in context: Context) -> MajalEntry { MajalEntry(date: Date(), state: .reading(MajalTimeline.sample, age: .fresh, checkedAt: Date())) }
+    func getSnapshot(in context: Context, completion: @escaping (MajalEntry) -> Void) { completion(MajalTimeline.entry(preview: context.isPreview)) }
     func getTimeline(in context: Context, completion: @escaping (Timeline<MajalEntry>) -> Void) {
-        let now = Date()
-        completion(Timeline(entries: [MajalEntry(date: now, briefing: MajalShared.readBriefing())], policy: .after(now.addingTimeInterval(30 * 60))))
+        Task { completion(await MajalTimeline.timeline()) }
     }
-    static let sample = MajalBriefing(account: "", role: "", updatedAt: Date(), headline: "3 طلبات بانتظار التنفيذ", detail: "إطلاق واحد مباشر",
-                                    primary: 2, primaryLabel: "للتنفيذ", secondary: 3, secondaryLabel: "تنبيهات", destination: "", arabic: true)
 }
 
-struct MajalNowWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "MajalNow", provider: MajalProvider()) { entry in
-            MajalNowView(entry: entry).widgetURL(entry.briefing.flatMap { $0.destination.isEmpty ? nil : MajalLink.url($0.destination) })
-        }
-        .configurationDisplayName("مجال")
-        .description("ما يهمّك الآن في مجال: الإطلاقات والطلبات والموافقات.")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline, .accessoryCircular])
-        .accountCarPlayPolicy()
+/// iOS 26 and later: the system hands the widgets their own push token; the next reading carries it to the server.
+@available(iOS 26.0, *)
+struct MajalWidgetPush: WidgetPushHandler {
+    func pushTokenDidChange(_ pushInfo: WidgetPushInfo, widgets: [WidgetInfo]) {
+        let source = GlanceSource<MajalGlance>.majal
+        source.vault.set(.push, text: pushInfo.token.map { String(format: "%02x", $0) }.joined())
+        Task { _ = await source.renew() }
+    }
+}
+
+extension WidgetConfiguration {
+    func majalPush() -> some WidgetConfiguration {
+        if #available(iOS 26.0, *) { return pushHandler(MajalWidgetPush.self) }
+        return self
     }
 }
 
 private extension View {
     /// iOS 17+: containerBackground for every size (clear on the Lock Screen). iOS 16: a padded background on the Home Screen sizes only.
-    @ViewBuilder func fieldBackground(_ family: WidgetFamily) -> some View {
+    @ViewBuilder func fieldBackground(_ family: WidgetFamily, _ ink: MajalInk) -> some View {
         let isAccessory = family == .accessoryRectangular || family == .accessoryInline || family == .accessoryCircular
+        let field = LinearGradient(colors: [ink.ground, ink.groundDeep], startPoint: .top, endPoint: .bottom)
         if #available(iOS 17.0, *) {
             if isAccessory { self.containerBackground(for: .widget) { Color.clear } }
-            else { self.containerBackground(for: .widget) { MajalPalette.field } }
+            else { self.containerBackground(for: .widget) { field } }
         } else {
-            if isAccessory { self } else { self.padding(14).background(MajalPalette.field) }
+            if isAccessory { self } else { self.padding(14).background(field) }
         }
+    }
+}
+
+/// Light or dark, and whether the system has taken the colours away (tinted, clear, StandBy at night).
+private struct MajalInked<Content: View>: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var mode
+    @ViewBuilder let content: (MajalInk, WidgetFamily) -> Content
+    var body: some View {
+        let ink = MajalInk(light: scheme == .light && mode == .fullColor, plain: mode != .fullColor)
+        content(ink, family)
+            .environment(\.layoutDirection, .rightToLeft)
+            .fieldBackground(family, ink)
+    }
+}
+
+private func faceSize(_ family: WidgetFamily) -> MajalFaceSize {
+    switch family {
+    case .systemMedium: return .medium
+    case .systemLarge: return .large
+    default: return .small
+    }
+}
+
+private struct MajalPill: View {
+    let title: String
+    let symbol: String
+    let destination: String
+    let ink: MajalInk
+    var body: some View {
+        Link(destination: MajalLink.url(destination)) {
+            Label(title, systemImage: symbol).font(.caption.weight(.semibold)).lineLimit(1).foregroundStyle(ink.ink)
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .overlay(Capsule().strokeBorder(ink.accent.opacity(0.55), lineWidth: 1))
+        }
+    }
+}
+
+struct MajalNowWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "MajalNow", provider: MajalProvider()) { entry in
+            MajalNowView(entry: entry)
+        }
+        .configurationDisplayName("مجال · الآن")
+        .description("ما يخصّ دورك الآن: طلبك، أو ما تبقّى من إطلاقك، أو ما ينتظر التسليم.")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline, .accessoryCircular])
+        .accountCarPlayPolicy()
+        .majalPush()
     }
 }
 
 struct MajalNowView: View {
     let entry: MajalEntry
-    @Environment(\.widgetFamily) private var family
 
-    private var arabic: Bool { entry.briefing?.arabic ?? MajalShared.deviceIsArabic }
-    private var openLabel: String { arabic ? "افتح مجال" : "Open Majal" }
-    private var name: String { arabic ? "مجال" : "Majal" }
+    /// Fresh only: the Lock Screen never repeats an old count. Words and counts, never a name.
+    private var words: (line: String, number: String?, symbol: String)? {
+        guard case .reading(let g, .fresh, _) = entry.state else { return nil }
+        return MajalGlanceWords.now(g)
+    }
+    private var destination: String {
+        guard case .reading(let g, _, _) = entry.state else { return MajalQuickOpen.launches }
+        return g.role == "host" ? MajalQuickOpen.fulfil : g.role == "admin" ? MajalQuickOpen.approvals : MajalQuickOpen.launches
+    }
 
     var body: some View {
-        Group {
-            switch family {
-            case .accessoryInline: inline
-            case .accessoryCircular: circular
-            case .accessoryRectangular: rectangular
-            case .systemMedium: medium
-            default: small
-            }
-        }
-        .environment(\.layoutDirection, arabic ? .rightToLeft : .leftToRight)
-        .fieldBackground(family)
-    }
-
-    private var inline: some View {
-        if let b = entry.briefing { Text(b.headline) } else { Text(name) }
-    }
-
-    private var circular: some View {
-        ZStack {
-            AccessoryWidgetBackground()
-            VStack(spacing: 0) {
-                Text(verbatim: String(entry.briefing?.primary ?? 0)).font(.title3.weight(.bold).monospacedDigit())
-                Image(systemName: "bell").font(.caption2)
-            }
-        }
-    }
-
-    private var rectangular: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            if let b = entry.briefing {
-                Text(name).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                Text(b.headline).font(.headline).lineLimit(2)
-                if !b.detail.isEmpty { Text(b.detail).font(.caption).lineLimit(1) }
-            } else { Text(openLabel).font(.headline) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var small: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label(name, systemImage: "storefront").font(.caption.weight(.semibold)).foregroundStyle(MajalPalette.tint)
-            Spacer(minLength: 0)
-            if let b = entry.briefing {
-                Text(b.headline).font(.headline).foregroundStyle(.white).lineLimit(3)
-                if !b.detail.isEmpty { Text(b.detail).font(.caption).foregroundStyle(.white.opacity(0.85)).lineLimit(2) }
-                if b.primary > 0 { Text(verbatim: "\(b.primary) \(b.primaryLabel)").font(.caption2.weight(.semibold)).foregroundStyle(MajalPalette.tint).lineLimit(1) }
-            } else { Text(openLabel).font(.headline).foregroundStyle(.white) }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-    }
-
-    private var medium: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 14) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Label(name, systemImage: "storefront").font(.caption.weight(.semibold)).foregroundStyle(MajalPalette.tint)
-                    Spacer(minLength: 0)
-                    if let b = entry.briefing {
-                        Text(b.headline).font(.title3.weight(.bold)).foregroundStyle(.white).lineLimit(2)
-                        if !b.detail.isEmpty { Text(b.detail).font(.caption).foregroundStyle(.white.opacity(0.85)).lineLimit(hasButtons ? 1 : 2) }
-                    } else { Text(openLabel).font(.title3.weight(.bold)).foregroundStyle(.white) }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if let b = entry.briefing {
-                    VStack(alignment: .leading, spacing: 10) {
-                        stat(b.primary, b.primaryLabel)
-                        if !b.secondaryLabel.isEmpty { stat(b.secondary, b.secondaryLabel) }
+        MajalInked { ink, family in
+            Group {
+                switch family {
+                case .accessoryInline:
+                    Label(words.map { [$0.number, $0.line].compactMap { $0 }.joined(separator: " ") } ?? "افتح مجال", systemImage: words?.symbol ?? "sparkles")
+                case .accessoryCircular:
+                    ZStack {
+                        AccessoryWidgetBackground()
+                        VStack(spacing: 0) {
+                            Image(systemName: words?.symbol ?? "sparkles").font(.caption)
+                            if let n = words?.number { Text(verbatim: n.components(separatedBy: " ").first ?? n).font(.title3.weight(.bold).monospacedDigit()).minimumScaleFactor(0.5).lineLimit(1) }
+                        }
+                        .widgetAccentable().privacySensitive()
                     }
-                    .frame(width: 112, alignment: .leading)
+                    .accessibilityElement(children: .ignore).accessibilityLabel(words?.line ?? "افتح مجال")
+                case .accessoryRectangular:
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("مجال").font(.caption2.weight(.semibold))
+                        Text(verbatim: words.map { [$0.number, $0.line].compactMap { $0 }.joined(separator: " ") } ?? "افتح مجال")
+                            .font(.headline).lineLimit(2).minimumScaleFactor(0.8).privacySensitive()
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                default:
+                    MajalNowFace(state: entry.state, now: entry.date, size: faceSize(family), ink: ink,
+                                 action: AnyView(MajalPill(title: MajalQuickOpen.destination(nil) == destination ? "الإطلاقات" : destination == MajalQuickOpen.fulfil ? "للتنفيذ" : "الموافقات",
+                                                           symbol: destination == MajalQuickOpen.fulfil ? "shippingbox" : destination == MajalQuickOpen.approvals ? "checkmark.seal" : "sparkles",
+                                                           destination: destination, ink: ink)))
+                        .privacySensitive(entry.state != .signedOut)
                 }
             }
-            if #available(iOS 17.0, *) { MajalWidgetButtons(briefing: entry.briefing, arabic: arabic) }
-        }
-    }
-
-    private var hasButtons: Bool { if #available(iOS 17.0, *) { return true } else { return false } }
-
-    private func stat(_ n: Int, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(verbatim: String(n)).font(.title2.weight(.bold).monospacedDigit()).foregroundStyle(n > 0 ? MajalPalette.tint : .white)
-            Text(label).font(.caption2).foregroundStyle(.white.opacity(0.8)).lineLimit(2)
+            .widgetURL(MajalLink.url(destination))
         }
     }
 }
 
-// MARK: - Interactive widget buttons (iOS 17) and Control Center controls (iOS 18)
-
-/// «الآن» (the role's own place: orders to fulfil, approvals or launches) and «الإطلاقات». Each opens the app on that section;
-/// none opens the cart, checkout or payment.
+/// «ما الإطلاق القادم؟» (the kind stays, so a widget already on a Home Screen stays too).
 @available(iOS 17.0, *)
-private struct MajalWidgetButtons: View {
-    let briefing: MajalBriefing?
-    let arabic: Bool
-    var body: some View {
-        HStack(spacing: 8) {
-            Button(intent: OpenMajalNowIntent()) {
-                Label(MajalQuickOpen.label(briefing, arabic: arabic), systemImage: MajalQuickOpen.symbol(briefing)).frame(maxWidth: .infinity)
-            }
-            if MajalQuickOpen.destination(briefing) != MajalQuickOpen.launches {
-                Button(intent: OpenMajalLaunchesIntent()) {
-                    Label(arabic ? "الإطلاقات" : "Launches", systemImage: "sparkles").frame(maxWidth: .infinity)
-                }
-            }
+struct MajalQuickAccessWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "MajalQuickAccess", provider: MajalProvider()) { entry in
+            MajalLaunchView(entry: entry)
         }
-        .font(.caption.weight(.semibold))
-        .lineLimit(1)
-        .buttonStyle(.bordered)
-        .tint(MajalPalette.tint)
+        .configurationDisplayName("مجال · الإطلاق القادم")
+        .description("العدّ التنازلي، ثم «متاح الآن»، ثم «نفدت الكمية».")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .accountCarPlayPolicy()
+        .majalPush()
     }
 }
+
+struct MajalLaunchView: View {
+    let entry: MajalEntry
+    var body: some View {
+        MajalInked { ink, family in
+            MajalLaunchFace(state: entry.state, now: entry.date, size: faceSize(family), ink: ink, chosen: entry.chosen,
+                            actions: AnyView(HStack(spacing: 8) {
+                                MajalPill(title: "الإطلاقات", symbol: "sparkles", destination: MajalQuickOpen.launches, ink: ink)
+                                if case .reading(let g, _, _) = entry.state, g.role == "host" {
+                                    MajalPill(title: "للتنفيذ", symbol: "shippingbox", destination: MajalQuickOpen.fulfil, ink: ink)
+                                }
+                            }))
+                .privacySensitive(entry.state != .signedOut)
+                .widgetURL(MajalLink.url(MajalQuickOpen.launches))
+        }
+    }
+}
+
+// MARK: - «إطلاق محدد»
+
+@available(iOS 17.0, *)
+struct MajalLaunchChoice: AppEntity {
+    var id: String
+    var name: String
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "إطلاق"
+    static let defaultQuery = MajalLaunchChoiceQuery()
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+    static let automatic = MajalLaunchChoice(id: MajalGlance.automatic, name: "تلقائي (الأقرب)")
+}
+
+@available(iOS 17.0, *)
+struct MajalLaunchChoiceQuery: EntityQuery {
+    private func all() -> [MajalLaunchChoice] {
+        [.automatic] + (MajalTimeline.current()?.reading.launches ?? []).map { MajalLaunchChoice(id: $0.id, name: $0.name) }
+    }
+    /// A saved choice stays chosen even when its launch is gone: the widget then says so and shows the automatic one.
+    func entities(for identifiers: [String]) async throws -> [MajalLaunchChoice] {
+        let known = all()
+        return identifiers.map { id in known.first { $0.id == id } ?? MajalLaunchChoice(id: id, name: "إطلاق سابق") }
+    }
+    func suggestedEntities() async throws -> [MajalLaunchChoice] { all() }
+    func defaultResult() async -> MajalLaunchChoice? { .automatic }
+}
+
+@available(iOS 17.0, *)
+struct MajalLaunchIntent: WidgetConfigurationIntent {
+    static let title: LocalizedStringResource = "اختر الإطلاق"
+    @Parameter(title: "الإطلاق") var launch: MajalLaunchChoice?
+}
+
+@available(iOS 17.0, *)
+struct MajalLaunchProvider: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> MajalEntry { MajalEntry(date: Date(), state: .reading(MajalTimeline.sample, age: .fresh, checkedAt: Date())) }
+    func snapshot(for configuration: MajalLaunchIntent, in context: Context) async -> MajalEntry {
+        MajalTimeline.entry(preview: context.isPreview, chosen: configuration.launch?.id)
+    }
+    func timeline(for configuration: MajalLaunchIntent, in context: Context) async -> Timeline<MajalEntry> {
+        await MajalTimeline.timeline(chosen: configuration.launch?.id)
+    }
+}
+
+@available(iOS 17.0, *)
+struct MajalLaunchWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "MajalLaunch", intent: MajalLaunchIntent.self, provider: MajalLaunchProvider()) { entry in
+            MajalLaunchView(entry: entry)
+        }
+        .configurationDisplayName("إطلاق محدد")
+        .description("تابع إطلاقاً تختاره.")
+        .supportedFamilies([.systemSmall, .systemMedium])
+        .accountCarPlayPolicy()
+        .majalPush()
+    }
+}
+
+// MARK: - Control Center controls (iOS 18)
 
 /// Control Center, Lock Screen and Action button: opens where the account stands now.
 @available(iOS 18.0, *)
@@ -210,117 +319,6 @@ struct MajalLaunchesControl: ControlWidget {
     }
 }
 
-
-// Home Screen reading of the app's existing, role-scoped briefing.
-@available(iOS 17.0, *)
-struct MajalQuickAccessWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "MajalQuickAccess", provider: MajalProvider()) { entry in
-            QuickPanel(title: "مجال", tint: Color(red: 0.2863, green: 0.2235, blue: 0.3412),
-                first: ("الطلبات", "bag", MajalLink.url("orders")),
-                second: ("الإطلاقات", "sparkles", MajalLink.url("launches")), reading: reading(entry), symbol: "shippingbox")
-        }
-        .configurationDisplayName("مجال · نظرة موجزة")
-        .description("نظرة على المعلومات المتاحة في التطبيق.")
-        .supportedFamilies([.systemMedium, .systemLarge])
-        .accountCarPlayPolicy()
-    }
-
-    private func reading(_ entry: MajalEntry) -> QuickReading? {
-        guard let b = entry.briefing, !b.account.isEmpty else { return nil }
-        return QuickReading(headline: b.headline, detail: b.detail,
-            metrics: [(b.primaryLabel, b.primary), (b.secondaryLabel, b.secondary)],
-            url: MajalLink.url(b.destination), date: b.updatedAt, english: !b.arabic)
-    }
-}
-
-@available(iOS 17.0, *)
-private struct QuickReading {
-    var headline: String
-    var detail: String
-    var metrics: [(String, Int)]
-    var url: URL
-    var date: Date?
-    var english = false
-    var progress: Double? = nil
-}
-
-@available(iOS 17.0, *)
-private struct QuickPanel: View {
-    let title: String
-    let tint: Color
-    let first: (String, String, URL)
-    let second: (String, String, URL)
-    let reading: QuickReading?
-    let symbol: String
-    @Environment(\.widgetFamily) private var family
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack(spacing: 7) {
-                Image(systemName: symbol).font(.caption.weight(.semibold))
-                    .padding(6).background(.white.opacity(0.17), in: Circle())
-                Text(title).font(.subheadline.weight(.semibold))
-                Spacer(minLength: 0)
-                if let date = reading?.date {
-                    Text(date, style: .relative).font(.caption2).foregroundStyle(.white.opacity(0.8))
-                }
-            }
-            if let reading {
-                Link(destination: reading.url) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(reading.headline).font(.headline.weight(.semibold)).lineLimit(family == .systemLarge ? 4 : 2)
-                        if !reading.detail.isEmpty {
-                            Text(reading.detail).font(.caption).foregroundStyle(.white.opacity(0.84)).lineLimit(2)
-                        }
-                        if let progress = reading.progress {
-                            ProgressView(value: progress).tint(.white)
-                        }
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                }.privacySensitive()
-                if !reading.metrics.isEmpty {
-                    HStack(spacing: 6) {
-                        ForEach(Array(reading.metrics.prefix(2).enumerated()), id: \.offset) { _, metric in
-                            HStack(spacing: 5) {
-                                Text("\(metric.1)").font(.subheadline.monospacedDigit().weight(.bold))
-                                Text(metric.0).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 5)
-                            .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 9))
-                        }
-                    }.privacySensitive()
-                }
-            }
-            if family == .systemLarge || reading == nil {
-                Spacer(minLength: 0)
-                HStack(spacing: 8) {
-                    shortcut(first)
-                    shortcut(second)
-                }
-            }
-        }
-        .foregroundStyle(.white)
-        .environment(\.layoutDirection, reading?.english == true ? .leftToRight : .rightToLeft)
-        .containerBackground(for: .widget) {
-            ZStack(alignment: .topTrailing) {
-                LinearGradient(colors: [tint, tint.opacity(0.85), Color(white: 0.09)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                Circle().stroke(.white.opacity(0.08), lineWidth: 20).frame(width: 120, height: 120).offset(x: 35, y: -65)
-            }.clipped()
-        }
-    }
-
-    private func shortcut(_ item: (String, String, URL)) -> some View {
-        Link(destination: item.2) {
-            HStack(spacing: 6) {
-                Image(systemName: item.1).font(.caption.weight(.semibold))
-                Text(item.0).font(.caption.weight(.semibold)).lineLimit(2)
-                Spacer(minLength: 0)
-            }.padding(9).frame(maxWidth: .infinity, alignment: .leading)
-                .background(.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 11))
-        }
-    }
-}
 
 /// CarPlay displays small widgets in a shared vehicle. Keep account-specific screens disfavored there.
 extension WidgetConfiguration {

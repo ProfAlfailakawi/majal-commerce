@@ -32,6 +32,7 @@ import { createCommercePublicRouter, createCommerceRouter } from './server/comme
 import { expireStaleHolds } from './server/checkout';
 import { deliveryReadiness, startNotificationDeliveryWorker } from './server/delivery';
 import { apnsReadiness, createApnsSender } from './server/apns-push';
+import { createWidgetRouter, createWidgets } from './server/widget-reading';
 import { createLiveActivityRouter, dispatchLiveActivities } from './server/live-activity';
 import { createMajalLiveFcmSender } from './server/live-activity-fcm';
 import { createGoogleIdTokenVerifier, createWakeBooker, liveWakeAuth, spacedRunner } from './server/live-activity-wake';
@@ -239,10 +240,19 @@ async function initializeApplication(app: express.Express) {
     const queue = process.env.LIVE_TASKS_QUEUE || '', url = process.env.LIVE_WAKE_URL || '', serviceAccount = process.env.LIVE_TRIGGER_SA || '';
     return queue && url && serviceAccount ? { queue, url, serviceAccount } : null;
   });
+  // Home Screen widgets: a read-only key per device and an «ask again» push; no data travels in the push.
+  const widgets = createWidgets({ db: realDb, sender: liveSender });
+  app.use('/api/v1/widget', createWidgetRouter(realDb, authConfig, widgets, (name, limit, options = {}) => expressRateLimit({
+    ...limitOptions(limit, 10 * 60_000, name),
+    ...(options.key ? { keyGenerator: options.key } : {}),
+    ...(options.skip ? { skip: options.skip } : {}),
+  })));
   const runLiveDispatch = spacedRunner(async () => {
     try {
       const result = await dispatchLiveActivities({ db: realDb, sender: liveSender, androidSender: liveAndroidSender });
       if (result.nextWakeAt !== null) await bookLiveWake(result.nextWakeAt);
+      // Widgets come after the cards and their next wake-up are done; a slow pass is left to finish on its own.
+      await Promise.race([widgets.changed(), new Promise(done => setTimeout(done, 3_000).unref())]);
     } catch (error) {
       // A failed run must not end the chain: book a fallback wake-up, then let the failure be seen (Cloud Tasks retries a 503 too).
       await bookLiveWake(Date.now() + 3 * 60_000).catch(() => false);

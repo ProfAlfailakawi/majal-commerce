@@ -33,6 +33,7 @@ final class MajalCompanion {
     /// Signing out or changing account is `forget()`.
     func update(_ b: MajalBriefing?) {
         guard let b else { return }
+        MajalWidgetLink.shared.update(account: b.account, role: b.role)
         // A different person than the one the widget shows must never see it: replace it whole.
         var previous = lastBriefing
         previous?.updatedAt = b.updatedAt
@@ -50,6 +51,7 @@ final class MajalCompanion {
         MajalLiveDismissal.clear()
         lastBriefing = nil
         MajalShared.clear()
+        MajalWidgetLink.shared.signedOut()
         WidgetCenter.shared.reloadAllTimelines()
         CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [Self.spotlightDomain]) { _ in }
         activity?.invalidate(); activity = nil

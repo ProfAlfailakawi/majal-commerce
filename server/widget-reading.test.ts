@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { randomBytes } from 'node:crypto';
+import { AddressInfo } from 'node:net';
+import express from 'express';
+import { rateLimit } from 'express-rate-limit';
+import { createAuthRouter, createUser } from './auth';
+import type { ApnsResult } from './apns-push';
+import { openTestDatabase } from './test-db';
+import { createWidgetRouter, createWidgets } from './widget-reading';
+
+const config = {
+  production: false, sessionSecret: 'test-session-secret-that-is-long-enough-123456',
+  encryptionKey: 'test-encryption-key-that-is-long-enough-12345', sessionHours: 8, cookieName: 'majal_session', csrfCookieName: 'majal_csrf'
+};
+const password = `${randomBytes(12).toString('base64url')}-Aa1!`;
+const iso = (ms: number) => new Date(ms).toISOString();
+const DEVICE = 'device-00000001';
+
+async function setup() {
+  const db = await openTestDatabase();
+  const clock = { now: Date.now() };
+  const at = iso(clock.now - 3_600_000);
+  const creator = await createUser(db, { name: 'مبدعة', email: 'creator@w.test', phone: '+96550000021', password, role: 'CREATOR' });
+  await db.prepare("INSERT INTO creator_profiles(id,user_id,display_name,specialty,created_at,updated_at) VALUES('cr_w',?,'أم عبدالله','b',?,?)").run(creator.id, at, at);
+  await db.prepare("INSERT INTO organizations(id,commercial_name,organization_type,verification_status,created_at,updated_at) VALUES('org_w','مطبخ','HOST','VERIFIED',?,?)").run(at, at);
+  await db.prepare("INSERT INTO products(id,creator_id,public_name,category,short_description,status,estimated_unit_cost_fils,target_price_fils,created_at,updated_at) VALUES('prod_w','cr_w','مجبوس الدياي','MEAL','d','LIVE_DROP',500,10000,?,?)").run(at, at);
+  await db.prepare("INSERT INTO collaborations(id,product_id,creator_id,organization_id,stage,created_at,updated_at) VALUES('col_w','prod_w','cr_w','org_w','LIVE_TRIAL',?,?)").run(at, at);
+  await db.prepare("INSERT INTO launches(id,collaboration_id,product_id,organization_id,status,quantity_cap,starts_at,created_at,updated_at) VALUES('lch_w','col_w','prod_w','org_w','LIVE',10,?,?,?)").run(at, at, at);
+  const buyer = (await createUser(db, { name: 'مشترية', email: 'buyer@w.test', password, role: 'CONSUMER' })).id;
+  await db.prepare("INSERT INTO orders(id,launch_id,consumer_user_id,units,unit_price_fils,total_fils,status,created_at,updated_at) VALUES('o1','lch_w',?,2,10000,20000,'PAID',?,?)").run(buyer, at, at);
+  const sent: string[] = [];
+  const sender = { configured: () => true, sendWidgetRefresh: async (token: string, kind: 'widgets' | 'background'): Promise<ApnsResult> => { sent.push(`${kind}:${token}`); return { ok: true, gone: false, status: 200 }; } };
+  const widgets = createWidgets({ db, sender, now: () => clock.now, env: {} });
+  const app = express();
+  app.use(express.json());
+  app.use('/api/v1/auth', createAuthRouter(db, config));
+  app.use('/api/v1/widget', createWidgetRouter(db, config, widgets, (_n, limit, o = {}) => rateLimit({ windowMs: 600_000, limit, ...(o.key ? { keyGenerator: o.key } : {}), ...(o.skip ? { skip: o.skip } : {}), validate: false })));
+  const server = app.listen(0);
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const login = async (email: string) => {
+    const res = await fetch(`${url}/api/v1/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password }) });
+    assert.equal(res.status, 200);
+    const cookie = res.headers.getSetCookie().map(c => c.split(';')[0]).join('; ');
+    return { cookie, csrf: (await res.json() as { csrfToken: string }).csrfToken };
+  };
+  const post = (path: string, body: object, headers: Record<string, string> = {}) =>
+    fetch(`${url}/api/v1/widget/${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
+  const enroll = async (email = 'buyer@w.test', extra: object = {}) => {
+    const session = await login(email);
+    const key = randomBytes(32).toString('hex');
+    const res = await post('enroll', { key, deviceId: DEVICE, language: 'ar', ...extra }, { cookie: session.cookie, 'x-csrf-token': session.csrf });
+    assert.equal(res.status, 200);
+    return { key, session, auth: { authorization: `Bearer ${key}` } };
+  };
+  return { db, clock, sent, widgets, post, enroll, buyer, close: async () => { server.close(); await db.close(); } };
+}
+
+test('enrolment needs a signed-in session; the reading is role scoped and says no name, amount or contact', async () => {
+  const t = await setup();
+  try {
+    assert.equal((await t.post('enroll', { key: 'a'.repeat(64), deviceId: DEVICE })).status, 401);
+    assert.equal((await t.post('snapshot', {}, { authorization: `Bearer ${'b'.repeat(64)}` })).status, 401);
+    const { auth } = await t.enroll();
+    const res = await t.post('snapshot', {}, auth);
+    const body = await res.json() as { reading: any; hash: string };
+    assert.equal(body.reading.role, 'buyer');
+    assert.equal(body.reading.kind, 'order');
+    assert.equal(body.reading.phase, 'received');
+    assert.deepEqual([body.reading.launches[0].state, body.reading.launches[0].left, body.reading.launches[0].cap], ['live', 8, 10]);
+    const text = JSON.stringify(body);
+    for (const secret of ['buyer@', 'مشترية', 'عبدالله', '+965', 'fils', '20000', '10000']) assert.ok(!text.includes(secret), `leaks ${secret}`);
+    assert.deepEqual(await (await t.post('snapshot', { known: body.hash }, auth)).json(), { same: true });
+    const host = await setupStaff(t);
+    assert.equal((await (await t.post('snapshot', {}, host)).json() as any).reading.kind, 'fulfil');
+  } finally { await t.close(); }
+});
+
+async function setupStaff(t: Awaited<ReturnType<typeof setup>>) {
+  const staff = (await createUser(t.db, { name: 'موظف', email: 'staff@w.test', password, role: 'HOST_OWNER', hostBusinessId: 'org_w' })).id;
+  await t.db.prepare("INSERT INTO organization_memberships(organization_id,user_id,role,status,created_at) VALUES('org_w',?,'HOST_OWNER','ACTIVE',?)").run(staff, iso(t.clock.now));
+  return (await t.enroll('staff@w.test')).auth;
+}
+
+test('the key dies with sign-out, password reset, suspension and role change; a session that ran out keeps the phone reading', async () => {
+  const t = await setup();
+  try {
+    const out = await t.enroll();
+    await t.db.prepare('DELETE FROM sessions WHERE user_id = ?').run(t.buyer);
+    assert.equal((await t.post('snapshot', {}, out.auth)).status, 401);
+    for (const change of ["status = 'SUSPENDED'", "role = 'CREATOR'"]) {
+      const k = await t.enroll();
+      await t.db.prepare(`UPDATE users SET ${change} WHERE id = ?`).run(t.buyer);
+      assert.equal((await t.post('snapshot', {}, k.auth)).status, 401, change);
+      await t.db.prepare("UPDATE users SET status = 'ACTIVE', role = 'CONSUMER' WHERE id = ?").run(t.buyer);
+    }
+    const k = await t.enroll();
+    t.clock.now += 9 * 3_600_000;
+    assert.equal((await t.post('snapshot', {}, k.auth)).status, 503);
+  } finally { await t.close(); }
+});
+
+test('a push goes only on a real change, one per gap, and revoke removes the key', async () => {
+  const t = await setup();
+  try {
+    const { auth } = await t.enroll('buyer@w.test', { device: 'c'.repeat(64) });
+    await t.post('snapshot', {}, auth);
+    await t.widgets.changed();
+    assert.equal(t.sent.length, 0, 'the phone already has this reading');
+    await t.db.prepare("UPDATE orders SET status = 'FULFILLED', fulfilled_at = ?, updated_at = ? WHERE id = 'o1'").run(iso(t.clock.now), iso(t.clock.now));
+    await t.widgets.changed();
+    assert.deepEqual(t.sent, [`background:${'c'.repeat(64)}`]);
+    await t.widgets.changed();
+    assert.equal(t.sent.length, 1);
+    assert.equal((await t.post('revoke', {}, auth)).status, 200);
+    assert.equal((await t.post('snapshot', {}, auth)).status, 401);
+    assert.equal((await t.db.prepare('SELECT COUNT(*) AS c FROM majal_widget_keys').get<{ c: number }>())!.c, 0);
+  } finally { await t.close(); }
+});
