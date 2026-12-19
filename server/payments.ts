@@ -411,16 +411,25 @@ const allowedTransitions: Record<PaymentIntentStatus, PaymentIntentStatus[]> = {
   REFUNDED: []
 };
 
+/** Notification wording only (2026-12-19): launch, units and amount when known; the old generic line otherwise. */
+function paidOrderText(launchTitle: string, units: unknown, totalFils: unknown) {
+  const u = Number(units), f = Number(totalFils);
+  if (!Number.isFinite(u) || !Number.isFinite(f) || u < 1 || f < 0) return { title: 'طلب جديد مدفوع', body: `وصل طلب مدفوع على «${launchTitle}».` };
+  const name = launchTitle.length > 22 ? `${launchTitle.slice(0, 21).trimEnd()}…` : launchTitle;
+  const amount = (f / 1000).toFixed(3);
+  return { title: `طلب مدفوع | ${name} · ${u} وحدات · ${amount} د.ك`, body: `وصل طلب مدفوع على «${launchTitle}»: ${u} وحدات بمبلغ ${amount} د.ك.` };
+}
+
 export async function applyVerifiedPaymentEvent(db: MajalDatabase, event: VerifiedPaymentEvent, rawBody: Buffer) {
   const result = await applyVerifiedPaymentEventInner(db, event, rawBody);
   // Told after the transaction commits, and only for the first delivery: a replayed webhook is a duplicate.
   if (!('duplicate' in result && result.duplicate) && event.status === 'PAID') {
     try {
       const intentId = (result as { intentId?: string }).intentId;
-      const order = intentId ? await db.prepare('SELECT launch_id FROM orders WHERE payment_intent_id = ? LIMIT 1').get<{ launch_id: string }>(intentId) : undefined;
+      const order = intentId ? await db.prepare('SELECT launch_id, units, total_fils FROM orders WHERE payment_intent_id = ? LIMIT 1').get<{ launch_id: string; units: number | string; total_fils: number | string }>(intentId) : undefined;
       const parties = order ? await launchParties(db, order.launch_id) : undefined;
       if (parties) {
-        const input = { category: 'ORDER', priority: 'SOON' as const, title: 'طلب جديد مدفوع', body: `وصل طلب مدفوع على «${parties.title}».`, entityType: 'LAUNCH', entityId: parties.launchId, dedupeKey: `orders-paid:${parties.launchId}` };
+        const input = { category: 'ORDER', priority: 'SOON' as const, ...paidOrderText(parties.title, order?.units, order?.total_fils), entityType: 'LAUNCH', entityId: parties.launchId, dedupeKey: `orders-paid:${parties.launchId}` };
         await notify(db, parties.hostUsers, { ...input, actionLabel: 'افتح الطلبات', actionSurface: SURFACE.host });
         await notify(db, [parties.creatorUser], { ...input, actionLabel: 'افتح مساحتك', actionSurface: SURFACE.creator });
       }

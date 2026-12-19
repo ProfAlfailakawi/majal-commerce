@@ -125,3 +125,9 @@ test('every notification category used by the server has a generic push text, an
   assert.match(delivery, /pushTextFor\(row\.category, \{ title: row\.title, body: row\.body \}\)/);
   assert.doesNotMatch(delivery, /sendFcm\(secret\.token, row\./);
 });
+
+test('paid-order push shows launch, units and amount in the headline (2026-12-19)', () => {
+  const t = pushTextFor('ORDER', { title: 'طلب مدفوع | سلطة الدجاج · 3 وحدات · 5.250 د.ك', body: 'وصل طلب مدفوع على «سلطة الدجاج»: 3 وحدات بمبلغ 5.250 د.ك.' });
+  assert.equal(t.title, '🛒 طلب مدفوع | سلطة الدجاج · 3 وحدات · 5.250 د.ك');
+  assert.ok(t.title.length <= 60);
+});
