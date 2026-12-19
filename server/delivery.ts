@@ -91,7 +91,7 @@ async function deliverOne(db: MajalDatabase, ownerId: string, row: OutboxRow) {
       const subscriptions = await db.prepare("SELECT id, token_object_key FROM push_subscriptions WHERE user_id = ? AND active = 1 ORDER BY updated_at DESC LIMIT 5")
         .all<{ id: string; token_object_key: string }>(row.user_id);
       if (!subscriptions.length) throw new Error('NO_PUSH_SUBSCRIPTION');
-      const pushText = pushTextFor(row.category);
+      const pushText = pushTextFor(row.category, { title: row.title, body: row.body });
       let sent = 0;
       for (const subscription of subscriptions) {
         const secret = await getEncryptedJson<{ token: string }>(subscription.token_object_key, 'push-tokens', subscription.id);

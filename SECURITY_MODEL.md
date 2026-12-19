@@ -38,9 +38,9 @@ localStorage، hidden buttons، client-side role checks، روابط ثابتة�
 
 ## Notification privacy
 
-A push (APNs and FCM/web push) shows only the kind of event, chosen from the inbox category in `server/push-privacy.ts`. It never carries names, product, recipe, job or launch titles, amounts, dates or free text (admin notes, rejection reasons). Full text stays in the login-protected inbox. The url, thread-id (category), collapse-id (dedupe key) and entity ids are unchanged. Email is a separate channel and is not changed.
+Owner decision 2026-12-19: a push (APNs and FCM/web push) shows an icon for the category, the inbox title as the headline and one line of the inbox body (`pushTextFor(category, { title, body })` in `server/push-privacy.ts`). It uses only text the caller already wrote for the inbox, cleaned of links and long ids and clipped to 60 / 140 characters; it never receives extra data. iOS shows the category placeholder while the phone is locked (default "when unlocked"), so the detail appears after Face ID. If the title is missing, or the category is unknown, the generic line below is the fallback. The url, thread-id (category), collapse-id (dedupe key) and entity ids are unchanged. A notification coalesced into an earlier one still sends no push. Email is a separate channel and is not changed. The table is the generic fallback per category; the icons are in `ICON`.
 
-| Category | Push title | Push body |
+| Category | Fallback title | Fallback body |
 |---|---|---|
 | ORDER | تحديث على طلب | افتح التطبيق للتفاصيل. |
 | SETTLEMENT | تحديث على مستحقاتك | افتح التطبيق للتفاصيل. |
@@ -60,4 +60,4 @@ A push (APNs and FCM/web push) shows only the kind of event, chosen from the inb
 | ADMIN_REVIEW | بانتظار قرارك | افتح تبويب الاعتمادات. |
 | any other | لديك إشعار جديد | افتح التطبيق للتفاصيل. |
 
-Live Activity pushes are separate and unchanged. A new category must be added to the table; `server/push-privacy.test.ts` fails otherwise.
+Live Activity pushes are separate and unchanged. A new category must be added to the fallback table and `ICON`; `server/push-privacy.test.ts` fails otherwise.
