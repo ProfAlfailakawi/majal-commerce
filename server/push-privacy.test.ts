@@ -30,10 +30,9 @@ function mockConnect(sent: Sent[]): ApnsConnect {
   };
 }
 
-const SENSITIVE = ['سلطة الدجاج الخاصة', 'أحمد الفلاحي', '123.456', '55512345', 'a@b.test', 'ملاحظة الإدارة السرية', 'وظيفة الطباخ الرئيسي', 'وصفة الجد'];
 const CATEGORIES = ['ORDER', 'SETTLEMENT', 'RECIPE_ACCESS', 'OFFER', 'CONTRACT', 'LAUNCH', 'LAUNCH_SOON', 'DROP_WAITLIST', 'CREATOR_FOLLOW', 'JOB_APPLICATION', 'JOB_REVIEW', 'VERIFICATION', 'PRODUCT_REVIEW', 'REVIEW', 'TEAM', 'ADMIN_REVIEW', 'SOMETHING_NEW'];
 
-test('every push kind sends only generic text; ids, url, thread-id and collapse-id are unchanged; inbox keeps full text', async () => {
+test('every push kind shows icon + inbox title + one body line; ids, url, thread-id and collapse-id are unchanged; inbox keeps full text', async () => {
   const db = await openTestDatabase();
   const now = new Date().toISOString();
   await db.prepare("INSERT INTO users(id,name,email,phone,role,status,password_hash,password_salt,created_at,updated_at) VALUES('up','User','up@push.test','','CONSUMER','ACTIVE','h','s',?,?)").run(now, now);
@@ -42,8 +41,8 @@ test('every push kind sends only generic text; ids, url, thread-id and collapse-
   setApnsSender(createApnsSender({ env: () => env, connect: mockConnect(sent) }));
   try {
     for (const category of CATEGORIES) {
-      const fullTitle = `${SENSITIVE[0]} ${SENSITIVE[1]}`;
-      const fullBody = SENSITIVE.join(' | ');
+      const fullTitle = 'طلب جديد مدفوع';
+      const fullBody = 'وصل طلب مدفوع على «سلطة الدجاج» — 3 وحدات.\nسطر ثانٍ طويل https://x.example/p?a=1';
       const before = sent.length;
       const created = await createOrCoalesceNotification(db, {
         userId: 'up', category, priority: 'NOW', title: fullTitle, body: fullBody, actionSurface: 'CREATOR',
@@ -53,10 +52,10 @@ test('every push kind sends only generic text; ids, url, thread-id and collapse-
       assert.equal(sent.length, before + 1, category);
       const request = sent[sent.length - 1];
       const payload = JSON.parse(request.body);
-      const visible = `${payload.aps.alert.title} ${payload.aps.alert.body}`;
-      for (const secret of SENSITIVE) assert.ok(!request.body.includes(secret), `${category} leaked ${secret}`);
-      assert.ok(!/\d/.test(visible), `${category} visible text has digits`);
-      assert.equal(payload.aps.alert.title, pushTextFor(category).title);
+      assert.equal(payload.aps.alert.title, pushTextFor(category, { title: fullTitle, body: fullBody }).title);
+      assert.ok(payload.aps.alert.title.endsWith(fullTitle) && payload.aps.alert.title.length <= 60, category);
+      assert.ok(payload.aps.alert.body.startsWith('وصل طلب مدفوع على «سلطة الدجاج»') && payload.aps.alert.body.length <= 140, category);
+      assert.ok(!request.body.includes('https://'), 'links are stripped');
       assert.equal(payload.aps['thread-id'], category);
       assert.equal(request.headers['apns-collapse-id'], `k:${category}`);
       assert.equal(payload.url, `/?surface=CREATOR&notification=${created.id}`);
@@ -71,16 +70,43 @@ test('every push kind sends only generic text; ids, url, thread-id and collapse-
   }
 });
 
+test('a notification coalesced into an earlier one sends no second push (unchanged)', async () => {
+  const db = await openTestDatabase();
+  const now = new Date().toISOString();
+  await db.prepare("INSERT INTO users(id,name,email,phone,role,status,password_hash,password_salt,created_at,updated_at) VALUES('uc','User','uc@push.test','','CONSUMER','ACTIVE','h','s',?,?)").run(now, now);
+  await registerNativeToken(db, 'uc', token);
+  const sent: Sent[] = [];
+  setApnsSender(createApnsSender({ env: () => env, connect: mockConnect(sent) }));
+  try {
+    const input = { userId: 'uc', category: 'ORDER', priority: 'NOW' as const, title: 'طلب جديد مدفوع', body: 'وصل طلب.', actionSurface: 'CREATOR', dedupeKey: 'orders-paid:l1' };
+    await createOrCoalesceNotification(db, input);
+    for (let i = 0; i < 50 && !sent.length; i++) await new Promise(r => setTimeout(r, 5));
+    const second = await createOrCoalesceNotification(db, { ...input, body: 'وصل طلب ثانٍ.' });
+    await new Promise(r => setTimeout(r, 60));
+    assert.equal(second.coalesced, true);
+    assert.equal(sent.length, 1);
+  } finally {
+    setApnsSender(null);
+    await db.close();
+  }
+});
+
 test('MAJAL_LAUNCH action category is kept for waitlist and follow pushes', async () => {
   const { pushCategoryFor } = await import('./apns-push');
   assert.equal(pushCategoryFor('DROP_WAITLIST'), 'MAJAL_LAUNCH');
   assert.equal(pushCategoryFor('CREATOR_FOLLOW'), 'MAJAL_LAUNCH');
 });
 
-test('unknown or hostile categories fall back to the neutral line', () => {
+test('unknown or hostile categories, and a missing title, fall back to the neutral line; clipping holds', () => {
   for (const c of [undefined, null, '', 'constructor', '__proto__', 'toString']) {
     assert.equal(pushTextFor(c as string).title, 'لديك إشعار جديد');
+    assert.equal(pushTextFor(c as string, { title: '', body: 'x' }).title, 'لديك إشعار جديد');
   }
+  assert.equal(pushTextFor('ORDER', { title: '  ', body: 'x' }).title, 'تحديث على طلب');
+  assert.equal(pushTextFor('ORDER', { title: 'عنوان' }).body, 'افتح التطبيق للتفاصيل.');
+  assert.ok(pushTextFor('constructor', { title: 'عنوان', body: 'ب' }).title.startsWith('🔔'));
+  const long = pushTextFor('REVIEW', { title: 'ع'.repeat(200), body: 'ب'.repeat(400) });
+  assert.ok(long.title.length <= 60 && long.body.length <= 140);
 });
 
 test('every notification category used by the server has a generic push text, and FCM uses it', () => {
@@ -89,8 +115,13 @@ test('every notification category used by the server has a generic push text, an
     if (!file.endsWith('.ts') || file.endsWith('.test.ts')) continue;
     for (const m of readFileSync(new URL(file, import.meta.url), 'utf8').matchAll(/category: ?'([A-Z_]+)'/g)) used.add(m[1]);
   }
-  for (const c of used) assert.notEqual(pushTextFor(c).title, 'لديك إشعار جديد', `${c} lacks a push text`);
+  const ICON_CHECK = /^[^\p{L}\p{N}\s]/u;
+  for (const c of used) {
+    assert.notEqual(pushTextFor(c).title, 'لديك إشعار جديد', `${c} lacks a push text`);
+    assert.ok(ICON_CHECK.test(pushTextFor(c, { title: 't', body: 'b' }).title), `${c} lacks an icon`);
+  }
   const delivery = readFileSync(new URL('./delivery.ts', import.meta.url), 'utf8');
   assert.match(delivery, /sendFcm\(secret\.token, pushText\.title, pushText\.body,/);
+  assert.match(delivery, /pushTextFor\(row\.category, \{ title: row\.title, body: row\.body \}\)/);
   assert.doesNotMatch(delivery, /sendFcm\(secret\.token, row\./);
 });

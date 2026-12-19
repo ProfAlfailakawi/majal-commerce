@@ -145,10 +145,10 @@ export async function createOrCoalesceNotification(db: MajalDatabase, input: Cre
     }
     return { id, coalesced: false };
   });
-  // Push text is generic per category (server/push-privacy.ts); the full text stays in the inbox.
+  // Push text: icon + inbox title + one line of the inbox body (server/push-privacy.ts); the full text stays in the inbox.
   // Every new personal notification also reaches the user's iPhone (no-op until APNS_* is set).
   if (!result.coalesced) {
-    void pushToUser(db, input.userId, { ...pushTextFor(input.category), url: notificationUrl(input.actionSurface, result.id), tag: input.category, category: pushCategoryFor(input.category) }, input.dedupeKey || result.id);
+    void pushToUser(db, input.userId, { ...pushTextFor(input.category, { title: input.title, body: input.body }), url: notificationUrl(input.actionSurface, result.id), tag: input.category, category: pushCategoryFor(input.category) }, input.dedupeKey || result.id);
   }
   return result;
 }
