@@ -233,6 +233,8 @@ test('expired holds and failed payments release reserved stock; PAID keeps it', 
     // The first paid order tells the facility's money roles and the creator, once, and nobody else.
     const told = await h.db.prepare("SELECT user_id, dedupe_key FROM notification_inbox WHERE category='ORDER'").all<{ user_id: string; dedupe_key: string }>();
     assert.ok(told.length >= 1 && told.every(r => r.dedupe_key === 'orders-paid:lch_k'), JSON.stringify(told));
+    const detail = await h.db.prepare("SELECT title, body FROM notification_inbox WHERE dedupe_key='orders-paid:lch_k' LIMIT 1").get<{ title: string; body: string }>();
+    assert.match(detail!.title, /^طلب مدفوع \| .+ · \d+ وحدات · \d+\.\d{3} د\.ك$/, detail!.title);
     assert.ok(!told.some(r => r.user_id === buyer.userId), 'the buyer is not told about their own payment');
   } finally { await h.close(); }
 });
