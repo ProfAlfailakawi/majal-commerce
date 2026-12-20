@@ -12,6 +12,8 @@ import { DropTrustChecklist } from './DropTrustChecklist';
 import { DnaRing, DnaStepper } from '../dna/DnaKit';
 import { LaunchCountdown, formatOpening } from './LaunchCountdown';
 import { clockOffsetMs } from '../../lib/countdown';
+import { PdfButton } from '../common/PdfButton';
+import { downloadDemoPdf, downloadOrderPdf } from '../../lib/pdfExport';
 
 interface Props { launch: Launch; acquisitionSource: 'MAJAL' | 'CREATOR' | 'HOST' }
 
@@ -193,6 +195,15 @@ export const DropCheckout: React.FC<Props> = ({ launch, acquisitionSource }) => 
         )}
         {IS_DEMO_MODE && demoState === 'CANCELLED' && <div role="status" className="text-slate-300 font-black text-sm">أُلغي الطلب وتحررت الكمية المحجوزة.</div>}
         {IS_DEMO_MODE && demoState === 'REFUNDED' && <div role="status" className="text-amber-200 font-black text-sm">تم استرجاع المبلغ (محاكاة) وأُلغي مستحق المبدع.</div>}
+        {demoState !== 'CANCELLED' && (
+          <div className="flex justify-center">
+            <PdfButton label="تنزيل إيصال الطلب PDF" onDownload={() => IS_DEMO_MODE ? downloadDemoPdf('order', {
+              id: placed.orderId, createdAt: new Date().toISOString(), status: demoState === 'PAID' ? 'PAID' : demoState === 'REFUNDED' ? 'REFUNDED' : 'PENDING_PAYMENT',
+              productName: launch.title, hostName: store.hosts.find(h => h.id === launch.hostBusinessId)?.commercialName ?? '', units, unitPriceFils, deliveryFeeFils: feeFils,
+              totalFils: placed.totalFils, fulfillmentType: fulfillment, branchName: branch?.name
+            }) : downloadOrderPdf(placed.orderId)} />
+          </div>
+        )}
         {demoState === 'PENDING' && <p className="text-xs text-slate-400">يتأكد الطلب فقط بعد تأكيد الدفع من البوابة. لم تُخصم أي أموال قبل ذلك.</p>}
       </div>
     );

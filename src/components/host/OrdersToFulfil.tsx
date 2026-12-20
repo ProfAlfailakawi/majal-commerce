@@ -5,6 +5,8 @@ import { DomainApiError } from '../../lib/domainClient';
 import { IS_DEMO_MODE } from '../../lib/runtime';
 import { store } from '../../lib/store';
 import { OrderStand } from './OrderStand';
+import { PdfButton } from '../common/PdfButton';
+import { downloadOrderPdf } from '../../lib/pdfExport';
 
 const CAN_FULFIL = ['HOST_OWNER', 'HOST_OPERATIONS', 'HOST_CHEF', 'HOST_SUPPORT'];
 const kwd = (fils: number) => `${(fils / 1000).toFixed(3)} د.ك`;
@@ -85,6 +87,7 @@ export const OrdersToFulfil: React.FC = () => {
                 <div className="text-xs text-slate-300">{order.customer}{order.phone ? <> · <bdi dir="ltr">{order.phone}</bdi></> : null}</div>
                 <div className="text-xs text-slate-400">{order.fulfillment === 'DELIVERY' ? 'توصيل' : 'استلام'}{order.branch ? ` · ${order.branch}` : ''} · {kwd(order.totalFils)} · {order.fulfilledAt ? `نُفِّذ ${when(order.fulfilledAt)}` : `طُلب ${when(order.createdAt)}`}</div>
               </div>
+              <PdfButton label="إيصال PDF" onDownload={() => downloadOrderPdf(order.id)} className="min-h-11 px-3 rounded-xl bg-white/5 border border-white/10 text-slate-200 text-xs font-black inline-flex items-center justify-center gap-2 shrink-0 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300" />
               {view === 'PAID' && (canFulfil
                 ? <button type="button" disabled={Boolean(busy)} onClick={() => void fulfil(order.id)} className="min-h-11 px-5 rounded-xl bg-emerald-500 text-slate-950 text-sm font-black flex items-center justify-center gap-2 disabled:opacity-50 shrink-0"><CheckCheck className="w-4 h-4" aria-hidden="true" />{busy === order.id ? 'جارٍ التنفيذ…' : 'تم التنفيذ'}</button>
                 : <span className="text-xs text-slate-400 shrink-0">التنفيذ لفريق التشغيل والمطبخ</span>)}
