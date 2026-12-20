@@ -70,6 +70,13 @@ jobs:
           mac = bool(native) and all(f.startswith("apple/macos/") or guards_only(f) for f in native) \
               and "Mac-only" in reason and len(reason) >= 60
           allowed = allowed or mac
+          # Owner-approved standing exception (Dec 20 2026): the iPhone Duo rail (rules v1.1). Windows has no Duo foldable and no
+          # native rail. Every native file is the shared DuoLayoutRules.swift (which must be in the diff), its check script, or a Swift
+          # file of the app's iOS shell or NativeTests; the PR explains it under "## Windows exception" with "Duo-rail-only".
+          duo = bool(native) and any(f.endswith("/DuoLayoutRules.swift") for f in native) \
+              and all(re.match(r"^apple/(duo-check\.sh|ios/App/[^/]+/.+\.swift|NativeTests/.+\.swift)$", f) for f in native) \
+              and "Duo-rail-only" in reason and len(reason) >= 60
+          allowed = allowed or duo
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               print("allowed=" + str(allowed).lower(), file=output)
           LOCKRULE
