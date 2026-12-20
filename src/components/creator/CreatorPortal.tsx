@@ -29,7 +29,6 @@ import { EmptyState } from '../common/EmptyState';
 import { SurfaceTabs } from '../common/SurfaceTabs';
 import { ProductImage } from '../common/ProductImage';
 import { Avatar } from '../common/Avatar';
-import { AdSlot } from '../showcase/AdSlot';
 
 export const CreatorPortal: React.FC = () => {
   const [, setTick] = useState(0);
@@ -111,7 +110,6 @@ export const CreatorPortal: React.FC = () => {
           </div>
         </div>
       </section>
-      <AdSlot slot="PORTAL" className="majal-leaf-aside" />
 
       <SurfaceTabs tabs={[...tabs]} active={activeTab} onChange={setActiveTab} tone="gold" label="أقسام مساحة المبدع" nativeSurface="CREATOR" nativeGroup="مساحة المبدع" />
 

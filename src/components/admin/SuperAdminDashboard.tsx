@@ -87,13 +87,13 @@ export const SuperAdminDashboard: React.FC = () => {
 
   return (
     <div className="majal-spread max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-slate-100">
-      <section className="majal-leaf-aside majal-hero glass-panel rounded-[28px] p-6 md:p-8 border border-white/10 relative overflow-hidden">
+      <section className="majal-leaf-aside majal-hero glass-panel rounded-[28px] p-4 md:p-5 border border-white/10 relative overflow-hidden">
         <div className="majal-glow -top-[19rem] -end-[17rem] w-[44rem] h-[44rem]" style={{ '--glow': 'rgba(232,121,249,0.10)' } as React.CSSProperties} />
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-3 max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-fuchsia-500/10 border border-fuchsia-400/20 text-fuchsia-200 text-xs font-black"><Crown className="w-4 h-4" /> سوبر أدمن مجال</div>
-            <h1 className="text-2xl md:text-4xl font-black">مركز قيادة «مجال»</h1>
-            <p className="text-sm text-slate-400 leading-7">يدير السوق نفسه: الأدوار، السياسات، المخاطر، السيولة، سلامة الوصول والبيانات.</p>
+            <h1 className="text-xl md:text-2xl font-black">مركز قيادة «مجال»</h1>
+            <p className="hidden md:block text-xs text-slate-400 leading-6">يدير السوق نفسه: الأدوار، السياسات، المخاطر، السيولة، سلامة الوصول والبيانات.</p>
           </div>
 
           <div className="grid grid-cols-2 gap-3 w-full lg:w-auto lg:min-w-[320px]">

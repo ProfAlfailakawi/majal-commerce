@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BadgeCheck, Bell, CheckCircle2, CreditCard, PackageX, ShoppingBag, Star, Store, Truck } from 'lucide-react';
+import { BadgeCheck, Bell, ChevronDown, CheckCircle2, CreditCard, PackageX, ShoppingBag, Star, Store, Truck } from 'lucide-react';
 import { Launch } from '../../types/majal';
 import { shortRef } from '../../lib/displayRef';
 import { arCount, AR } from '../../lib/arPlural';
@@ -240,9 +240,9 @@ export const DropCheckout: React.FC<Props> = ({ launch, acquisitionSource }) => 
         {options && options.branches.length > 0 && (
           <div>
             <label htmlFor="drop-branch" className="text-xs text-slate-300 block mb-1.5">الفرع</label>
-            <select id="drop-branch" value={branchId} onChange={e => setBranchId(e.target.value)} className={inputClass}>
+            <span className="mj-select"><select id="drop-branch" value={branchId} onChange={e => setBranchId(e.target.value)} className={inputClass}>
               {options.branches.map(b => <option key={b.id} value={b.id} disabled={!b.orderingOpen}>{b.name}{b.area ? ` — ${b.area}` : ''}{b.orderingOpen ? '' : ' (مكتمل)'}</option>)}
-            </select>
+            </select><ChevronDown aria-hidden="true" /></span>
           </div>
         )}
         <fieldset>
@@ -265,19 +265,19 @@ export const DropCheckout: React.FC<Props> = ({ launch, acquisitionSource }) => 
         {fulfillment === 'DELIVERY' && branch && (
           <div>
             <label htmlFor="drop-zone" className="text-xs text-slate-300 block mb-1.5">منطقة التوصيل</label>
-            <select id="drop-zone" value={zoneId} onChange={e => setZoneId(e.target.value)} className={inputClass} required>
+            <span className="mj-select"><select id="drop-zone" value={zoneId} onChange={e => setZoneId(e.target.value)} className={inputClass} required>
               <option value="">اختر المنطقة</option>
               {branch.deliveryZones.map(z => <option key={z.id} value={z.id}>{z.nameAr} — {formatFils(z.feeFils)} — خلال {z.etaMinutes} دقيقة</option>)}
-            </select>
+            </select><ChevronDown aria-hidden="true" /></span>
           </div>
         )}
         {fulfillment === 'PICKUP' && branch && branch.pickupSlots.length > 0 && (
           <div>
             <label htmlFor="drop-slot" className="text-xs text-slate-300 block mb-1.5">موعد الاستلام</label>
-            <select id="drop-slot" value={slotId} onChange={e => setSlotId(e.target.value)} className={inputClass}>
+            <span className="mj-select"><select id="drop-slot" value={slotId} onChange={e => setSlotId(e.target.value)} className={inputClass}>
               <option value="">أقرب وقت متاح</option>
               {branch.pickupSlots.map(s => <option key={s.id} value={s.id} disabled={!s.available}>{s.label}{s.available ? '' : ' (ممتلئ)'}</option>)}
-            </select>
+            </select><ChevronDown aria-hidden="true" /></span>
           </div>
         )}
         <div className="flex items-center justify-between rounded-xl p-3 bg-white/5 border border-white/10">

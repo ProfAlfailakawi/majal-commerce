@@ -129,7 +129,7 @@ export const AdminDashboard: React.FC = () => {
 
   return (
     <div className="majal-admin-overview majal-spread max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-slate-100">
-      <section className="majal-leaf-aside majal-hero glass-panel rounded-[28px] p-6 md:p-8 border border-white/10 relative overflow-hidden">
+      <section className="majal-leaf-aside majal-hero glass-panel rounded-[28px] p-4 md:p-5 border border-white/10 relative overflow-hidden">
         <div className="absolute inset-y-0 start-0 w-64 bg-gradient-to-l from-gold-500/10 to-transparent pointer-events-none" />
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div className="space-y-3 max-w-3xl">
@@ -137,8 +137,8 @@ export const AdminDashboard: React.FC = () => {
               <ShieldCheck className="w-4 h-4" />
               <span>مركز تحكّم أدمن مجال</span>
             </div>
-            <h1 className="text-2xl md:text-3xl font-black">مركز التحكم التشغيلي والامتثال — مجال</h1>
-            <p className="text-sm text-slate-300 leading-7">
+            <h1 className="text-xl md:text-2xl font-black">مركز التحكم التشغيلي والامتثال — مجال</h1>
+            <p className="hidden md:block text-xs text-slate-300 leading-6">
               التشغيل اليومي: الامتثال، الأذونات، العقود، التسويات، الشكاوى، التدقيق. إدارة النظام الكاملة للسوبر أدمن.
             </p>
           </div>
