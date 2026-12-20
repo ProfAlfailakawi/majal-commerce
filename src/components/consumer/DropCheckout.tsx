@@ -14,7 +14,7 @@ import { LaunchCountdown, formatOpening } from './LaunchCountdown';
 import { clockOffsetMs } from '../../lib/countdown';
 import { PdfButton } from '../common/PdfButton';
 import { downloadDemoPdf, downloadOrderPdf } from '../../lib/pdfExport';
-import { tr } from '../../i18n';
+import { tr, DIR } from '../../i18n';
 
 interface Props { launch: Launch; acquisitionSource: 'MAJAL' | 'CREATOR' | 'HOST' }
 
@@ -246,7 +246,7 @@ export const DropCheckout: React.FC<Props> = ({ launch, acquisitionSource }) => 
         </div>
         <div>
           <label htmlFor="drop-phone" className="text-xs text-slate-300 block mb-1.5">{tr('رقم الهاتف (الكويت ‎+965)')}</label>
-          <input id="drop-phone" dir="ltr" value={phone} onChange={e => { setPhone(e.target.value); if (phoneError) setPhoneError(''); }} aria-invalid={phoneError ? true : undefined} inputMode="tel" autoComplete="tel" maxLength={18} placeholder="+965 5XXX XXXX" aria-describedby="drop-phone-hint" className={`${inputClass} text-end ${phoneError ? 'border-rose-400/60' : ''}`} required />
+          <input id="drop-phone" dir="ltr" value={phone} onChange={e => { setPhone(e.target.value); if (phoneError) setPhoneError(''); }} aria-invalid={phoneError ? true : undefined} inputMode="tel" autoComplete="tel" maxLength={18} placeholder="+965 5XXX XXXX" aria-describedby="drop-phone-hint" className={`${inputClass} ${DIR === 'rtl' ? 'text-end' : 'text-start'} ${phoneError ? 'border-rose-400/60' : ''}`} required />
           {phoneError ? <p id="drop-phone-hint" role="alert" className="text-xs text-rose-300 font-bold mt-1">{phoneError}</p> : <p id="drop-phone-hint" className="text-xs text-slate-300 mt-1">{tr('8 أرقام، يُستخدم للتواصل بشأن الطلب فقط.')}</p>}
         </div>
         {options && options.branches.length > 0 && (
