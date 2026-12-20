@@ -37,12 +37,5 @@ export const SurfaceFallback = () => (
       <Block className="h-56" />
       <Block className="h-56" />
     </div>
-
-    <style>{`
-      @keyframes surface-shimmer { 100% { transform: translateX(100%); } }
-      @media (prefers-reduced-motion: reduce) {
-        .before\\:animate-\\[surface-shimmer_1\\.4s_infinite\\]::before { animation: none; }
-      }
-    `}</style>
   </div>
 );
