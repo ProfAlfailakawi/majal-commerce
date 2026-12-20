@@ -63,3 +63,11 @@ export const moderationClient = {
   auditEvents: (before?: number) => request<{ events: Array<{ id: number; createdAt: string; actorUserId: string | null; actorRole: string; organizationId: string | null; action: string; entityType: string; entityId: string }>; nextBefore: number | null }>(`/api/v1/moderation/audit-events${before ? `?before=${before}` : ''}`),
   actions: (targetType?: 'USER' | 'PRODUCT') => request<{ actions: any[] }>(`/api/v1/moderation/actions${targetType ? `?targetType=${targetType}` : ''}`),
 };
+
+/** Lab batches, deal-room entries and challenges, persisted by the server (server/workspace.ts). */
+export const workspaceClient = {
+  records: () => request<{ labBatches: any[]; dealDecisions: any[]; challenges: any[] }>('/api/v1/workspace/records'),
+  addLabBatch: (body: unknown) => request<any>('/api/v1/workspace/lab-batches', { method: 'POST', body: JSON.stringify(body) }),
+  addDealDecision: (body: unknown) => request<any>('/api/v1/workspace/deal-decisions', { method: 'POST', body: JSON.stringify(body) }),
+  publishChallenge: (body: unknown) => request<any>('/api/v1/workspace/challenges', { method: 'POST', body: JSON.stringify(body) })
+};

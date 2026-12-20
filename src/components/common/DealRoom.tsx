@@ -78,8 +78,8 @@ export const DealRoom: React.FC<DealRoomProps> = ({ collaboration }) => {
     MILESTONE: { label: 'محطة', icon: <Milestone className="w-4 h-4" />, cls: 'text-emerald-300' }
   };
 
-  const addDecision = () => {
-    const created = store.addDealDecision(collaboration.id, message, category);
+  const addDecision = async () => {
+    const created = await store.addDealDecision(collaboration.id, message, category);
     if (created) setMessage('');
   };
 

@@ -5,6 +5,7 @@ import express from 'express';
 import { AddressInfo } from 'node:net';
 import { createAuthRouter, createUser } from './auth';
 import { adminMetrics, createAdminMetricsRouter } from './admin-metrics';
+import { adminOverview, readPolicy, POLICY_DEFAULTS } from './admin-overview';
 import { openTestDatabase } from './test-db';
 
 const config = {
@@ -84,5 +85,42 @@ test('only administrators can read the metrics', async () => {
       assert.equal(r.headers.get('cache-control'), 'no-store');
       assert.equal(typeof (await r.json() as { metrics: { sales: { paidOrders: number } } }).metrics.sales.paidOrders, 'number');
     }
+    // Policy: readable by admins, writable by the super admin only, range-checked, persisted.
+    const loginFull = async (email: string) => {
+      const r = await fetch(`${base}/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password }) });
+      const body = await r.json() as { csrfToken: string };
+      return { cookie: r.headers.getSetCookie().map(c => c.split(';')[0]).join('; '), csrf: body.csrfToken };
+    };
+    const put = (who: { cookie: string; csrf: string }, body: unknown) => fetch(`${base}/admin/policy`, { method: 'PUT', headers: { 'content-type': 'application/json', cookie: who.cookie, 'x-csrf-token': who.csrf }, body: JSON.stringify(body) });
+    const sup = await loginFull('super@m.test'), adm = await loginFull('admin@m.test');
+    assert.equal((await put(adm, { platformFeePercent: 7 })).status, 403, 'admin cannot change policy');
+    assert.equal((await put(sup, { platformFeePercent: 99 })).status, 400, 'out of range');
+    assert.equal((await put(sup, { platformFeePercent: 7, maxOrderUnits: 12 })).status, 200);
+    const read = await (await fetch(`${base}/admin/policy`, { headers: { cookie: adm.cookie } })).json() as { policy: { platformFeePercent: number; maxOrderUnits: number; recipeGrantDays: number } };
+    assert.deepEqual([read.policy.platformFeePercent, read.policy.maxOrderUnits, read.policy.recipeGrantDays], [7, 12, 90]);
+    assert.equal(Number((await db.prepare("SELECT COUNT(*) AS c FROM domain_audit_events WHERE action = 'PLATFORM_POLICY_CHANGED'").get<{ c: number | string }>())?.c), 1);
   } finally { await new Promise<void>(r => server.close(() => r())); await db.close(); }
+});
+
+test('overview (pulse, liquidity, trust) and the platform policy come from the database', async () => {
+  const db = await openTestDatabase();
+  try {
+    assert.deepEqual({ ...(await readPolicy(db)) }, { ...POLICY_DEFAULTS, updatedAt: new Date(0).toISOString(), updatedBy: 'system-default' });
+    await seed(db);
+    const now = new Date().toISOString();
+    await db.prepare("INSERT INTO workspace_records(id,kind,collaboration_id,organization_id,created_by_user_id,payload_json,created_at) VALUES('ch_a','CHALLENGE',NULL,'org_m1','u',?,?)")
+      .run(JSON.stringify({ category: 'MEAL', deadline: new Date(Date.now() + 86_400_000).toISOString() }), now);
+    await db.prepare("INSERT INTO workspace_records(id,kind,collaboration_id,organization_id,created_by_user_id,payload_json,created_at) VALUES('ch_old','CHALLENGE',NULL,'org_m1','u',?,?)")
+      .run(JSON.stringify({ category: 'MEAL', deadline: '2020-01-01T00:00:00.000Z' }), now);
+    const o = await adminOverview(db);
+    assert.equal(o.pulse.verifiedHosts, 1);
+    assert.equal(o.pulse.liveProducts, 1);
+    assert.equal(o.pulse.attention, 1, 'one disputed collaboration; a PENDING host is not an alarm');
+    assert.equal(o.pulse.economicValueFils, 50000);
+    assert.equal(o.liquidity.supply.MEAL, 2);
+    assert.equal(o.liquidity.demand.MEAL, 1, 'expired challenges are not demand');
+    assert.equal(o.liquidity.openChallenges, 1);
+    assert.equal(o.trust.unresolvedDisputes, 1);
+    assert.equal(o.trust.hostSignals.length, 2);
+  } finally { await db.close(); }
 });

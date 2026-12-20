@@ -7,6 +7,7 @@ import { MajalDatabase, openMajalDatabase } from './database';
 import { createOrdersRouter, createPublicReviewsRouter } from './orders';
 import { createCommercePublicRouter, createCommerceRouter, creatorStatement, statementCsv } from './commerce-ops';
 import { expireStaleHolds, normalizeKuwaitPhone } from './checkout';
+import { createWorkspaceRouter } from './workspace';
 import { PaymentGateway, PaymentRegistry, applyVerifiedPaymentEvent } from './payments';
 
 /*
@@ -70,6 +71,7 @@ async function harness(): Promise<Harness> {
   app.use('/api/v1/public', createPublicReviewsRouter(db));
   app.use('/api/v1/public', createCommercePublicRouter(db));
   app.use('/api/v1/commerce', createCommerceRouter(db, config));
+  app.use('/api/v1/workspace', createWorkspaceRouter(db, config));
   const server = app.listen(0, '127.0.0.1');
   await new Promise<void>(resolve => server.once('listening', resolve));
   const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -277,6 +279,35 @@ test('late payment after the hold expired is reinstated when stock remains, park
     const again = await applyVerifiedPaymentEvent(h.db, { provider: 'STUB', eventId: 'evt_late_a2', providerReference: ra!.provider_reference, status: 'PAID', amountFils: Number(ra!.amount_fils), currency: 'KWD' }, Buffer.from('late-a2'));
     assert.equal((again as { processed?: boolean }).processed, true);
     assert.equal((await h.db.prepare('SELECT count(*) AS c FROM accruals WHERE order_id=?').get<{ c: number }>(a.order.id))?.c, 1);
+  } finally { await h.close(); }
+});
+
+test('lab batches, deal-room entries and challenges persist on the server and are scoped to the parties', async () => {
+  const h = await harness();
+  try {
+    const host = await hostSession(h);
+    const buyer = await register(h.baseUrl);
+    const creator = await login(h.baseUrl, 'creator@checkout.test', fixturePassword('Creator'));
+    const batch = { collaborationId: 'col_k', recipeVersion: 'V1.0', yieldQuantity: 10, measuredCostKwd: 1.25, prepTimeMinutes: 30, wastePercentage: 4, decision: 'PRODUCTION_CANDIDATE', tastingResult: 'ممتاز' };
+    assert.equal((await call(h, 'POST', '/api/v1/workspace/lab-batches', buyer, batch)).status, 403, 'a stranger cannot write a lab batch');
+    assert.equal((await call(h, 'POST', '/api/v1/workspace/lab-batches', host, { ...batch, wastePercentage: 140 })).status, 400);
+    const made = await call(h, 'POST', '/api/v1/workspace/lab-batches', host, batch);
+    assert.equal(made.status, 201);
+    assert.equal((await call(h, 'POST', '/api/v1/workspace/deal-decisions', creator, { collaborationId: 'col_k', text: 'نتفق على الدفعة الأولى', category: 'DECISION' })).status, 201);
+    assert.equal((await call(h, 'POST', '/api/v1/workspace/deal-decisions', buyer, { collaborationId: 'col_k', text: 'تسلل' })).status, 403);
+    const deadline = new Date(Date.now() + 7 * 86_400_000).toISOString();
+    const ch = { title: 'تحدي حلا', brief: 'نبحث عن حلا جديد للموسم', category: 'حلويات', targetPriceKwd: 4, costCeilingKwd: 1.5, estimatedVolumeUnits: 500, deadline };
+    assert.equal((await call(h, 'POST', '/api/v1/workspace/challenges', creator, ch)).status, 403, 'only facility owners/operations publish challenges');
+    assert.equal((await call(h, 'POST', '/api/v1/workspace/challenges', host, { ...ch, costCeilingKwd: 9 })).status, 400);
+    assert.equal((await call(h, 'POST', '/api/v1/workspace/challenges', host, ch)).status, 201);
+
+    const hostView = await (await call(h, 'GET', '/api/v1/workspace/records', host)).json() as { labBatches: unknown[]; dealDecisions: unknown[]; challenges: unknown[] };
+    assert.equal(hostView.labBatches.length, 1); assert.equal(hostView.dealDecisions.length, 1); assert.equal(hostView.challenges.length, 1);
+    const creatorView = await (await call(h, 'GET', '/api/v1/workspace/records', creator)).json() as typeof hostView;
+    assert.equal(creatorView.labBatches.length, 1, 'the creator party sees the collaboration lab');
+    const strangerView = await (await call(h, 'GET', '/api/v1/workspace/records', buyer)).json() as typeof hostView;
+    assert.equal(strangerView.labBatches.length, 0); assert.equal(strangerView.dealDecisions.length, 0);
+    assert.equal(strangerView.challenges.length, 1, 'challenges are public to signed-in users');
   } finally { await h.close(); }
 });
 

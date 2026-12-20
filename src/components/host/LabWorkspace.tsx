@@ -43,8 +43,8 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({ collaboration }) => 
     };
   }, [batches.length, latest?.id]);
 
-  const handleRecordNewBatch = () => {
-    const batch = store.addLabBatch(collaboration.id, {
+  const handleRecordNewBatch = async () => {
+    const batch = await store.addLabBatch(collaboration.id, {
       recipeVersion,
       batchDate: new Date().toISOString(),
       yieldQuantity,

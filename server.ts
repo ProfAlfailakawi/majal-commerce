@@ -17,6 +17,7 @@ import { createNotificationRouter } from './server/notifications';
 import { createPaciCallbackHandler, createPaciRegistry, createPaciRouter } from './server/paci';
 import { createPaymentRegistry, createPaymentRouter, createPaymentWebhookHandler } from './server/payments';
 import { createDomainRouter } from './server/domain';
+import { createWorkspaceRouter } from './server/workspace';
 import { createEcosystemRouter } from './server/ecosystem';
 import { createShowcaseRouter } from './server/showcase';
 import { createTeamRouter } from './server/team';
@@ -225,6 +226,7 @@ async function initializeApplication(app: express.Express) {
   app.use('/api/v1/payments', createPaymentRouter(db, authConfig, paymentRegistry));
   app.use('/api/v1/paci', createPaciRouter(db, authConfig, paciRegistry));
   app.use('/api/v1/domain', createDomainRouter(db, authConfig));
+  app.use('/api/v1/workspace', createWorkspaceRouter(db, authConfig));
   app.use('/api/v1/ecosystem', createEcosystemRouter(db, authConfig));
   app.use('/api/v1/showcase', createShowcaseRouter(db, authConfig));
   app.use('/api/v1/team', createTeamRouter(db, authConfig));
