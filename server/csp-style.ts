@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 /**
  * Main-app Content-Security-Policy. Script stays self-only. `<style>` elements are limited to self,
@@ -14,4 +16,17 @@ export function inlineStyleHashSources(html: string): string {
     out.push(` 'sha256-${createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
   }
   return out.join('');
+}
+
+/** sha256 of the stylesheet glisse 1.0.2 (pinned exactly) injects as a <style> element at runtime. */
+export const GLISSE_STYLE_HASH_FALLBACK = '9h0zxJiSjbsS33wVgpDrcjwVyLhYtXCdtuM9dWUDswI=';
+
+/** " 'sha256-…'" for glisse's runtime stylesheet, read from the installed package so a bump cannot silently break it. */
+export function glisseStyleHashSource(root = process.cwd()): string {
+  try {
+    const src = readFileSync(join(root, 'node_modules/glisse/dist/index.js'), 'utf8');
+    const m = /var styles_default = ("(?:[^"\\]|\\.)*");/.exec(src);
+    if (m) return ` 'sha256-${createHash('sha256').update(JSON.parse(m[1]) as string, 'utf8').digest('base64')}'`;
+  } catch { /* fall through to the pinned value */ }
+  return ` 'sha256-${GLISSE_STYLE_HASH_FALLBACK}'`;
 }

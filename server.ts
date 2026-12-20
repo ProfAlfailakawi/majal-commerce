@@ -41,7 +41,7 @@ import { secureStorageReadiness } from './server/secure-storage';
 import { closeRateLimitStore, initRateLimitStore, rateLimitBackend, rateLimitStore } from './server/rate-limit-store';
 import { staticCompression } from './server/static-compression';
 import { updatingPageCsp } from './server/updating-page';
-import { MAIN_CSP, inlineStyleHashSources } from './server/csp-style';
+import { MAIN_CSP, glisseStyleHashSource, inlineStyleHashSources } from './server/csp-style';
 
 dotenv.config({ quiet: true });
 installProcessSafetyHandlers();
@@ -403,7 +403,7 @@ async function initializeApplication(app: express.Express) {
   } else {
     const distPath = path.join(process.cwd(), 'dist'), indexPath = path.join(distPath, 'index.html');
     if (!fs.existsSync(indexPath)) throw new Error('Production client bundle is missing. Run npm run build first.');
-    inlineStyleHashes = inlineStyleHashSources(fs.readFileSync(indexPath, 'utf8'));
+    inlineStyleHashes = inlineStyleHashSources(fs.readFileSync(indexPath, 'utf8')) + glisseStyleHashSource();
     // Gzip/brotli for the built client and the HTML shell only. Every API, webhook and health
     // route is registered above, so none of them reaches this middleware; its filter also
     // refuses /api, /internal, webhook paths and text/event-stream (server/static-compression.ts).
