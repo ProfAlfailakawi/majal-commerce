@@ -48,18 +48,11 @@ export const IntegrationHubModal: React.FC<{ isOpen: boolean; onClose: () => voi
   const handleTestPayment = async () => {
     setIsProcessingPayment(true);
     try {
-      const orderPublicId = `hub_${globalThis.crypto?.randomUUID?.() || Date.now()}`;
-      const idem = `hub-pay-${globalThis.crypto?.randomUUID?.() || Date.now()}`;
-      const res = await fetch('/api/v1/payments/create-charge', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': authCsrfToken(), 'Idempotency-Key': idem },
-        body: JSON.stringify({ amountKwd: parseFloat(paymentAmount), orderPublicId })
-      });
+      // Charges are created only by the order flow (server-priced, stock-reserved); this panel just reports readiness.
+      const res = await fetch('/api/v1/payments/readiness', { credentials: 'same-origin' });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'تعذّر إنشاء عملية الدفع');
+      if (!res.ok) throw new Error(data.error || 'تعذّر قراءة جاهزية الدفع');
       setPaymentResult({ ...data, requestedProviderLabel: selectedProvider });
-      if (data.checkoutUrl) void openCheckout(data.checkoutUrl, () => undefined, u => { window.open(u, '_blank', 'noopener,noreferrer'); });
     } catch (e: any) {
       alert('خطأ في إطلاق بوابة الدفع: ' + e.message);
     } finally {
