@@ -2738,9 +2738,3 @@ header.glass-nav.mj2-nav { background: transparent; border-bottom: 0; box-shadow
 .mj-date > input:disabled { cursor: not-allowed; }
 
 /* The assistant opens from the header; the narrow demo header also offers it in the identity menu. */
-
-/* SurfaceFallback shimmer (moved out of an inline <style> so the CSP can drop 'unsafe-inline' for style elements). */
-@keyframes surface-shimmer { 100% { transform: translateX(100%); } }
-@media (prefers-reduced-motion: reduce) {
-  .before\:animate-\[surface-shimmer_1\.4s_infinite\]::before { animation: none; }
-}
