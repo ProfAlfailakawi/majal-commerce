@@ -98,7 +98,7 @@ test('only administrators can read the metrics', async () => {
     assert.equal((await put(sup, { platformFeePercent: 7, maxOrderUnits: 12 })).status, 200);
     const read = await (await fetch(`${base}/admin/policy`, { headers: { cookie: adm.cookie } })).json() as { policy: { platformFeePercent: number; maxOrderUnits: number; recipeGrantDays: number } };
     assert.deepEqual([read.policy.platformFeePercent, read.policy.maxOrderUnits, read.policy.recipeGrantDays], [7, 12, 90]);
-    assert.equal((await db.prepare("SELECT COUNT(*) AS c FROM domain_audit_events WHERE action = 'PLATFORM_POLICY_CHANGED'").get<{ c: number | string }>())?.c, 1);
+    assert.equal(Number((await db.prepare("SELECT COUNT(*) AS c FROM domain_audit_events WHERE action = 'PLATFORM_POLICY_CHANGED'").get<{ c: number | string }>())?.c), 1);
   } finally { await new Promise<void>(r => server.close(() => r())); await db.close(); }
 });
 
