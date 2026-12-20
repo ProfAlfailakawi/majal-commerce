@@ -1,6 +1,7 @@
 import { Router } from 'express';
-import { AuthConfig, AuthenticatedRequest, requireAuth, requireRoles } from './auth';
+import { AuthConfig, AuthenticatedRequest, requireAuth, requireCsrf, requireRoles } from './auth';
 import { MajalDatabase } from './database';
+import { POLICY_LIMITS, PolicyKey, adminOverview, readPolicy } from './admin-overview';
 
 /*
  * أرقام الأدمن من الخادم: المبيعات والرسوم والعقود والنزاعات والتسويات.
@@ -64,6 +65,36 @@ export function createAdminMetricsRouter(db: MajalDatabase, authConfig: AuthConf
   router.get('/metrics', requireRoles('ADMIN', 'SUPER_ADMIN'), async (_req: AuthenticatedRequest, res) => {
     res.set('Cache-Control', 'no-store');
     res.json({ metrics: await adminMetrics(db) });
+  });
+  router.get('/overview', requireRoles('ADMIN', 'SUPER_ADMIN'), async (_req: AuthenticatedRequest, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ overview: await adminOverview(db) });
+  });
+  router.get('/policy', requireRoles('ADMIN', 'SUPER_ADMIN'), async (_req: AuthenticatedRequest, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ policy: await readPolicy(db) });
+  });
+  /** Platform policy is the super-admin's alone; every change is range-checked and audit-logged. */
+  router.put('/policy', requireCsrf(authConfig), requireRoles('SUPER_ADMIN'), async (req: AuthenticatedRequest, res) => {
+    const patch: Partial<Record<PolicyKey, number>> = {};
+    for (const key of Object.keys(POLICY_LIMITS) as PolicyKey[]) {
+      if (req.body?.[key] === undefined) continue;
+      const v = Number(req.body[key]);
+      const [lo, hi] = POLICY_LIMITS[key];
+      if (!Number.isFinite(v) || v < lo || v > hi) return res.status(400).json({ error: `القيمة خارج النطاق المسموح (${lo}–${hi}).`, code: 'POLICY_OUT_OF_RANGE', field: key });
+      patch[key] = v;
+    }
+    if (!Object.keys(patch).length) return res.status(400).json({ error: 'لا توجد قيم لتحديثها.', code: 'EMPTY_POLICY_PATCH' });
+    const at = new Date().toISOString();
+    const before = await readPolicy(db);
+    for (const [key, value] of Object.entries(patch)) {
+      await db.prepare('INSERT INTO platform_policy(key, value, updated_at, updated_by_user_id) VALUES(?,?,?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by_user_id = excluded.updated_by_user_id')
+        .run(key, value, at, req.auth!.user.id);
+    }
+    await db.prepare(`INSERT INTO domain_audit_events(actor_user_id, actor_role, organization_id, action, entity_type, entity_id, request_id, session_hash, created_at)
+      VALUES(?,?,?,?,?,?,?,?,?)`).run(req.auth!.user.id, req.auth!.user.role, null, 'PLATFORM_POLICY_CHANGED', 'PLATFORM_POLICY', 'global', String(req.header('x-request-id') || at), 'n/a', at);
+    void before;
+    res.json({ policy: await readPolicy(db) });
   });
   return router;
 }

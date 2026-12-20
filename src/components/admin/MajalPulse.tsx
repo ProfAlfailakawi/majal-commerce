@@ -12,22 +12,14 @@ import {
   WalletCards
 } from 'lucide-react';
 import { store } from '../../lib/store';
+import { useAdminOverview } from '../../lib/adminOverview';
 import { DnaDraw, dnaDrawDelay } from '../dna/DnaKit';
 
 export const MajalPulse: React.FC = () => {
-  const pulse = (() => {
-    const creatorsAvailable = store.creators.filter(c => c.isAvailableForMatching).length;
-    const verifiedHosts = store.hosts.filter(h => h.verificationStatus === 'VERIFIED').length;
-    const strongMatches = store.matches.filter(m => m.matchScore.overallScore >= store.policy.strongMatchThreshold).length;
-    const labs = store.collaborations.filter(c => ['TASTING_COMPLETED', 'LAB_ACTIVE'].includes(c.stage)).length;
-    const contractPipeline = store.collaborations.filter(c => ['COMMERCIAL_AGREED', 'CONTRACT_DRAFTED', 'SIGNED', 'PRE_LAUNCH'].includes(c.stage)).length;
-    const liveProducts = store.launches.filter(l => l.status === 'LIVE' || l.status === 'PERMANENT').length;
-    const attention = store.disputes.filter(d => ['OPEN', 'UNDER_INVESTIGATION'].includes(d.status)).length
-      + store.hosts.filter(h => ['NEEDS_ACTION', 'EXPIRED_DOCS', 'SUSPENDED'].includes(h.verificationStatus)).length;
-    const economicValue = store.orders.filter(o => o.status === 'COMPLETED').reduce((sum, o) => sum + o.grossAmountKwd, 0);
-    const creatorValue = store.accruals.reduce((sum, a) => sum + a.accruedAmountKwd, 0);
-    return { creatorsAvailable, verifiedHosts, strongMatches, labs, contractPipeline, liveProducts, attention, economicValue, creatorValue };
-  })();
+  const overview = useAdminOverview();
+  if (!overview) return null;
+  const strongMatches = store.matches.filter(m => m.matchScore.overallScore >= store.policy.strongMatchThreshold).length;
+  const pulse = { ...overview.pulse, strongMatches, economicValue: overview.pulse.economicValueFils / 1000, creatorValue: overview.pulse.creatorValueFils / 1000 };
 
   const funnel = [
     { label: 'مبدعون متاحون', detail: 'جاهزون للمطابقة', value: pulse.creatorsAvailable, icon: <Sparkles className="w-4 h-4" />, tone: 'text-emerald-300', bar: 'bg-emerald-400/70' },

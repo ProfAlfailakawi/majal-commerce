@@ -10,27 +10,24 @@ import {
   ShieldCheck,
   UserRoundCheck
 } from 'lucide-react';
-import { store } from '../../lib/store';
+import { useAdminOverview } from '../../lib/adminOverview';
 
 export const TrustEngine: React.FC = () => {
-  const unresolved = store.disputes.filter(d => !['RESOLVED', 'CLOSED'].includes(d.status));
-  const problematicDocs = store.compliance.filter(c => ['EXPIRED', 'REJECTED'].includes(c.status));
+  const overview = useAdminOverview();
+  if (!overview) return null;
+  const trust = overview.trust;
 
-  const hostSignals = store.hosts.map(host => {
-    const grants = store.recipeGrants.filter(g => g.hostBusinessId === host.id && ['REQUESTED', 'APPROVED'].includes(g.status)).length;
-    const collaborations = store.collaborations.filter(c => c.hostBusinessId === host.id).length;
-    const disputes = unresolved.filter(d => d.hostBusinessId === host.id).length;
-    const docs = problematicDocs.filter(d => d.hostBusinessId === host.id).length;
-    const accessPressure = Math.max(0, grants - Math.max(1, collaborations) * 2);
-    const verificationPenalty = ['SUSPENDED', 'EXPIRED_DOCS'].includes(host.verificationStatus) ? 25 : host.verificationStatus === 'NEEDS_ACTION' ? 12 : 0;
-    const score = Math.max(0, 100 - disputes * 20 - docs * 25 - accessPressure * 5 - verificationPenalty);
+  const hostSignals = trust.hostSignals.map(sig => {
+    const accessPressure = Math.max(0, sig.grants - Math.max(1, sig.collaborations) * 2);
+    const verificationPenalty = ['SUSPENDED', 'EXPIRED_DOCS'].includes(sig.verificationStatus) ? 25 : sig.verificationStatus === 'NEEDS_ACTION' ? 12 : 0;
+    const score = Math.max(0, 100 - sig.disputes * 20 - sig.docs * 25 - accessPressure * 5 - verificationPenalty);
     const risk = score >= 85 ? 'LOW' : score >= 65 ? 'MEDIUM' : 'HIGH';
-    return { host, grants, collaborations, disputes, docs, accessPressure, score, risk };
+    return { host: { id: sig.hostId, commercialName: sig.name }, grants: sig.grants, collaborations: sig.collaborations, disputes: sig.disputes, docs: sig.docs, accessPressure, score, risk };
   });
 
-  const overallRisk = hostSignals.some(h => h.risk === 'HIGH') || unresolved.some(d => d.priority === 'CRITICAL')
+  const overallRisk = hostSignals.some(h => h.risk === 'HIGH') || trust.criticalDisputes > 0
     ? 'HIGH'
-    : hostSignals.some(h => h.risk === 'MEDIUM') || unresolved.length || problematicDocs.length
+    : hostSignals.some(h => h.risk === 'MEDIUM') || trust.unresolvedDisputes || trust.problematicDocs
       ? 'MEDIUM'
       : 'LOW';
 
@@ -50,9 +47,9 @@ export const TrustEngine: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-3 gap-2 sm:gap-4">
-        <div className="majal-stat rounded-2xl p-3 sm:p-4 bg-white/5 border border-white/10"><ShieldAlert className="w-5 h-5 text-rose-300" /><div className="mt-3 text-xs text-slate-400">نزاعات تحتاج متابعة</div><div className="majal-numeral mt-1 text-2xl font-black text-slate-100">{unresolved.length}</div></div>
-        <div className="majal-stat rounded-2xl p-3 sm:p-4 bg-white/5 border border-white/10"><AlertTriangle className="w-5 h-5 text-amber-300" /><div className="mt-3 text-xs text-slate-400">مستندات منتهية/مرفوضة</div><div className="majal-numeral mt-1 text-2xl font-black text-slate-100">{problematicDocs.length}</div></div>
-        <div className="majal-stat rounded-2xl p-3 sm:p-4 bg-white/5 border border-white/10"><Eye className="w-5 h-5 text-sky-300" /><div className="mt-3 text-xs text-slate-400">طلبات/أذونات وصفات نشطة</div><div className="majal-numeral mt-1 text-2xl font-black text-slate-100">{store.recipeGrants.filter(g => ['REQUESTED','APPROVED'].includes(g.status)).length}</div></div>
+        <div className="majal-stat rounded-2xl p-3 sm:p-4 bg-white/5 border border-white/10"><ShieldAlert className="w-5 h-5 text-rose-300" /><div className="mt-3 text-xs text-slate-400">نزاعات تحتاج متابعة</div><div className="majal-numeral mt-1 text-2xl font-black text-slate-100">{trust.unresolvedDisputes}</div></div>
+        <div className="majal-stat rounded-2xl p-3 sm:p-4 bg-white/5 border border-white/10"><AlertTriangle className="w-5 h-5 text-amber-300" /><div className="mt-3 text-xs text-slate-400">مستندات منتهية/مرفوضة</div><div className="majal-numeral mt-1 text-2xl font-black text-slate-100">{trust.problematicDocs}</div></div>
+        <div className="majal-stat rounded-2xl p-3 sm:p-4 bg-white/5 border border-white/10"><Eye className="w-5 h-5 text-sky-300" /><div className="mt-3 text-xs text-slate-400">طلبات/أذونات وصفات نشطة</div><div className="majal-numeral mt-1 text-2xl font-black text-slate-100">{trust.activeGrants}</div></div>
       </div>
 
       <div className="grid lg:grid-cols-[1fr_1fr] gap-4">

@@ -36,8 +36,8 @@ export const ChallengePublisher: React.FC<ChallengePublisherProps> = ({ isOpen, 
 
   if (!isOpen) return null;
 
-  const handleSubmit = () => {
-    const result = store.publishChallenge({
+  const handleSubmit = async () => {
+    const result = await store.publishChallenge({
       title: title.trim(),
       brief: brief.trim(),
       category,

@@ -1952,6 +1952,30 @@ const migrations = [
     sql: `
       ALTER TABLE majal_widget_keys ADD COLUMN fcm TEXT;
     `
+  },
+  {
+    /* Server-owned lab batches, deal-room entries and challenges (were browser-only). Additive. */
+    version: 40,
+    sql: `
+      CREATE TABLE IF NOT EXISTS workspace_records (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL CHECK(kind IN ('LAB_BATCH', 'DEAL_DECISION', 'CHALLENGE')),
+        collaboration_id TEXT,
+        organization_id TEXT,
+        created_by_user_id TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_workspace_records_collab ON workspace_records(collaboration_id, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_workspace_records_kind ON workspace_records(kind, created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS platform_policy (
+        key TEXT PRIMARY KEY,
+        value REAL NOT NULL,
+        updated_at TEXT NOT NULL,
+        updated_by_user_id TEXT
+      );
+    `
   }
 ] as const;
 

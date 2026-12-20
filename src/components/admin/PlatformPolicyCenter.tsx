@@ -1,27 +1,44 @@
 import React, { useEffect, useState } from 'react';
 import { Settings2, Save, ShieldCheck, Gauge, Clock3, ShoppingCart, Percent, KeyRound, Radar, ScanSearch, Undo2, ArrowLeft } from 'lucide-react';
 import { store } from '../../lib/store';
+import { IS_DEMO_MODE } from '../../lib/runtime';
+import { ServerPolicy, fetchPolicy, savePolicy } from '../../lib/adminOverview';
 
 export const PlatformPolicyCenter: React.FC = () => {
   const [, setTick] = useState(0);
   useEffect(() => store.subscribe(() => setTick(t => t + 1)), []);
-  const [draft, setDraft] = useState(() => ({ ...store.policy }));
+  // Real mode: the policy lives on the server (audit-logged); the browser store only holds the demo copy.
+  const [serverPolicy, setServerPolicy] = useState<ServerPolicy | null>(null);
+  useEffect(() => { if (!IS_DEMO_MODE) fetchPolicy().then(setServerPolicy).catch(() => undefined); }, []);
+  const policy = IS_DEMO_MODE ? store.policy : (serverPolicy ?? store.policy);
+  const [draft, setDraft] = useState(() => ({ ...policy }));
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    setDraft({ ...store.policy });
-  }, [store.policy.updatedAt]);
+    setDraft({ ...policy });
+  }, [policy.updatedAt]);
 
   const update = (key: keyof typeof draft, value: number) => setDraft(prev => ({ ...prev, [key]: value }));
-  const save = () => {
-    const result = store.updatePlatformPolicy({
+  const save = async () => {
+    const values = {
       platformFeePercent: Number(draft.platformFeePercent),
       recipeGrantDays: Number(draft.recipeGrantDays),
       maxOrderUnits: Number(draft.maxOrderUnits),
       complianceWarningDays: Number(draft.complianceWarningDays),
       strongMatchThreshold: Number(draft.strongMatchThreshold),
       settlementCycleDays: Number(draft.settlementCycleDays)
-    });
+    };
+    if (!IS_DEMO_MODE) {
+      try {
+        setServerPolicy(await savePolicy(values));
+        setNotice('تم اعتماد سياسة المنصة وتسجيل التغيير في سجل التدقيق.');
+      } catch (e) {
+        setNotice(e instanceof Error ? e.message : 'تعذر حفظ السياسة.');
+      }
+      setTimeout(() => setNotice(null), 5000);
+      return;
+    }
+    const result = store.updatePlatformPolicy(values);
     // Surface the ACTUAL guard reason (e.g. blocked in production) instead of always
     // blaming the operator's input values.
     setNotice(result ? 'تم اعتماد سياسة المنصة وتسجيل التغيير في سجل التدقيق.' : (store.lastGuardMessage || 'تعذر حفظ السياسة.'));
@@ -37,7 +54,7 @@ export const PlatformPolicyCenter: React.FC = () => {
     { key: 'settlementCycleDays', label: 'دورة التسوية', suffix: 'يوم', min: 1, max: 90, icon: <Gauge className="w-4 h-4" />, help: 'تحدد النافذة الافتراضية لكشف التسوية، ولا تعني أن التحويل البنكي تم.' }
   ] as const;
 
-  const changes = fields.filter(field => Number(draft[field.key]) !== Number(store.policy[field.key]));
+  const changes = fields.filter(field => Number(draft[field.key]) !== Number(policy[field.key]));
   const impactSignals = [
     changes.some(item => item.key === 'platformFeePercent') && `${store.collaborations.filter(item => item.currentOffer).length} عرضاً قائماً يحتاج مراجعة؛ القيمة الجديدة لا تعيد كتابة العروض السابقة.`,
     changes.some(item => item.key === 'recipeGrantDays') && `${store.recipeGrants.filter(item => item.status === 'APPROVED').length} إذن وصفة نشط يبقى بتاريخ انتهائه الحالي؛ السياسة تطبق على الأذونات الجديدة.`,
@@ -58,8 +75,8 @@ export const PlatformPolicyCenter: React.FC = () => {
           </div>
         </div>
         <div className="text-xs text-slate-400 leading-5">
-          آخر تحديث: {new Date(store.policy.updatedAt).toLocaleString('ar-KW-u-nu-latn')}<br />
-          بواسطة: {store.policy.updatedBy === 'system-default' ? 'الإعداد الافتراضي للنظام' : store.policy.updatedBy}
+          آخر تحديث: {new Date(policy.updatedAt).toLocaleString('ar-KW-u-nu-latn')}<br />
+          بواسطة: {policy.updatedBy === 'system-default' ? 'الإعداد الافتراضي للنظام' : policy.updatedBy}
         </div>
       </div>
 
@@ -88,7 +105,7 @@ export const PlatformPolicyCenter: React.FC = () => {
       {changes.length > 0 && <div className="rounded-2xl p-4 bg-sky-500/5 border border-sky-400/20 space-y-3" aria-live="polite">
         <div className="flex items-center gap-2 text-sky-200 font-black text-sm"><ScanSearch className="w-4 h-4" /><span>معاينة أثر القرار قبل اعتماده</span></div>
         <div className="flex flex-wrap gap-2">
-          {changes.map(item => <span key={item.key} className="px-2.5 py-1 rounded-lg bg-slate-950/40 border border-white/10 text-xs text-slate-300 inline-flex items-center gap-1.5">{item.label}: <bdi>{store.policy[item.key]}</bdi> <ArrowLeft className="w-3 h-3 text-gold-300" aria-label="يصبح" /> <bdi>{draft[item.key]}</bdi></span>)}
+          {changes.map(item => <span key={item.key} className="px-2.5 py-1 rounded-lg bg-slate-950/40 border border-white/10 text-xs text-slate-300 inline-flex items-center gap-1.5">{item.label}: <bdi>{policy[item.key]}</bdi> <ArrowLeft className="w-3 h-3 text-gold-300" aria-label="يصبح" /> <bdi>{draft[item.key]}</bdi></span>)}
         </div>
         <ul className="space-y-1.5 text-xs text-slate-400 leading-5">
           {impactSignals.map(signal => <li key={signal} className="flex items-start gap-2"><span className="mt-2 w-1.5 h-1.5 shrink-0 rounded-full bg-sky-300" aria-hidden="true" /><span>{signal}</span></li>)}
@@ -101,7 +118,7 @@ export const PlatformPolicyCenter: React.FC = () => {
           <span>تعديل هذه القيم يغيّر منطق النظام نفسه، وليس مجرد نص في الواجهة. كل تغيير يُسجل باسم السوبر أدمن في سجل التدقيق.</span>
         </div>
         <div className="flex items-center gap-2">
-          {changes.length > 0 && <button onClick={() => setDraft({ ...store.policy })} className="px-4 py-3 rounded-2xl bg-white/5 border border-white/10 text-slate-300 hover:text-white text-xs font-bold flex items-center gap-2"><Undo2 className="w-4 h-4" /> إلغاء المسودة</button>}
+          {changes.length > 0 && <button onClick={() => setDraft({ ...policy })} className="px-4 py-3 rounded-2xl bg-white/5 border border-white/10 text-slate-300 hover:text-white text-xs font-bold flex items-center gap-2"><Undo2 className="w-4 h-4" /> إلغاء المسودة</button>}
           <button onClick={save} disabled={!changes.length} className="px-6 py-3.5 rounded-2xl bg-gold-300 hover:bg-gold-200 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-black text-xs flex items-center justify-center gap-2">
             <Save className="w-4 h-4" /> اعتماد {changes.length || 0} تغييرات
           </button>

@@ -55,9 +55,9 @@
 | غرفة عمليات الإطلاق | المبيعات والمخزون والفروع والتنبيهات | — | [src/components/host/LaunchWarRoom.tsx](src/components/host/LaunchWarRoom.tsx), [src/components/host/WarRoomOps.tsx](src/components/host/WarRoomOps.tsx), [server/commerce-ops.ts](server/commerce-ops.ts) | يعمل |
 | تنفيذ الطلبات | قائمة الطلبات للتنفيذ ووسمها «تم التنفيذ» | — | [src/components/host/OrdersToFulfil.tsx](src/components/host/OrdersToFulfil.tsx), [server/commerce-ops.ts](server/commerce-ops.ts) | يعمل |
 | فريق المنشأة والدعوات | دعوة أعضاء برابط، أدوار، إزالة | `/?invite=<token>` | [src/components/host/TeamManager.tsx](src/components/host/TeamManager.tsx), [src/components/common/InviteAcceptPage.tsx](src/components/common/InviteAcceptPage.tsx), [server/team.ts](server/team.ts) | يعمل |
-| غرفة الصفقة (Deal Room) | ملاحظات وقرارات ومخاطر التفاوض | — | [src/components/common/DealRoom.tsx](src/components/common/DealRoom.tsx), [src/lib/store.ts](src/lib/store.ts) | تجريبي (القرارات تُحفظ في وضع العرض فقط) |
-| مختبر التجارب (Lab) | دفعات مختبر: الإنتاجية، التكلفة، الهدر، المقارنة | — | [src/components/host/LabWorkspace.tsx](src/components/host/LabWorkspace.tsx), [src/lib/store.ts](src/lib/store.ts) | تجريبي |
-| التحديات | نشر تحدٍّ للمبدعين | — | [src/components/host/ChallengePublisher.tsx](src/components/host/ChallengePublisher.tsx), [src/lib/store.ts](src/lib/store.ts) | تجريبي |
+| غرفة الصفقة (Deal Room) | ملاحظات وقرارات ومخاطر التفاوض | — | [src/components/common/DealRoom.tsx](src/components/common/DealRoom.tsx), [src/lib/store.ts](src/lib/store.ts) | يُحفظ على الخادم ([server/workspace.ts](server/workspace.ts)) |
+| مختبر التجارب (Lab) | دفعات مختبر: الإنتاجية، التكلفة، الهدر، المقارنة | — | [src/components/host/LabWorkspace.tsx](src/components/host/LabWorkspace.tsx), [src/lib/store.ts](src/lib/store.ts) | يُحفظ على الخادم ([server/workspace.ts](server/workspace.ts)) |
+| التحديات | نشر تحدٍّ للمبدعين | — | [src/components/host/ChallengePublisher.tsx](src/components/host/ChallengePublisher.tsx), [src/lib/store.ts](src/lib/store.ts) | يُحفظ على الخادم ([server/workspace.ts](server/workspace.ts)) |
 | بوابة المورد | تقديم التحقق وعروض المورد | — | [src/components/supplier/SupplierPortal.tsx](src/components/supplier/SupplierPortal.tsx), [server/ecosystem.ts](server/ecosystem.ts) | يعمل |
 
 ### الإدارة والسوبر أدمن
@@ -69,7 +69,7 @@
 | أرقام المنصة | مؤشرات محسوبة على الخادم مع تحديث كل دقيقة | — | [src/components/admin/AdminDashboard.tsx](src/components/admin/AdminDashboard.tsx), [server/admin-metrics.ts](server/admin-metrics.ts) | يعمل |
 | قياس الجمهور | لوحة جمهور مجهول الهوية | — | [src/components/admin/AudienceDashboard.tsx](src/components/admin/AudienceDashboard.tsx), [server/audience.ts](server/audience.ts) | يعمل |
 | سجل التدقيق | الخادم يدوّن الأحداث الحساسة؛ شاشة الإدارة تعرض سجل مخزن الواجهة فقط | — | [src/components/admin/AdminAuditLogs.tsx](src/components/admin/AdminAuditLogs.tsx), [server/database.ts](server/database.ts) | تجريبي (الشاشة لا تجلب سجل الخادم بعد) |
-| مركز سياسة المنصة | العمولة، مدة منح الوصفة، حدود الطلب، دورة التسوية | — | [src/components/admin/PlatformPolicyCenter.tsx](src/components/admin/PlatformPolicyCenter.tsx), [src/lib/store.ts](src/lib/store.ts) | تجريبي (التعديل من الواجهة في وضع العرض فقط) |
+| مركز سياسة المنصة | العمولة، مدة منح الوصفة، حدود الطلب، دورة التسوية | — | [src/components/admin/PlatformPolicyCenter.tsx](src/components/admin/PlatformPolicyCenter.tsx), [src/lib/store.ts](src/lib/store.ts) | يُحفظ على الخادم بسجل تدقيق ([server/admin-metrics.ts](server/admin-metrics.ts))؛ النبض والسيولة والثقة تُحسب من الخادم ([server/admin-overview.ts](server/admin-overview.ts)) |
 | نبض مجال، السيولة، محرك الثقة | لقطات تحليلية مفسّرة (heuristic) | — | [src/components/admin/MajalPulse.tsx](src/components/admin/MajalPulse.tsx), [src/components/admin/MarketplaceLiquidity.tsx](src/components/admin/MarketplaceLiquidity.tsx), [src/components/admin/TrustEngine.tsx](src/components/admin/TrustEngine.tsx) | تجريبي (مشتقة من مخزن الواجهة) |
 
 ### الحساب، الأمان، والمنصة

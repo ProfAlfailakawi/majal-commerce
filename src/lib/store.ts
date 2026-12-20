@@ -54,7 +54,7 @@ import { canAccessSurface, hasPermission } from './permissions';
 import { openCheckout, pollUntil } from './nativeShell';
 import { DEMO_STORAGE_KEY, IS_DEMO_MODE } from './runtime';
 import { buildDemoUniverse } from '../data/demoUniverse';
-import { domainClient, moderationClient, DomainApiError } from './domainClient';
+import { domainClient, moderationClient, workspaceClient, DomainApiError } from './domainClient';
 
 const ANONYMOUS_USER: User = {
   id: 'anonymous',
@@ -339,6 +339,8 @@ export class Store {
     try {
       const snap = await domainClient.snapshot();
       if (!snap) return false;
+      // Lab batches, deal-room entries and challenges are server-owned now; a failure here must not block the snapshot.
+      const workspace = await workspaceClient.records().catch(() => undefined);
       // A request started by the previous account is not allowed to mutate the current
       // account's browser model, even if the network response arrives later.
       if (generation !== this.authGeneration || userId !== this.activeUser.id) return false;
@@ -559,6 +561,11 @@ export class Store {
         }
 
         this.collaborations = serverCollabs;
+        if (workspace) {
+          this.labBatches = workspace.labBatches as LabBatch[];
+          this.dealDecisions = workspace.dealDecisions as DealDecision[];
+          this.challenges = workspace.challenges as Challenge[];
+        }
         this.offers = allOffers;
         this.contracts = allContracts;
         this.launches = allLaunches;
@@ -1209,7 +1216,16 @@ export class Store {
   }
 
   public publishChallenge(data: Omit<Challenge, 'id' | 'hostBusinessId' | 'status' | 'createdAt'>) {
-    if (!IS_DEMO_MODE) return this.fail('نشر التحدي الإنتاجي يحتاج API مرتبطة بالمنشأة.');
+    if (!IS_DEMO_MODE) {
+      if (!this.activeUser.hostBusinessId || !hasPermission(this.activeUser, 'MANAGE_CHALLENGES')) return this.fail('لا تملك صلاحية نشر تحدٍ لهذه المنشأة.');
+      if (data.targetPriceKwd <= 0 || data.costCeilingKwd < 0 || data.costCeilingKwd >= data.targetPriceKwd) return this.fail('سعر البيع وسقف التكلفة غير متوازنين.');
+      return this.serverMutation(async () => {
+        const created = await workspaceClient.publishChallenge(data) as Challenge;
+        this.challenges.unshift(created);
+        this.notify();
+        return created;
+      });
+    }
     const hostBusinessId = this.activeUser.hostBusinessId;
     if (!hostBusinessId || !this.isHostMemberFor(hostBusinessId) || !hasPermission(this.activeUser, 'MANAGE_CHALLENGES')) return this.fail('لا تملك صلاحية نشر تحدٍ لهذه المنشأة.');
     if (!data.title.trim() || data.title.trim().length < 4) return this.fail('عنوان التحدي مطلوب ويجب أن يكون واضحًا.');
@@ -1230,7 +1246,16 @@ export class Store {
   }
 
   public addLabBatch(collaborationId: string, data: Omit<LabBatch, 'id' | 'collaborationId' | 'createdAt'>) {
-    if (!IS_DEMO_MODE) return this.fail('دفعة المختبر الإنتاجية تُحفظ خادميًا بإصدار الوصفة المرتبط.');
+    if (!IS_DEMO_MODE) {
+      return this.serverMutation(async () => {
+        const created = await workspaceClient.addLabBatch({ ...data, collaborationId }) as LabBatch;
+        this.labBatches.unshift(created);
+        const col = this.collaborations.find(c => c.id === collaborationId);
+        if (col) { col.stage = 'LAB_ACTIVE'; col.updatedAt = created.createdAt; }
+        this.notify();
+        return created;
+      });
+    }
     const col = this.collaborations.find(c => c.id === collaborationId);
     if (!col) return this.fail('التعاون غير موجود.');
     if (!hasPermission(this.activeUser, 'MANAGE_LAB') || !this.isHostMemberFor(col.hostBusinessId)) return this.fail('لا تملك صلاحية تسجيل دفعة مختبر لهذا التعاون.');
@@ -1250,7 +1275,16 @@ export class Store {
   }
 
   public addDealDecision(collaborationId: string, text: string, category: DealDecision['category'] = 'DECISION') {
-    if (!IS_DEMO_MODE) return this.fail('قرار الصفقة الإنتاجي يحتاج كتابة خادمية موثقة.');
+    if (!IS_DEMO_MODE) {
+      const clean = text.trim();
+      if (clean.length < 3 || clean.length > 1000) return this.fail('نص القرار يجب أن يكون بين 3 و1000 حرف.');
+      return this.serverMutation(async () => {
+        const created = await workspaceClient.addDealDecision({ collaborationId, text: clean, category }) as DealDecision;
+        this.dealDecisions.unshift(created);
+        this.notify();
+        return created;
+      });
+    }
     const col = this.collaborations.find(c => c.id === collaborationId);
     if (!col) return this.fail('التعاون غير موجود.');
     const allowed = this.isCreatorFor(col.creatorId) || this.isHostMemberFor(col.hostBusinessId) || ['ADMIN', 'SUPER_ADMIN'].includes(this.activeUser.role);
