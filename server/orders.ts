@@ -8,6 +8,7 @@ import { SURFACE, launchParties, notify } from './notify';
 import { readPolicy } from './admin-overview';
 import { normalizeKuwaitPhone, organizationBranches, parseSlots, parseZones, releaseOrderReservation, reserveBranchStock } from './checkout';
 import { toLatinDigits } from './latin-digits';
+import { renderOrderPdf } from './pdf-documents';
 
 /*
  * دورة الشراء: طلب → نية دفع → (webhook) مدفوع → استحقاق المبدع → تسوية.
@@ -285,6 +286,41 @@ export function createOrdersRouter(db: MajalDatabase, authConfig: AuthConfig, pa
       'SELECT * FROM orders WHERE consumer_user_id = ? ORDER BY created_at DESC, id DESC LIMIT 100'
     ).all<OrderRow>(req.auth!.user.id);
     res.json({ orders: rows.map(publicOrder) });
+  });
+
+  /**
+   * Order receipt as an Arabic PDF. The buyer gets their own; the facility's order-handling roles (not marketing) get the
+   * orders of their own facility; platform admins any. The contact phone is printed only for the buyer and the roles that hand
+   * the order over (never finance or admin). Every export is written to the audit log.
+   */
+  router.get('/:id/pdf', async (req: AuthenticatedRequest, res) => {
+    const id = text(req.params.id, 3, 120);
+    if (!id) return jsonError(res, 400, 'معرّف الطلب غير صالح.', 'INVALID_ORDER');
+    const row = await db.prepare(`SELECT o.*, l.organization_id, p.public_name AS product_name, org.commercial_name AS host_name
+      FROM orders o JOIN launches l ON l.id = o.launch_id JOIN products p ON p.id = l.product_id JOIN organizations org ON org.id = l.organization_id
+      WHERE o.id = ? LIMIT 1`).get<OrderRow & { organization_id: string; product_name: string; host_name: string; contact_phone?: string | null }>(id);
+    const user = req.auth!.user;
+    const isBuyer = !!row && row.consumer_user_id === user.id;
+    const isAdminUser = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN';
+    const hostRole = ['HOST_OWNER', 'HOST_OPERATIONS', 'HOST_CHEF', 'HOST_SUPPORT', 'HOST_FINANCE'].includes(user.role);
+    const isHostOfOrder = !!row && hostRole && user.hostBusinessId === row.organization_id;
+    // Same reply for a missing order and one the caller may not see.
+    if (!row || !(isBuyer || isAdminUser || isHostOfOrder)) return jsonError(res, 404, 'الطلب غير موجود.', 'ORDER_NOT_FOUND');
+    const branches = await organizationBranches(db, row.organization_id);
+    const branch = branches.find(b => b.id === row.branch_id);
+    const slot = row.branch_id && row.pickup_slot_id
+      ? parseSlots((await db.prepare('SELECT pickup_slots_json FROM branch_logistics WHERE organization_id = ? AND branch_id = ?').get<{ pickup_slots_json: string }>(row.organization_id, row.branch_id))?.pickup_slots_json).find(x => x.id === row.pickup_slot_id)
+      : undefined;
+    const showPhone = isBuyer || (isHostOfOrder && user.role !== 'HOST_FINANCE');
+    const pdf = await renderOrderPdf({
+      id: row.id, createdAt: row.created_at, status: row.status, productName: row.product_name, hostName: row.host_name,
+      units: Number(row.units), unitPriceFils: Number(row.unit_price_fils), deliveryFeeFils: Number(row.delivery_fee_fils ?? 0), totalFils: Number(row.total_fils),
+      fulfillmentType: row.fulfillment_type === 'DELIVERY' ? 'DELIVERY' : 'PICKUP', branchName: branch?.name, pickupSlot: slot?.label,
+      contactPhone: showPhone && row.contact_phone ? String(row.contact_phone) : undefined
+    });
+    await audit(db, req, 'ORDER_PDF_EXPORTED', 'ORDER', row.id, row.organization_id);
+    res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="majal-order-${row.id.replace(/[^a-zA-Z0-9_-]/g, '')}.pdf"`, 'Cache-Control': 'no-store' });
+    res.send(pdf);
   });
 
   router.get('/:id', async (req: AuthenticatedRequest, res) => {

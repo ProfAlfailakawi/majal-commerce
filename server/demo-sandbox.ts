@@ -17,6 +17,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import express, { type NextFunction, type Request, type RequestHandler, type Response } from 'express';
 import { openMajalDatabase, type MajalDatabase, type MajalStatement } from './database';
+import { clean, renderContractPdf, renderOrderPdf } from './pdf-documents';
 
 export const DEMO_HEADER = 'x-majal-demo';
 export const DEMO_ID_PATTERN = /^demo_[0-9a-f]{64}$/;
@@ -263,6 +264,51 @@ export function createDemoRouter(registry: DemoRegistry, limiter: RequestHandler
     const id = readDemoId(req, registry);
     if (!id || !(await registry.reset(id))) return void res.status(404).json({ error: 'لا توجد جلسة تجريبية نشطة.', code: 'DEMO_NOT_FOUND' });
     res.json({ ok: true, ttlMs: registry.ttlMs });
+  });
+  /*
+   * PDF of what the demo visitor sees on screen. The demo data lives in the visitor's browser, not in the
+   * sandbox database, so the page posts the few fields it shows and the server lays them out with the same
+   * Arabic PDF engine as the real routes. Nothing is read from or written to any database; every field is
+   * clamped, and a sandbox may ask for a limited number of files in its lifetime.
+   */
+  const pdfCounts = new Map<string, number>();
+  router.post('/pdf/:kind', async (req, res) => {
+    const id = readDemoId(req, registry);
+    if (!enabled() || !id) return void res.status(404).json({ error: 'لا توجد جلسة تجريبية نشطة.', code: 'DEMO_NOT_FOUND' });
+    const used = (pdfCounts.get(id) ?? 0) + 1;
+    if (used > 40) return void res.status(429).json({ error: 'تجاوزت حدّ الملفات في هذه التجربة.', code: 'DEMO_PDF_LIMIT' });
+    if (pdfCounts.size > 500) pdfCounts.clear();
+    pdfCounts.set(id, used);
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const int = (value: unknown, max: number) => { const n = Number(value); return Number.isFinite(n) && n >= 0 ? Math.min(Math.round(n), max) : 0; };
+    const iso = (value: unknown) => { const t = Date.parse(String(value ?? '')); return Number.isNaN(t) ? new Date().toISOString() : new Date(t).toISOString(); };
+    let pdf: Buffer;
+    let name: string;
+    if (req.params.kind === 'contract') {
+      const t = (b.terms ?? {}) as Record<string, unknown>;
+      const sig = (value: unknown) => (typeof value === 'string' && value ? iso(value) : undefined);
+      pdf = await renderContractPdf({
+        id: clean(b.id, 80) || 'demo', versionNumber: clean(b.versionNumber, 12) || '1', status: clean(b.status, 40), createdAt: iso(b.createdAt),
+        creatorName: clean(b.creatorName, 120), hostName: clean(b.hostName, 120),
+        terms: {
+          sellingPriceFils: int(t.sellingPriceFils, 50_000_000), creatorRoyaltyBasisPoints: int(t.creatorRoyaltyBasisPoints, 10_000), platformFeeBasisPoints: int(t.platformFeeBasisPoints, 3_000),
+          termMonths: t.termMonths === undefined ? undefined : int(t.termMonths, 120), minimumCommitmentUnits: t.minimumCommitmentUnits === undefined ? undefined : int(t.minimumCommitmentUnits, 1_000_000),
+          exclusivityType: t.exclusivityType === 'EXCLUSIVE' ? 'EXCLUSIVE' : t.exclusivityType ? 'NON_EXCLUSIVE' : undefined
+        },
+        signatures: [{ side: 'CREATOR', signedAt: sig(b.creatorSignedAt) }, { side: 'HOST', signedAt: sig(b.hostSignedAt) }],
+        showEvidence: false, demo: true
+      });
+      name = 'contract';
+    } else if (req.params.kind === 'order') {
+      pdf = await renderOrderPdf({
+        id: clean(b.id, 80) || 'demo', createdAt: iso(b.createdAt), status: clean(b.status, 40), productName: clean(b.productName, 120), hostName: clean(b.hostName, 120),
+        units: int(b.units, 1000), unitPriceFils: int(b.unitPriceFils, 50_000_000), deliveryFeeFils: int(b.deliveryFeeFils, 5_000_000), totalFils: int(b.totalFils, 500_000_000),
+        fulfillmentType: b.fulfillmentType === 'DELIVERY' ? 'DELIVERY' : 'PICKUP', branchName: clean(b.branchName, 80) || undefined, demo: true
+      });
+      name = 'order';
+    } else return void res.status(404).json({ error: 'نوع الملف غير معروف.', code: 'DEMO_PDF_KIND' });
+    res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="majal-demo-${name}.pdf"` });
+    res.send(pdf);
   });
   router.post('/exit', async (req, res) => {
     const id = readDemoId(req, registry);

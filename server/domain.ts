@@ -1,5 +1,6 @@
 import { notifyCreatorFollowers } from './commerce-ops';
 import { readPolicy } from './admin-overview';
+import { renderContractPdf } from './pdf-documents';
 import { SURFACE, HOST_PRODUCT, collaborationSides, creatorUserId, notify, notifyAdmins, orgMemberIds } from './notify';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { Response, Router } from 'express';
@@ -923,6 +924,48 @@ export function createDomainRouter(db: MajalDatabase, authConfig: AuthConfig) {
       await notify(db, [offer.sender_user_id], { category: 'OFFER', priority: 'NOW', title: 'قُبل عرضك', body: 'جُهّز العقد وينتظر التوقيع بالهوية الرقمية.', actionLabel: 'افتح العقد', actionSurface: isCreator(req, col.creator_id) ? SURFACE.creator : SURFACE.host, entityType: 'COLLABORATION', entityId: col.id, dedupeKey: `offer-accepted:${offer.id}` }, req.auth!.user.id);
       res.json(result);
     }catch(e){handleDomainError(res,e)}
+  });
+
+  /**
+   * Contract PDF (Arabic, shaped and right-to-left). Same audience as the contract on screen: the collaboration's own
+   * creator, a member of the facility whose role may see deal terms (everyone but HOST_MARKETING / HOST_SUPPORT), and
+   * platform admins. Signature evidence hashes follow SIGN_CONTRACT (HOST_OWNER on the host side). Every export is audited.
+   */
+  router.get('/contracts/:id/pdf', async (req: AuthenticatedRequest, res) => {
+    try {
+      const contract = await db.prepare('SELECT * FROM contract_versions WHERE id=?').get<ContractRow & { created_at: string }>(req.params.id);
+      const col = contract ? await collaboration(db, contract.collaboration_id) : undefined;
+      const user = req.auth!.user;
+      const hostSide = user.role.startsWith('HOST_');
+      const allowed = !!col && (isAdmin(req) || user.creatorId === col.creator_id
+        || (hostSide && user.hostBusinessId === col.organization_id && user.role !== 'HOST_MARKETING' && user.role !== 'HOST_SUPPORT'));
+      if (!contract || !col || !allowed) return jsonError(res, 404, 'العقد غير موجود.', 'NOT_FOUND');
+      const offer = await db.prepare("SELECT selling_price_fils, creator_royalty_basis_points, platform_fee_basis_points, terms_json FROM offer_versions WHERE collaboration_id=? AND status IN ('ACCEPTED','PENDING') ORDER BY CASE status WHEN 'ACCEPTED' THEN 0 ELSE 1 END, version_number DESC LIMIT 1")
+        .get<{ selling_price_fils: number | string; creator_royalty_basis_points: number | string; platform_fee_basis_points: number | string; terms_json: string }>(col.id);
+      if (!offer) return jsonError(res, 409, 'لا توجد شروط مسجّلة لهذا العقد.', 'NO_OFFER');
+      let extra: Record<string, unknown> = {};
+      try { extra = JSON.parse(offer.terms_json) as Record<string, unknown>; } catch { /* historical rows may carry no terms */ }
+      const names = await db.prepare('SELECT (SELECT display_name FROM creator_profiles WHERE id = ?) AS creator_name, (SELECT commercial_name FROM organizations WHERE id = ?) AS host_name')
+        .get<{ creator_name: string | null; host_name: string | null }>(col.creator_id, col.organization_id);
+      const signatures = await db.prepare('SELECT signer_side, signature_evidence_sha256, signed_at FROM contract_signatures WHERE contract_id=? ORDER BY signed_at ASC')
+        .all<{ signer_side: string; signature_evidence_sha256: string; signed_at: string }>(contract.id);
+      const showEvidence = !hostSide || user.role === 'HOST_OWNER';
+      const num = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+      const pdf = await renderContractPdf({
+        id: contract.id, versionNumber: contract.version_number, status: contract.status, createdAt: contract.created_at,
+        documentSha256: contract.document_sha256, creatorName: names?.creator_name ?? '—', hostName: names?.host_name ?? '—',
+        terms: {
+          sellingPriceFils: Number(offer.selling_price_fils), creatorRoyaltyBasisPoints: Number(offer.creator_royalty_basis_points),
+          platformFeeBasisPoints: Number(offer.platform_fee_basis_points), termMonths: num(extra.termMonths), minimumCommitmentUnits: num(extra.minimumCommitmentUnits),
+          exclusivityType: typeof extra.exclusivityType === 'string' ? extra.exclusivityType : undefined, notes: typeof extra.notes === 'string' && extra.notes ? extra.notes.slice(0, 1500) : undefined
+        },
+        signatures: signatures.map(s => ({ side: s.signer_side === 'HOST' ? 'HOST' as const : 'CREATOR' as const, signedAt: s.signed_at, evidenceSha256: showEvidence ? s.signature_evidence_sha256 : undefined })),
+        showEvidence
+      });
+      await audit(db, req, 'CONTRACT_PDF_EXPORTED', 'CONTRACT', contract.id, undefined, { versionNumber: contract.version_number, status: contract.status }, col.organization_id);
+      res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="majal-contract-${contract.id.replace(/[^a-zA-Z0-9_-]/g, '')}.pdf"`, 'Cache-Control': 'no-store' });
+      res.send(pdf);
+    } catch (e) { handleDomainError(res, e); }
   });
 
   router.post('/contracts/:id/sign', async (req: AuthenticatedRequest,res)=>{

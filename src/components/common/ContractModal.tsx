@@ -9,6 +9,8 @@ import { paciClient } from '../../lib/paciClient';
 import { statusLabel } from '../../lib/statusLabels';
 import { MajalLoader } from '../brand/MajalLoader';
 import { canSeeContractSignatureDetails } from '../../lib/permissions';
+import { PdfButton } from './PdfButton';
+import { downloadContractPdf, downloadDemoPdf } from '../../lib/pdfExport';
 
 /** Two-letter signature stamp from a legal name (first letter of the first two words). */
 const initials = (name: string) =>
@@ -341,7 +343,17 @@ export const ContractModal: React.FC<ContractModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-4 bg-slate-800/80 border-t border-slate-700 flex justify-end">
+        <div className="p-4 bg-slate-800/80 border-t border-slate-700 flex flex-wrap items-start justify-end gap-3">
+          <PdfButton onDownload={() => IS_DEMO_MODE ? downloadDemoPdf('contract', {
+            id: contract.id, versionNumber: contract.versionNumber, status: contract.status, createdAt: contract.createdAt,
+            creatorName: contract.creatorLegalName, hostName: contract.hostCommercialName,
+            terms: {
+              sellingPriceFils: Math.round(contract.terms.sellingPriceKwd * 1000), creatorRoyaltyBasisPoints: Math.round(contract.terms.creatorRoyaltyRatePercent * 100),
+              platformFeeBasisPoints: Math.round(contract.terms.platformFeePercent * 100), termMonths: contract.terms.termMonths,
+              exclusivityType: contract.terms.exclusivityType, minimumCommitmentUnits: contract.terms.minimumCommitmentUnits
+            },
+            creatorSignedAt: creatorSignedAt, hostSignedAt: hostSignedAt
+          }) : downloadContractPdf(contract.id)} />
           <button
             onClick={onClose}
             className="px-5 py-2 bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold rounded-xl transition-colors"
