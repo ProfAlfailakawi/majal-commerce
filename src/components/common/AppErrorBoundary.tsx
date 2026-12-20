@@ -34,7 +34,7 @@ export class AppErrorBoundary extends React.Component<Props, State> {
           <h2 className="text-xl font-black mt-5">{tr('تعذر عرض هذا الجزء بأمان')}</h2>
           <p className="text-sm text-slate-400 mt-3 leading-7">{tr('حافظت مجال على بقية الجلسة ولم تنفذ أي عملية إضافية. يمكنك إعادة تحميل الواجهة والمحاولة مرة أخرى.')}</p>
           {this.state.message && <div className="mt-4 p-3 rounded-xl bg-slate-950/50 border border-white/10 text-xs text-slate-400 font-mono break-all">{this.state.message}</div>}
-          <button onClick={() => window.location.reload()} className="mt-5 px-4 py-2.5 rounded-xl bg-gold-500 text-slate-950 text-xs font-black inline-flex items-center gap-2"><RotateCcw className="w-4 h-4" />{tr('إعادة تحميل مجال')}</button>
+          <button onClick={() => window.location.reload()} className="mt-5 px-4 py-2.5 rounded-xl bg-gold-500 text-slate-950 text-xs font-black inline-flex items-center gap-2"><RotateCcw className="w-4 h-4" /> {tr('إعادة تحميل مجال')}</button>
         </div>
       </div>
     );

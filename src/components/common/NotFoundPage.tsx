@@ -19,7 +19,7 @@ export const NotFoundPage: React.FC<{ onHome: () => void; onMarket: () => void }
       <p className="text-[15px] leading-8 mt-3 text-slate-300">{tr('الصفحة التي طلبتها غير موجودة أو تغيّر عنوانها. ارجع إلى البوابة، أو ادخل السوق مباشرة.')}</p>
       <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
         <button type="button" onClick={onHome} className="mj2-btn-primary">{tr('العودة إلى مجال')} <ArrowLeft className="w-4 h-4" aria-hidden="true" /></button>
-        <button type="button" onClick={onMarket} className="mj2-btn-ghost mj-404-ghost"><Store className="w-4 h-4" aria-hidden="true" />{tr('استكشف السوق')}</button>
+        <button type="button" onClick={onMarket} className="mj2-btn-ghost mj-404-ghost"><Store className="w-4 h-4" aria-hidden="true" /> {tr('استكشف السوق')}</button>
       </div>
     </section>
   </div>

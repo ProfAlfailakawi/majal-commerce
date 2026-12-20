@@ -57,7 +57,7 @@ export const SafetyQueues: React.FC = () => {
           <article key={item.id} className="rounded-2xl p-4 bg-slate-950/40 border border-white/10 text-xs text-slate-300 space-y-1">
             <div className="font-black text-slate-100">{item.name} · {item.role}</div>
             <div dir="ltr" className="text-start">{item.email} · {item.userId}</div>
-            <div>{tr('طُلب في')} <bdi>{new Date(item.requestedAt).toLocaleDateString('en-GB')}</bdi>{tr('— يُنفَّذ خلال 30 يومًا من الطلب.')}</div>
+            <div>{tr('طُلب في')} <bdi>{new Date(item.requestedAt).toLocaleDateString('en-GB')}</bdi> {tr('— يُنفَّذ خلال 30 يومًا من الطلب.')}</div>
           </article>
         ))}
       </div>

@@ -207,7 +207,7 @@ export const ContractModal: React.FC<ContractModalProps> = ({
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div className="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
                 <span className="text-slate-400 text-xs block">{tr('سعر البيع المعتمد')}</span>
-                <span className="font-bold text-gold-300 text-sm">{contract.terms.sellingPriceKwd.toFixed(3)}{tr('د.ك')}</span>
+                <span className="font-bold text-gold-300 text-sm">{contract.terms.sellingPriceKwd.toFixed(3)} {tr('د.ك')}</span>
               </div>
               <div className="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
                 <span className="text-slate-400 text-xs block">{tr('نسبة حقوق المبدع')}</span>
@@ -219,7 +219,7 @@ export const ContractModal: React.FC<ContractModalProps> = ({
               </div>
               <div className="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
                 <span className="text-slate-400 text-xs block">{tr('مدة العقد الحصري')}</span>
-                <span className="font-bold text-slate-200 text-sm">{contract.terms.termMonths}{tr('شهراً')}</span>
+                <span className="font-bold text-slate-200 text-sm">{contract.terms.termMonths} {tr('شهراً')}</span>
               </div>
               <div className="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
                 <span className="text-slate-400 text-xs block">{tr('نطاق الحصرية')}</span>
@@ -227,16 +227,16 @@ export const ContractModal: React.FC<ContractModalProps> = ({
               </div>
               <div className="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
                 <span className="text-slate-400 text-xs block">{tr('الحد الأدنى للإنتاج')}</span>
-                <span className="font-bold text-slate-200 text-sm">{contract.terms.minimumCommitmentUnits}{tr('قطعة')}</span>
+                <span className="font-bold text-slate-200 text-sm">{contract.terms.minimumCommitmentUnits} {tr('قطعة')}</span>
               </div>
             </div>
           </div>
 
           {/* Legal Clauses */}
           <div className="space-y-3 p-4 bg-slate-950/60 rounded-xl border border-slate-800 text-xs text-slate-400 space-y-2">
-            <p><strong>{tr('بند السرية والملكية الفكرية:')}</strong>{tr('تظل جميع الحقوق السرية الخاصة بالوصفة والخلطة مملوكة حصرياً للطرف الأول. يلتزم الطرف الثاني بعدم تسريب الوصفة أو استخدامها بعد انتهاء مدة العقد.')}</p>
-            <p><strong>{tr('بند الجودة والرقابة:')}</strong>{tr('يلتزم الطرف الثاني بالنسخة التشغيلية المتفق عليها وبالمتطلبات النظامية التي تنطبق على نشاطه وقت التنفيذ؛ يجب اعتماد الصياغة النهائية من المستشار القانوني قبل الاستخدام التجاري.')}</p>
-            <p><strong>{tr('بند المستحقات:')}</strong>{tr('تحتسب مجال الاستحقاقات وفق شروط العرض المسجلة، بينما يظل تنفيذ الدفع وتأكيده خطوة منفصلة عبر قناة الدفع أو التسوية المعتمدة خارجيًا.')}</p>
+            <p><strong>{tr('بند السرية والملكية الفكرية:')}</strong> {tr('تظل جميع الحقوق السرية الخاصة بالوصفة والخلطة مملوكة حصرياً للطرف الأول. يلتزم الطرف الثاني بعدم تسريب الوصفة أو استخدامها بعد انتهاء مدة العقد.')}</p>
+            <p><strong>{tr('بند الجودة والرقابة:')}</strong> {tr('يلتزم الطرف الثاني بالنسخة التشغيلية المتفق عليها وبالمتطلبات النظامية التي تنطبق على نشاطه وقت التنفيذ؛ يجب اعتماد الصياغة النهائية من المستشار القانوني قبل الاستخدام التجاري.')}</p>
+            <p><strong>{tr('بند المستحقات:')}</strong> {tr('تحتسب مجال الاستحقاقات وفق شروط العرض المسجلة، بينما يظل تنفيذ الدفع وتأكيده خطوة منفصلة عبر قناة الدفع أو التسوية المعتمدة خارجيًا.')}</p>
           </div>
 
           {/* Signatures status block */}
@@ -328,7 +328,7 @@ export const ContractModal: React.FC<ContractModalProps> = ({
 
               <p className="flex items-center gap-2 text-xs text-slate-400">
                 <PenLine className="w-4 h-4 text-gold-300 shrink-0" aria-hidden="true" />
-                <span>{signLabel}{tr('— زر «توقيع» أعلى العقد.')}</span>
+                <span>{signLabel} {tr('— زر «توقيع» أعلى العقد.')}</span>
               </p>
             </div>
           )}

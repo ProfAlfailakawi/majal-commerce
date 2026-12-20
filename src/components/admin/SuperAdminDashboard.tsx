@@ -92,7 +92,7 @@ export const SuperAdminDashboard: React.FC = () => {
         <div className="majal-glow -top-[19rem] -end-[17rem] w-[44rem] h-[44rem]" style={{ '--glow': 'rgba(232,121,249,0.10)' } as React.CSSProperties} />
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-3 max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-fuchsia-500/10 border border-fuchsia-400/20 text-fuchsia-200 text-xs font-black"><Crown className="w-4 h-4" />{tr('سوبر أدمن مجال')}</div>
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-fuchsia-500/10 border border-fuchsia-400/20 text-fuchsia-200 text-xs font-black"><Crown className="w-4 h-4" /> {tr('سوبر أدمن مجال')}</div>
             <h1 className="text-xl md:text-2xl font-black">{tr('مركز قيادة «مجال»')}</h1>
             <p className="hidden md:block text-xs text-slate-400 leading-6">{tr('يدير السوق نفسه: الأدوار، السياسات، المخاطر، السيولة، سلامة الوصول والبيانات.')}</p>
           </div>
@@ -240,7 +240,7 @@ export const SuperAdminDashboard: React.FC = () => {
             </div>
             {visibleUsers.length === 0 && <p className="text-xs text-slate-400 py-4">{tr('لا توجد حسابات مطابقة للبحث.')}</p>}
             {visibleUsers.length > userLimit && (
-              <button type="button" onClick={() => setUserLimit(v => v + 24)} className="mx-auto mt-4 flex min-h-11 items-center rounded-xl border border-white/10 bg-white/5 px-4 text-xs font-bold text-gold-300 hover:bg-white/10">{tr('عرض المزيد (')}{visibleUsers.length - userLimit}{tr('متبقٍ)')}
+              <button type="button" onClick={() => setUserLimit(v => v + 24)} className="mx-auto mt-4 flex min-h-11 items-center rounded-xl border border-white/10 bg-white/5 px-4 text-xs font-bold text-gold-300 hover:bg-white/10">{tr('عرض المزيد (')}{visibleUsers.length - userLimit} {tr('متبقٍ)')}
               </button>
             )}
           </div>

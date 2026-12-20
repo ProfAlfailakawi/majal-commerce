@@ -140,7 +140,7 @@ export const DealRoom: React.FC<DealRoomProps> = ({ collaboration }) => {
 
       <div className="grid lg:grid-cols-[.9fr_1.1fr] gap-5">
         <div className="space-y-3">
-          <div className="font-bold text-sm text-slate-100 flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-300" />{tr('خط سير الصفقة')}</div>
+          <div className="font-bold text-sm text-slate-100 flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-300" /> {tr('خط سير الصفقة')}</div>
           <DnaStepper
             size="sm"
             ariaLabel={tr('خط سير الصفقة')}
@@ -167,8 +167,8 @@ export const DealRoom: React.FC<DealRoomProps> = ({ collaboration }) => {
 
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3">
-            <div className="font-bold text-sm text-slate-100 flex items-center gap-2"><MessageSquareText className="w-4 h-4 text-fuchsia-300" />{tr('سجل القرارات')}</div>
-            <span className="text-xs text-slate-400">{decisions.length}{tr('سجلات بشرية محفوظة')}</span>
+            <div className="font-bold text-sm text-slate-100 flex items-center gap-2"><MessageSquareText className="w-4 h-4 text-fuchsia-300" /> {tr('سجل القرارات')}</div>
+            <span className="text-xs text-slate-400">{decisions.length} {tr('سجلات بشرية محفوظة')}</span>
           </div>
 
           <div className="rounded-2xl bg-slate-950/50 border border-white/10 p-4 space-y-3 max-h-72 overflow-auto">
@@ -208,7 +208,7 @@ export const DealRoom: React.FC<DealRoomProps> = ({ collaboration }) => {
       </div>
 
       <div className="rounded-2xl p-4 bg-indigo-500/5 border border-indigo-400/15 space-y-3">
-        <div className="flex items-center gap-2 text-sm font-black text-indigo-200"><Bot className="w-4 h-4" />{tr('يلخّص ولا يقرّر')}</div>
+        <div className="flex items-center gap-2 text-sm font-black text-indigo-200"><Bot className="w-4 h-4" /> {tr('يلخّص ولا يقرّر')}</div>
         <p className="text-xs text-slate-400 leading-6">{aiNarrative?.narrative || copilot.summary}</p>
         <div className="grid sm:grid-cols-2 md:grid-cols-2 gap-3">
           <div className="space-y-2">

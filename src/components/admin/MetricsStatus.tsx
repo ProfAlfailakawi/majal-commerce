@@ -13,7 +13,7 @@ export const MetricsStatus: React.FC<{ metrics: AdminMetrics | null; error: stri
   else text = '';
   return (
     <p role="status" className={`text-xs leading-6 ${tone}`}>
-      {text}{metrics && real && <span className="tabular-nums">{text ? ' · ' : ''}{tr('من الخادم · آخر تحديث')} <bdi dir="ltr">{clockLabel(new Date(metrics.generatedAt))}</bdi>{tr('· يتحدث تلقائيًا كل دقيقة')}</span>}
+      {text}{metrics && real && <span className="tabular-nums">{text ? ' · ' : ''}{tr('من الخادم · آخر تحديث')} <bdi dir="ltr">{clockLabel(new Date(metrics.generatedAt))}</bdi> {tr('· يتحدث تلقائيًا كل دقيقة')}</span>}
     </p>
   );
 };

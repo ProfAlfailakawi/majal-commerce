@@ -92,6 +92,8 @@ export function localizeServer<T>(value: T): T {
 /** Persist the choice, apply it to the document and reload so every screen re-evaluates in the new language. */
 export function setLang(next: Lang): void {
   try { window.localStorage.setItem(LANG_KEY, next); } catch { /* storage blocked: the choice lasts until reload */ }
+  // The demo's sample data was written in the old language: drop it (not the sandbox id) so it re-seeds in the new one.
+  try { for (const key of Object.keys(window.sessionStorage)) if (/^majal_demo_(state|showcase|ecosystem)/.test(key)) window.sessionStorage.removeItem(key); } catch { /* storage blocked */ }
   document.documentElement.lang = next;
   document.documentElement.dir = next === 'en' ? 'ltr' : 'rtl';
   window.location.reload();

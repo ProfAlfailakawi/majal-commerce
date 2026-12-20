@@ -486,7 +486,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <div><span className="block">{tr('مركز القرار')}</span><span className="text-xs text-slate-400 font-medium">{tr('الأهم أولاً، والمتكرر يُدمج')}</span></div>
                     <div className="flex items-center gap-2">
                       {!IS_DEMO_MODE && unreadCount > 0 && <button onClick={() => markAllNotificationsRead().then(() => { setServerNotifications(current => current.map(item => ({ ...item, status: 'READ' }))); setServerUnreadCount(0); }).catch(() => undefined)} className="text-xs text-slate-300 hover:text-white">{tr('قرأت الكل')}</button>}
-                      <span className="text-xs text-slate-400">{unreadCount}{tr('غير مقروء')}</span>
+                      <span className="text-xs text-slate-400">{unreadCount} {tr('غير مقروء')}</span>
                     </div>
                   </div>
                   {!IS_DEMO_MODE && authStatus === 'AUTHENTICATED' && <NativePushSwitch />}
@@ -498,7 +498,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <span className={`text-xs px-2 py-0.5 rounded-full ${item.priority === 'URGENT' ? 'bg-rose-500/15 text-rose-200' : item.priority === 'NOW' ? 'bg-gold-500/15 text-gold-200' : 'bg-white/5 text-slate-400'}`}>{item.priority === 'URGENT' ? tr('عاجل') : item.priority === 'NOW' ? tr('الآن') : item.priority === 'SOON' ? tr('قريباً') : tr('راقب')}</span>
                         </span>
                         <span className="block text-slate-300 leading-6">{item.body}</span>
-                        {item.occurrence_count > 1 && <span className="block mt-1 text-xs text-slate-400">{tr('تكرر')} {item.occurrence_count}{tr('مرات وتم دمجه هنا')}</span>}
+                        {item.occurrence_count > 1 && <span className="block mt-1 text-xs text-slate-400">{tr('تكرر')} {item.occurrence_count} {tr('مرات وتم دمجه هنا')}</span>}
                         {'action_label' in item && item.action_label && <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-gold-300">{item.action_label} <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /></span>}
                       </button>
                     )) : <div className="p-4 rounded-xl bg-white/[0.03] border border-white/5 text-center text-slate-400">{tr('لا توجد قرارات معلقة الآن.')}</div>}

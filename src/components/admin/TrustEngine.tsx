@@ -55,7 +55,7 @@ export const TrustEngine: React.FC = () => {
 
       <div className="grid lg:grid-cols-[1fr_1fr] gap-4">
         <div className="rounded-2xl p-4 bg-white/5 border border-white/10 space-y-3">
-          <div className="font-bold text-slate-100 flex items-center gap-2"><Gauge className="w-4 h-4 text-gold-300" />{tr('مؤشر المخاطر الاسترشادي للمنشآت')}</div>
+          <div className="font-bold text-slate-100 flex items-center gap-2"><Gauge className="w-4 h-4 text-gold-300" /> {tr('مؤشر المخاطر الاسترشادي للمنشآت')}</div>
           {hostSignals.map(card => (
             <div key={card.host.id} className="rounded-xl p-3 bg-slate-950/45 border border-white/10">
               <div className="flex items-center justify-between text-xs gap-3">
@@ -64,17 +64,17 @@ export const TrustEngine: React.FC = () => {
               </div>
               <div role="img" aria-label={tr('{0} من 100', card.score)} className="mt-2 h-2 rounded-full bg-white/5 overflow-hidden"><div className={`h-full rounded-full ${card.risk === 'LOW' ? 'bg-emerald-400' : card.risk === 'MEDIUM' ? 'bg-amber-400' : 'bg-rose-400'}`} style={{ width: `${card.score}%` }} /></div>
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
-                <span className="inline-flex items-center gap-1"><ShieldAlert className="w-3 h-3" aria-hidden="true" />{tr('نزاعات:')} {card.disputes}</span>
-                <span className="inline-flex items-center gap-1"><AlertTriangle className="w-3 h-3" aria-hidden="true" />{tr('مستندات مشكلة:')} {card.docs}</span>
-                <span className="inline-flex items-center gap-1"><Eye className="w-3 h-3" aria-hidden="true" />{tr('وصولات نشطة:')} {card.grants}</span>
-                <span className="inline-flex items-center gap-1"><Handshake className="w-3 h-3" aria-hidden="true" />{tr('تعاونات:')} {card.collaborations}</span>
+                <span className="inline-flex items-center gap-1"><ShieldAlert className="w-3 h-3" aria-hidden="true" /> {tr('نزاعات:')} {card.disputes}</span>
+                <span className="inline-flex items-center gap-1"><AlertTriangle className="w-3 h-3" aria-hidden="true" /> {tr('مستندات مشكلة:')} {card.docs}</span>
+                <span className="inline-flex items-center gap-1"><Eye className="w-3 h-3" aria-hidden="true" /> {tr('وصولات نشطة:')} {card.grants}</span>
+                <span className="inline-flex items-center gap-1"><Handshake className="w-3 h-3" aria-hidden="true" /> {tr('تعاونات:')} {card.collaborations}</span>
               </div>
             </div>
           ))}
         </div>
 
         <div className="rounded-2xl p-4 bg-white/5 border border-white/10 space-y-3 lg:self-start">
-          <div className="font-bold text-slate-100 flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-emerald-300" />{tr('قواعد الكشف المطبقة')}</div>
+          <div className="font-bold text-slate-100 flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-emerald-300" /> {tr('قواعد الكشف المطبقة')}</div>
           {[
             tr('خصم عند وجود نزاعات غير مغلقة مرتبطة بالمنشأة.'),
             tr('خصم عند وجود مستند امتثال منتهي أو مرفوض.'),

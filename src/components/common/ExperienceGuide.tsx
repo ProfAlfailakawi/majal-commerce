@@ -164,7 +164,7 @@ export const ExperienceGuide: React.FC<ExperienceGuideProps> = ({ activeSurface,
               <span className="majal-guide-eyebrow block text-xs font-black text-gold-300">{nextMove.eyebrow}</span>
               <span className="block text-sm font-black text-slate-100 sm:truncate" title={nextMove.title}>{nextMove.title}</span>
               {mode !== 'SIMPLE' && <span className="majal-guide-reason block text-xs text-slate-400 mt-1 leading-5" title={nextMove.reason}>{nextMove.reason}</span>}
-              {mode === 'EXPERT' && <span className="inline-flex mt-1 text-xs text-sky-300">{tr('إشارة السياق:')} {nextMove.signal}{tr('· السطح الحالي:')} {surfaceMeta[activeSurface].label}</span>}
+              {mode === 'EXPERT' && <span className="inline-flex mt-1 text-xs text-sky-300">{tr('إشارة السياق:')} {nextMove.signal} {tr('· السطح الحالي:')} {surfaceMeta[activeSurface].label}</span>}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:shrink-0">

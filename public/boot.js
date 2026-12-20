@@ -33,6 +33,15 @@
       document.documentElement.lang = 'en';
       document.documentElement.dir = 'ltr';
       document.title = 'Majal | From idea to a commercial product';
+      document.addEventListener('DOMContentLoaded', function () {
+        var failed = document.getElementById('majal-boot-failed');
+        if (failed) {
+          var h = failed.querySelector('h1'), pp = failed.querySelector('p'), r = document.getElementById('majal-boot-retry');
+          if (h) h.textContent = 'Majal could not load';
+          if (pp) pp.textContent = 'We could not fetch the platform files. Check your connection and try again.';
+          if (r) r.textContent = 'Try again';
+        }
+      });
     }
   } catch (e) { /* storage blocked: Arabic */ }
   // Liquid Glass tab bar (glisse): Android Chrome pays most for refraction; it keeps the frost and the tint.

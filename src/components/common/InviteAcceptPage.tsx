@@ -24,12 +24,12 @@ export const InviteAcceptPage: React.FC<{ token: string; onDone: () => void }> =
     <div className="majal-spread max-w-md mx-auto px-4 py-12 space-y-6">
       <div className="majal-leaf-aside majal-leaf-title flex items-center gap-3"><MajalMark size={36} tone="ink" /><h1 className="text-xl font-black">{tr('دعوة للانضمام')}</h1></div>
       {done ? (
-        <div className="glass-panel rounded-3xl border border-white/10 p-6 text-center space-y-4"><BadgeCheck className="w-12 h-12 mx-auto text-emerald-300" aria-hidden="true" /><p role="status" className="text-sm leading-7">{tr('تم تفعيل حسابك. سجّل الدخول بالبريد')} {info?.email}{tr('وكلمة المرور التي اخترتها.')}</p><button type="button" onClick={onDone} className="px-6 py-3 rounded-xl bg-gold-500 text-slate-950 text-sm font-black">{tr('متابعة')}</button></div>
+        <div className="glass-panel rounded-3xl border border-white/10 p-6 text-center space-y-4"><BadgeCheck className="w-12 h-12 mx-auto text-emerald-300" aria-hidden="true" /><p role="status" className="text-sm leading-7">{tr('تم تفعيل حسابك. سجّل الدخول بالبريد')} {info?.email} {tr('وكلمة المرور التي اخترتها.')}</p><button type="button" onClick={onDone} className="px-6 py-3 rounded-xl bg-gold-500 text-slate-950 text-sm font-black">{tr('متابعة')}</button></div>
       ) : !info ? (
         error ? <div role="alert" className="p-4 rounded-2xl bg-rose-500/10 border border-rose-400/20 text-sm text-rose-200">{error}<button type="button" onClick={onDone} className="block mt-3 underline text-xs">{tr('العودة إلى مجال')}</button></div> : <div role="status" className="text-sm text-slate-300">{tr('جارٍ التحقق من الدعوة…')}</div>
       ) : (
         <form onSubmit={submit} className="glass-panel rounded-3xl border border-white/10 p-6 space-y-4">
-          <p className="text-sm leading-7">{tr('دُعيت للانضمام إلى')} <strong className="text-gold-300">{info.organizationName}</strong>{tr('بدور')} <strong>{roleLabel(info.role as UserRole)}</strong>.</p>
+          <p className="text-sm leading-7">{tr('دُعيت للانضمام إلى')} <strong className="text-gold-300">{info.organizationName}</strong> {tr('بدور')} <strong>{roleLabel(info.role as UserRole)}</strong>.</p>
           <div dir="ltr" className="text-xs text-slate-400 text-start">{info.email}</div>
           <label className="block text-xs font-black space-y-1.5"><span>{tr('اسمك')}</span><input required minLength={2} maxLength={120} value={name} onChange={e => setName(e.target.value)} className={field} autoComplete="name" /></label>
           <label className="block text-xs font-black space-y-1.5"><span>{tr('كلمة المرور (12 حرفًا على الأقل)')}</span><input required type="password" minLength={12} value={password} onChange={e => setPassword(e.target.value)} className={field} autoComplete="new-password" dir="ltr" /></label>

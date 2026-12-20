@@ -123,9 +123,9 @@ export const PlatformPolicyCenter: React.FC = () => {
           <span>{tr('تعديل هذه القيم يغيّر منطق النظام نفسه، وليس مجرد نص في الواجهة. كل تغيير يُسجل باسم السوبر أدمن في سجل التدقيق.')}</span>
         </div>
         <div className="flex items-center gap-2">
-          {changes.length > 0 && <button onClick={() => setDraft({ ...policy })} className="px-4 py-3 rounded-2xl bg-white/5 border border-white/10 text-slate-300 hover:text-white text-xs font-bold flex items-center gap-2"><Undo2 className="w-4 h-4" />{tr('إلغاء المسودة')}</button>}
+          {changes.length > 0 && <button onClick={() => setDraft({ ...policy })} className="px-4 py-3 rounded-2xl bg-white/5 border border-white/10 text-slate-300 hover:text-white text-xs font-bold flex items-center gap-2"><Undo2 className="w-4 h-4" /> {tr('إلغاء المسودة')}</button>}
           <button onClick={save} disabled={!changes.length} className="px-6 py-3.5 rounded-2xl bg-gold-300 hover:bg-gold-200 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-black text-xs flex items-center justify-center gap-2">
-            <Save className="w-4 h-4" />{tr('اعتماد')} {changes.length || 0}{tr('تغييرات')}
+            <Save className="w-4 h-4" /> {tr('اعتماد')} {changes.length || 0} {tr('تغييرات')}
           </button>
         </div>
       </div>

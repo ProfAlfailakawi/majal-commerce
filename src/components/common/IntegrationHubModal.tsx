@@ -235,7 +235,7 @@ export const IntegrationHubModal: React.FC<{ isOpen: boolean; onClose: () => voi
                     </span>
                   </div>
                   <div className="text-xs space-y-1 text-emerald-200/80 font-mono">
-                    <p>{tr('المبلغ:')} {paymentResult.amountKwd}{tr('د.ك | المزود:')} {paymentResult.provider}</p>
+                    <p>{tr('المبلغ:')} {paymentResult.amountKwd} {tr('د.ك | المزود:')} {paymentResult.provider}</p>
                     <p className="flex items-center gap-2"><StatusPill status={paymentResult.status} prefix={tr('الحالة')} /><span>{tr('الوقت:')} {new Date(paymentResult.createdAt).toLocaleTimeString(LOCALE)}</span></p>
                   </div>
                 </div>

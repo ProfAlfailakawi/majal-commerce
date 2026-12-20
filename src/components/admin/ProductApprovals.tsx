@@ -48,7 +48,7 @@ export const ProductApprovals: React.FC = () => {
             <p className="text-xs text-slate-400 mt-1">{tr('لا يظهر أي منتج جديد للمنشآت قبل اعتماده هنا.')}</p>
           </div>
         </div>
-        <span className="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-black text-slate-200"><bdi className="tabular-nums">{pending.length}</bdi>{tr('بانتظار القرار')}</span>
+        <span className="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-black text-slate-200"><bdi className="tabular-nums">{pending.length}</bdi> {tr('بانتظار القرار')}</span>
       </div>
       {notice && <div role={notice.tone === 'error' ? 'alert' : 'status'} className={`p-3 rounded-xl text-xs font-bold border ${notice.tone === 'ok' ? 'bg-emerald-500/10 border-emerald-400/20 text-emerald-300' : 'bg-rose-500/10 border-rose-400/20 text-rose-200'}`}>{notice.text}</div>}
       {pending.length === 0 ? (
@@ -60,7 +60,7 @@ export const ProductApprovals: React.FC = () => {
               <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="font-black text-slate-100 break-words">{product.publicName}</div>
-                  <div className="text-xs text-slate-400 mt-1">{creatorName(product.creatorId)} · {product.category}{tr('· السعر المستهدف')} <span className="whitespace-nowrap">{product.targetSellingPriceKwd.toFixed(3)}{tr('د.ك')}</span></div>
+                  <div className="text-xs text-slate-400 mt-1">{creatorName(product.creatorId)} · {tr(product.category)} {tr('· السعر المستهدف')} <span className="whitespace-nowrap">{product.targetSellingPriceKwd.toFixed(3)} {tr('د.ك')}</span></div>
                 </div>
                 <div className="flex gap-2 shrink-0">
                   <button type="button" disabled={Boolean(busy)} onClick={() => void decide(product.id, 'APPROVE')} className="min-h-11 px-4 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black flex items-center gap-1.5 disabled:opacity-50"><Check className="w-4 h-4" aria-hidden="true" />{busy === product.id ? tr('جارٍ التنفيذ…') : tr('اعتماد')}</button>

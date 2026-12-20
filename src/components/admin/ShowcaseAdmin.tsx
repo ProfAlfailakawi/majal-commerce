@@ -30,7 +30,7 @@ const VariantsPanel: React.FC<{ c: AdCampaign; busy: boolean; onApply: (headline
       {rows.map(r => (
         <div key={r.key} className={`rounded-lg border px-2.5 py-2 text-xs space-y-0.5 ${verdict.state === 'winner' && verdict.winner === r.key ? 'border-emerald-400/40 bg-emerald-500/10' : 'border-white/10 bg-white/[0.03]'}`}>
           <div className="flex justify-between gap-2"><strong className="truncate">{r.k}: {r.h}</strong><span className="shrink-0 text-slate-300">{pct(r.s.clicks, r.s.impressions)}</span></div>
-          <div className="text-slate-400">{r.s.impressions.toLocaleString(LOCALE)}{tr('ظهور ·')} {r.s.clicks.toLocaleString(LOCALE)}{tr('نقرة')}</div>
+          <div className="text-slate-400">{r.s.impressions.toLocaleString(LOCALE)} {tr('ظهور ·')} {r.s.clicks.toLocaleString(LOCALE)} {tr('نقرة')}</div>
         </div>
       ))}
       <p className="text-xs leading-5 text-slate-200">
@@ -157,7 +157,7 @@ export const ShowcaseAdmin: React.FC<{ part?: ShowcasePart }> = ({ part }) => {
   return (
     <div className="space-y-6">
       <section className="glass-panel rounded-3xl p-5 border border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3"><span className="w-11 h-11 rounded-2xl bg-gold-500/10 border border-gold-300/20 grid place-items-center"><Megaphone className="w-5 h-5 text-gold-300" aria-hidden="true" /></span><div><h2 className="font-black text-lg">{tr('المشاريع المعروضة والإعلانات')}</h2><p className="text-xs text-slate-400 mt-1">{pendingListings.toLocaleString(LOCALE)}{tr('مشروع و')}{pendingAds.toLocaleString(LOCALE)}{tr('حملة و')}{suppliers.filter(s => s.status === 'PENDING_REVIEW').length.toLocaleString(LOCALE)}{tr('مورد بانتظار القرار')}</p></div></div>
+        <div className="flex items-center gap-3"><span className="w-11 h-11 rounded-2xl bg-gold-500/10 border border-gold-300/20 grid place-items-center"><Megaphone className="w-5 h-5 text-gold-300" aria-hidden="true" /></span><div><h2 className="font-black text-lg">{tr('المشاريع المعروضة والإعلانات')}</h2><p className="text-xs text-slate-400 mt-1">{pendingListings.toLocaleString(LOCALE)} {tr('مشروع و')}{pendingAds.toLocaleString(LOCALE)} {tr('حملة و')}{suppliers.filter(s => s.status === 'PENDING_REVIEW').length.toLocaleString(LOCALE)} {tr('مورد بانتظار القرار')}</p></div></div>
         <button type="button" onClick={load} className="px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-black flex items-center gap-2"><RefreshCw className="w-4 h-4" aria-hidden="true" />{tr('تحديث')}</button>
       </section>
       {error && <div role="alert" className="p-4 rounded-2xl bg-rose-500/10 border border-rose-400/20 text-xs text-rose-200">{error}</div>}
@@ -222,9 +222,9 @@ export const ShowcaseAdmin: React.FC<{ part?: ShowcasePart }> = ({ part }) => {
                 <article key={c.id} className="glass-card rounded-2xl p-5 border border-white/10 space-y-3">
                   <div className="flex justify-between gap-3"><div className="min-w-0"><div className="text-xs text-gold-300 font-black">{c.company} · {SLOTS[c.slot]}</div><h4 className="font-black mt-1">{c.headline}</h4></div><span className={`text-xs px-2 py-1 rounded-full h-fit shrink-0 whitespace-nowrap ${PHASE[c.phase ?? 'inactive'].cls}`}>{c.status === 'REJECTED' ? tr('مرفوضة') : c.status === 'PAUSED' ? tr('موقوفة') : PHASE[c.phase ?? 'inactive'].label}</span></div>
                   <div className="text-xs text-slate-400" dir="ltr">{c.linkUrl}</div>
-                  {c.phase === 'live' && c.daysLeft !== null && c.daysLeft !== undefined && c.daysLeft <= 7 && <div className="text-xs text-amber-300 font-black">{tr('تنتهي')} {c.daysLeft === 0 ? tr('اليوم') : tr('بعد {0} أيام', c.daysLeft.toLocaleString(LOCALE))}{tr('— تواصل للتجديد')}</div>}
+                  {c.phase === 'live' && c.daysLeft !== null && c.daysLeft !== undefined && c.daysLeft <= 7 && <div className="text-xs text-amber-300 font-black">{tr('تنتهي')} {c.daysLeft === 0 ? tr('اليوم') : tr('بعد {0} أيام', c.daysLeft.toLocaleString(LOCALE))} {tr('— تواصل للتجديد')}</div>}
                   {c.phase === 'ended' && <div className="text-xs text-slate-400">{tr('انتهت مدتها. عدّل التواريخ واعتمد من جديد للتجديد.')}</div>}
-                  <div className="text-xs text-slate-300">{tr('ظهور')} {c.impressions.toLocaleString(LOCALE)}{tr('· نقرات')} {c.clicks.toLocaleString(LOCALE)}{c.contactPhone ? ` · ${c.contactPhone}` : ''}</div>
+                  <div className="text-xs text-slate-300">{tr('ظهور')} {c.impressions.toLocaleString(LOCALE)} {tr('· نقرات')} {c.clicks.toLocaleString(LOCALE)}{c.contactPhone ? ` · ${c.contactPhone}` : ''}</div>
                   <details className="group rounded-xl border border-white/10 bg-white/[0.03]"><summary className="cursor-pointer list-none min-h-11 px-3 flex items-center justify-between gap-2 text-xs font-black text-slate-200 [&::-webkit-details-marker]:hidden"><span>{tr('التسعير والتعديل والاستهداف والتقارير')}</span><ChevronDown className="w-4 h-4 text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true" /></summary><div className="p-3 pt-1 space-y-3">
                   <VariantsPanel c={c} busy={busy === c.id} onApply={(headline, tagline) => void run(c.id, async () => { await editCampaign(c.id, { company: c.company, headline, tagline, linkUrl: c.linkUrl, slot: c.slot, accent: c.accent, icon: c.icon }); setNotice(tr('طُبّقت النسخة الفائزة وانتهى الاختبار.')); })} />
                   <BillingEditor c={c} busy={busy === c.id} onSave={(billing, price, note) => void run(c.id, async () => { const r = await setCampaignBilling(c.id, billing, price, note); if (r.pausedForReview) setNotice(tr('إلغاء حالة الدفع أوقف الحملة.')); })} />

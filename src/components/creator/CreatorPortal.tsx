@@ -133,7 +133,7 @@ export const CreatorPortal: React.FC = () => {
                 <div className="p-5 space-y-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <div className="text-xs text-slate-400">{product.category}</div>
+                      <div className="text-xs text-slate-400">{tr(product.category)}</div>
                       <h3 className="text-lg font-black text-slate-100 mt-1">{product.publicName}</h3>
                     </div>
                     {(!product.approvalStatus || product.approvalStatus === 'APPROVED') && <StatusPill status={product.status} />}

@@ -157,7 +157,7 @@ export const DigitalTwinPanel: React.FC<DigitalTwinPanelProps> = ({ product, hos
                     <div className="mt-3 space-y-2 text-slate-400">
                       <div>{tr('تكلفة المكونات/حصة من هذه النسخة:')} <strong className="text-slate-100">{currentRecipeUnitCost !== undefined ? tr('{0} د.ك', currentRecipeUnitCost.toFixed(3)) : tr('غير مسجل')}</strong><Delta now={currentRecipeUnitCost} before={previousRecipeUnitCost} goodWhen="down" /></div>
                       <div>{tr('حجم الدفعة:')} <strong className="text-slate-100">{currentRecipe?.batchSize || tr('غير مسجل')}</strong></div>
-                      <div>{tr('العائد المعياري:')} <strong className="text-slate-100">{currentRecipe?.yield ?? tr('غير مسجل')}{tr('حصة')}</strong><Delta now={currentRecipe?.yield} before={previousRecipe?.yield} goodWhen="up" /></div>
+                      <div>{tr('العائد المعياري:')} <strong className="text-slate-100">{currentRecipe?.yield ?? tr('غير مسجل')} {tr('حصة')}</strong><Delta now={currentRecipe?.yield} before={previousRecipe?.yield} goodWhen="up" /></div>
                       <div>{tr('ملاحظة النسخة:')} <strong className="text-slate-100">{currentRecipe?.changeLogNote || tr('لا توجد ملاحظة')}</strong></div>
                     </div>
                   </div>
@@ -166,7 +166,7 @@ export const DigitalTwinPanel: React.FC<DigitalTwinPanelProps> = ({ product, hos
                     <div className="mt-3 space-y-2 text-slate-400">
                       <div>{tr('تكلفة المكونات/حصة:')} <strong className="text-slate-100">{previousRecipeUnitCost !== undefined ? tr('{0} د.ك', previousRecipeUnitCost.toFixed(3)) : tr('غير مسجل')}</strong></div>
                       <div>{tr('حجم الدفعة:')} <strong className="text-slate-100">{previousRecipe?.batchSize || tr('غير مسجل')}</strong></div>
-                      <div>{tr('العائد المعياري:')} <strong className="text-slate-100">{previousRecipe?.yield ?? tr('غير مسجل')}{tr('حصة')}</strong></div>
+                      <div>{tr('العائد المعياري:')} <strong className="text-slate-100">{previousRecipe?.yield ?? tr('غير مسجل')} {tr('حصة')}</strong></div>
                       <div>{tr('ملاحظة النسخة:')} <strong className="text-slate-100">{previousRecipe?.changeLogNote || tr('لا توجد نسخة سابقة قابلة للمقارنة')}</strong></div>
                     </div>
                   </div>
@@ -178,7 +178,7 @@ export const DigitalTwinPanel: React.FC<DigitalTwinPanelProps> = ({ product, hos
             </div>
 
             <div className="rounded-2xl p-4 bg-white/5 border border-white/10 space-y-3 text-xs">
-              <div className="font-bold text-slate-100 flex items-center gap-2"><Activity className="w-4 h-4 text-emerald-300" />{tr('صحة التوأم الرقمي')}</div>
+              <div className="font-bold text-slate-100 flex items-center gap-2"><Activity className="w-4 h-4 text-emerald-300" /> {tr('صحة التوأم الرقمي')}</div>
               {[
                 [<LockKeyhole className="w-4 h-4 text-fuchsia-300" />, tr('أذونات الوصفة'), tr('{0} إذن', twin.grants.length)],
                 [<PackageCheck className="w-4 h-4 text-sky-300" />, tr('الإطلاق'), twin.launch?.status ? statusLabel(twin.launch.status) : tr('غير مباشر')],

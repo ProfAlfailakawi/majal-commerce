@@ -103,7 +103,7 @@ export const AudienceDashboard: React.FC = () => {
           </div>
           {[{ title: tr('أكثر المشاريع اهتمامًا'), rows: g.topListings }, { title: tr('أكثر الموردين تواصلًا'), rows: g.topSuppliers }].map(block => block.rows.length > 0 && (
             <div key={block.title} className="space-y-2"><h4 className="text-xs font-black text-slate-300">{block.title}</h4>
-              {block.rows.map(r => <div key={r.id} className="flex justify-between gap-3 text-xs rounded-xl bg-white/[0.03] border border-white/10 px-3 py-2"><span className="truncate">{r.title}</span><span className="text-slate-400 shrink-0">{r.opens ? tr('{0} فتح · ', num(r.opens)) : ''}{num(r.contacts)}{tr('تواصل')}</span></div>)}
+              {block.rows.map(r => <div key={r.id} className="flex justify-between gap-3 text-xs rounded-xl bg-white/[0.03] border border-white/10 px-3 py-2"><span className="truncate">{r.title}</span><span className="text-slate-400 shrink-0">{r.opens ? tr('{0} فتح · ', num(r.opens)) : ''}{num(r.contacts)} {tr('تواصل')}</span></div>)}
             </div>
           ))}
         </Panel>
@@ -122,7 +122,7 @@ export const AudienceDashboard: React.FC = () => {
       <Panel title={tr('رابط الشراكة للشركات')} sub={tr('صفحة جميلة بأرقامك الحقيقية ترسلها لأي شركة. الرابط خاص، وتجديده يوقف القديم.')}>
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" disabled={busy} onClick={rotate} className="px-5 py-3 rounded-xl bg-gold-500 text-slate-950 text-sm font-black flex items-center gap-2 disabled:opacity-50"><KeyRound className="w-4 h-4" aria-hidden="true" />{data.kit.exists ? tr('تجديد الرابط') : tr('إنشاء الرابط')}</button>
-          {data.kit.exists && <span className="text-xs text-slate-400 flex items-center gap-1.5"><Clock3 className="w-3.5 h-3.5" aria-hidden="true" />{data.kit.rotatedAt ? tr('جُدّد') : tr('أُنشئ')} {new Date(data.kit.rotatedAt ?? data.kit.createdAt ?? Date.now()).toLocaleDateString(LOCALE)}{tr('— الرابط الحالي لا يمكن عرضه ثانية، جدّده للحصول على رابط جديد.')}</span>}
+          {data.kit.exists && <span className="text-xs text-slate-400 flex items-center gap-1.5"><Clock3 className="w-3.5 h-3.5" aria-hidden="true" />{data.kit.rotatedAt ? tr('جُدّد') : tr('أُنشئ')} {new Date(data.kit.rotatedAt ?? data.kit.createdAt ?? Date.now()).toLocaleDateString(LOCALE)} {tr('— الرابط الحالي لا يمكن عرضه ثانية، جدّده للحصول على رابط جديد.')}</span>}
         </div>
         {link && (
           <div className="rounded-2xl border border-emerald-400/20 bg-emerald-500/[0.06] p-4 space-y-2">

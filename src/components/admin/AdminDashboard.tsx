@@ -273,7 +273,7 @@ export const AdminDashboard: React.FC = () => {
                       {({ VERIFIED: tr('مرخّص ومتحقق'), PENDING: tr('قيد التحقق'), NEEDS_ACTION: tr('يحتاج إجراء'), UNVERIFIED: tr('غير متحقق'), SUSPENDED: tr('موقوف'), EXPIRED_DOCS: tr('مستندات منتهية') } as Record<string, string>)[host.verificationStatus] ?? host.verificationStatus}
                     </span>
                   </div>
-                  <div className="text-xs text-slate-400 mt-1 leading-6">{tr('السجل التجاري:')} {host.commercialRegistrationNo}{tr('— الفروع:')} {host.branches.length}{tr('— النطاق السعري:')} {arabicTerms(host.capabilities.priceBand)}
+                  <div className="text-xs text-slate-400 mt-1 leading-6">{tr('السجل التجاري:')} {host.commercialRegistrationNo} {tr('— الفروع:')} {host.branches.length} {tr('— النطاق السعري:')} {arabicTerms(host.capabilities.priceBand)}
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
@@ -360,7 +360,7 @@ export const AdminDashboard: React.FC = () => {
               <div className="flex items-center gap-2"><Wallet className="w-5 h-5 text-gold-300" /><h2 className="text-lg font-black">{tr('دورة المستحقات')}</h2></div>
               <p className="text-xs text-slate-400 mt-2 leading-6">{tr('الاعتماد الداخلي لا يعني أن التحويل تم. التأكيد مقفول حتى وصول مرجع دفع موثّق إلى الخادم.')}</p>
             </div>
-            <div className="text-xs text-slate-400">{store.settlements.length}{tr('دفعات مسجلة')}</div>
+            <div className="text-xs text-slate-400">{store.settlements.length} {tr('دفعات مسجلة')}</div>
           </div>
           {store.settlements.length > 0 && (() => {
             const total = store.settlements.reduce((a, b) => a + b.totalAmountKwd, 0);
@@ -369,9 +369,9 @@ export const AdminDashboard: React.FC = () => {
               <div className="flex items-center gap-4 rounded-2xl p-4 bg-white/[0.03] border border-white/10">
                 <MiniRing value={total ? paid / total : 0} size={64} stroke={7} draw="admin-settlements-ring" className="shrink-0 text-emerald-400">{total ? Math.round((paid / total) * 100) : 0}%</MiniRing>
                 <div className="flex flex-wrap gap-2 text-xs min-w-0 flex-1">
-                  <span className="px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-400/20 text-emerald-300 font-bold">{tr('مدفوع')} <span className="whitespace-nowrap">{paid.toFixed(3)}{tr('د.ك')}</span></span>
-                  <span className="px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-400/20 text-amber-300 font-bold">{tr('بانتظار الدفع')} <span className="whitespace-nowrap">{(total - paid).toFixed(3)}{tr('د.ك')}</span></span>
-                  <span className="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-slate-300 font-bold">{tr('الإجمالي')} <span className="whitespace-nowrap">{total.toFixed(3)}{tr('د.ك')}</span></span>
+                  <span className="px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-400/20 text-emerald-300 font-bold">{tr('مدفوع')} <span className="whitespace-nowrap">{paid.toFixed(3)} {tr('د.ك')}</span></span>
+                  <span className="px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-400/20 text-amber-300 font-bold">{tr('بانتظار الدفع')} <span className="whitespace-nowrap">{(total - paid).toFixed(3)} {tr('د.ك')}</span></span>
+                  <span className="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-slate-300 font-bold">{tr('الإجمالي')} <span className="whitespace-nowrap">{total.toFixed(3)} {tr('د.ك')}</span></span>
                 </div>
               </div>
             );
@@ -394,11 +394,11 @@ export const AdminDashboard: React.FC = () => {
                     <div className="font-black text-slate-100">{batch.creatorName}</div>
                     <details className="group mt-1 text-xs text-slate-400">
                       <summary className="cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden inline-flex items-center gap-1 max-sm:min-h-11 text-slate-400 hover:text-slate-200">{tr('تفاصيل')}<ChevronDown className="w-3.5 h-3.5 group-open:rotate-180 transition-transform" aria-hidden="true" /></summary>
-                      <div className="mt-1.5"><span title={batch.id}>{tr('دفعة')} {shortRef(batch.id, tr('ت'))}</span> — {new Date(batch.periodStart).toLocaleDateString(LOCALE)}{tr('إلى')} {new Date(batch.periodEnd).toLocaleDateString(LOCALE)}</div>
+                      <div className="mt-1.5"><span title={batch.id}>{tr('دفعة')} {shortRef(batch.id, tr('ت'))}</span> — {new Date(batch.periodStart).toLocaleDateString(LOCALE)} {tr('إلى')} {new Date(batch.periodEnd).toLocaleDateString(LOCALE)}</div>
                     </details>
                   </div>
                   <div className="flex items-center gap-3 flex-wrap">
-                    <div className="text-lg font-black text-gold-300 font-mono">{batch.totalAmountKwd.toFixed(3)}{tr('د.ك')}</div>
+                    <div className="text-lg font-black text-gold-300 font-mono">{batch.totalAmountKwd.toFixed(3)} {tr('د.ك')}</div>
                     <span className={`px-3 py-1.5 rounded-full text-xs font-black border ${paidBatch ? 'bg-emerald-500/10 text-emerald-300 border-emerald-400/20' : 'bg-amber-500/10 text-amber-300 border-amber-400/20'}`}>{paidBatch ? tr('مدفوع ومؤكد') : tr('معتمد — بانتظار الدفع')}</span>
                     {batch.status === 'APPROVED' && <button disabled title={tr('يُفعّل بعد ربط مزود الدفع')} className="px-3 py-2 rounded-xl bg-slate-700 text-slate-400 text-xs font-black cursor-not-allowed">{tr('بانتظار ربط الدفع')}</button>}
                   </div>

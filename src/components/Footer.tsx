@@ -116,7 +116,7 @@ export const Footer: React.FC<FooterProps> = ({ onSurfaceChange, onOpenLegal, on
         </div>
 
         <div className="pt-6 border-t border-slate-800/80 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-          <div className="text-center md:text-start">© {new Date().getFullYear()}{tr('منصة مجال — جميع الحقوق محفوظة.')}</div>
+          <div className="text-center md:text-start">© {new Date().getFullYear()} {tr('منصة مجال — جميع الحقوق محفوظة.')}</div>
           <nav aria-label={tr('روابط قانونية')} className="flex gap-x-5 gap-y-2 flex-wrap justify-center">
             {legalLinks.map(link => (
               <a

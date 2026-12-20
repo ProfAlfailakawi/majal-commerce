@@ -43,12 +43,12 @@ export const MajalPulse: React.FC = () => {
       <div className="relative z-10 space-y-5">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-2 text-emerald-300 text-xs font-black"><Activity className="w-4 h-4" />{tr('نبض مجال')}</div>
+            <div className="inline-flex items-center gap-2 text-emerald-300 text-xs font-black"><Activity className="w-4 h-4" /> {tr('نبض مجال')}</div>
             <h2 className="text-xl md:text-2xl font-black mt-2">{tr('نبض مجال — السوق كله في شاشة واحدة')}</h2>
             <p className="text-xs text-slate-400 mt-2 leading-6">{tr('من العرض والطلب إلى الإطلاق والقيمة، مع إبراز ما يحتاج تدخّلًا.')}</p>
           </div>
           <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-400/20 text-xs text-emerald-300 font-bold">
-            <ArrowUpLeft className="w-4 h-4" />{tr('لقطة تشغيلية حية من بيانات المنصة')}
+            <ArrowUpLeft className="w-4 h-4" /> {tr('لقطة تشغيلية حية من بيانات المنصة')}
           </div>
         </div>
 
