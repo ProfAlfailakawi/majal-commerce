@@ -74,7 +74,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({ collaboration }) => 
           <div className="p-3 bg-gold-500/10 text-gold-300 rounded-2xl border border-gold-300/20"><FlaskConical className="w-6 h-6" /></div>
           <div><h3 className="text-lg font-black">{tr('مختبر تطوير المنتج')}</h3><p className="text-xs text-slate-400 mt-1 leading-6">{tr('كل دفعة محفوظة كبيانات تشغيلية قابلة للمراجعة؛ لا توجد أرقام افتراضية عند تسجيل تجربة جديدة.')}</p></div>
         </div>
-        <button onClick={() => setShowCalculator(true)} className="px-4 py-2.5 bg-gold-500 hover:bg-gold-400 text-slate-950 font-black rounded-xl text-xs flex items-center gap-2"><Calculator className="w-4 h-4" />{tr('حاسبة الجدوى')}</button>
+        <button onClick={() => setShowCalculator(true)} className="px-4 py-2.5 bg-gold-500 hover:bg-gold-400 text-slate-950 font-black rounded-xl text-xs flex items-center gap-2"><Calculator className="w-4 h-4" /> {tr('حاسبة الجدوى')}</button>
       </section>
 
       {notice && <div className={`sm:col-span-2 p-3 rounded-xl text-xs font-bold border ${notice.startsWith('تم') ? 'bg-emerald-500/10 text-emerald-300 border-emerald-400/20' : 'bg-rose-500/10 text-rose-300 border-rose-400/20'}`}>{notice}</div>}
@@ -101,7 +101,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({ collaboration }) => 
       </section>
 
       <section className="glass-panel p-6 rounded-3xl border border-white/10 space-y-4">
-        <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2"><History className="w-4 h-4 text-sky-300" /><h4 className="font-black">{tr('سجل الدفعات')}</h4></div><span className="text-xs text-slate-400">{batches.length}{tr('دفعات')}</span></div>
+        <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2"><History className="w-4 h-4 text-sky-300" /><h4 className="font-black">{tr('سجل الدفعات')}</h4></div><span className="text-xs text-slate-400">{batches.length} {tr('دفعات')}</span></div>
         {improvement && <div className="grid grid-cols-3 gap-2 text-xs"><div className="rounded-xl p-3 bg-white/5 border border-white/10">{tr('Δ التكلفة')} <strong className={improvement.cost <= 0 ? 'text-emerald-300' : 'text-rose-300'}>{improvement.cost.toFixed(3)}</strong></div><div className="rounded-xl p-3 bg-white/5 border border-white/10">{tr('Δ الزمن')} <strong className={improvement.time <= 0 ? 'text-emerald-300' : 'text-rose-300'}>{improvement.time}</strong></div><div className="rounded-xl p-3 bg-white/5 border border-white/10">{tr('Δ الهدر')} <strong className={improvement.waste <= 0 ? 'text-emerald-300' : 'text-rose-300'}>{improvement.waste.toFixed(1)}%</strong></div></div>}
         <div className="space-y-3 text-xs">{batches.length === 0 ? <EmptyState
           variant="inline"

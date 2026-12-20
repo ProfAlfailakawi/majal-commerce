@@ -167,7 +167,7 @@ export const ProductDiscovery: React.FC = () => {
 
               {/* Actions Footer */}
               <div className="p-3 bg-slate-950/40 rounded-xl border border-white/10 flex items-center justify-between max-sm:flex-col max-sm:items-stretch max-sm:gap-3 text-xs mt-4">
-                <div className="text-slate-400">{tr('سعر البيع المستهدف:')} <strong className="text-gold-400 font-mono whitespace-nowrap">{p.targetSellingPriceKwd.toFixed(3)}{tr('د.ك')}</strong>
+                <div className="text-slate-400">{tr('سعر البيع المستهدف:')} <strong className="text-gold-400 font-mono whitespace-nowrap">{p.targetSellingPriceKwd.toFixed(3)} {tr('د.ك')}</strong>
                 </div>
 
                 {hasApprovedGrant ? (
@@ -180,7 +180,7 @@ export const ProductDiscovery: React.FC = () => {
                   </button>
                 ) : grant?.status === 'REQUESTED' ? (
                   <span className="px-4 py-2 bg-sky-500/10 text-sky-300 border border-sky-400/20 font-bold rounded-xl flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5" />{tr('بانتظار موافقة المبدع')}
+                    <Lock className="w-3.5 h-3.5" /> {tr('بانتظار موافقة المبدع')}
                   </span>
                 ) : (
                   <div className="flex items-center gap-2 flex-wrap justify-end">
@@ -220,7 +220,7 @@ export const ProductDiscovery: React.FC = () => {
         )}
       </CapGrid>
       {visibleProducts.length > shown && (
-        <button type="button" onClick={() => setShown(v => v + 12)} className="mx-auto flex min-h-11 items-center rounded-xl border border-white/10 bg-white/5 px-5 text-xs font-bold text-gold-300 hover:bg-white/10">{tr('عرض المزيد (')}{visibleProducts.length - shown}{tr('منتجًا متبقيًا)')}
+        <button type="button" onClick={() => setShown(v => v + 12)} className="mx-auto flex min-h-11 items-center rounded-xl border border-white/10 bg-white/5 px-5 text-xs font-bold text-gold-300 hover:bg-white/10">{tr('عرض المزيد (')}{visibleProducts.length - shown} {tr('منتجًا متبقيًا)')}
         </button>
       )}
 

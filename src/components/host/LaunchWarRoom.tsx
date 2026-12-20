@@ -86,9 +86,9 @@ const LaunchWarRoomBody: React.FC<LaunchWarRoomProps> = ({ hostBusinessId }) => 
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-12 h-12 shrink-0 rounded-2xl bg-gold-500/10 border border-gold-400/20 flex items-center justify-center text-gold-300"><Rocket className="w-6 h-6" /></div>
-          <div><div className="flex items-center gap-2 flex-wrap"><h3 className="text-lg font-black">{tr('غرفة قيادة الإطلاق')}</h3><StatusPill status={launch.status} /></div><p className="text-xs text-slate-400 mt-1">{product?.publicName}{tr('— بيانات هذا الإطلاق فقط، بلا خلط مع منشآت أخرى.')}</p></div>
+          <div><div className="flex items-center gap-2 flex-wrap"><h3 className="text-lg font-black">{tr('غرفة قيادة الإطلاق')}</h3><StatusPill status={launch.status} /></div><p className="text-xs text-slate-400 mt-1">{product?.publicName} {tr('— بيانات هذا الإطلاق فقط، بلا خلط مع منشآت أخرى.')}</p></div>
         </div>
-        <div className="flex items-center gap-2 text-xs font-bold text-emerald-300 shrink-0 whitespace-nowrap"><Activity className="w-4 h-4" />{tr('عرض تشغيلي حي')}</div>
+        <div className="flex items-center gap-2 text-xs font-bold text-emerald-300 shrink-0 whitespace-nowrap"><Activity className="w-4 h-4" /> {tr('عرض تشغيلي حي')}</div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
@@ -103,7 +103,7 @@ const LaunchWarRoomBody: React.FC<LaunchWarRoomProps> = ({ hostBusinessId }) => 
 
       <div className="grid lg:grid-cols-2 gap-4">
         <DnaDraw draw={`warroom-branches:${launch.id}`} className="rounded-2xl p-4 bg-white/5 border border-white/10 space-y-3">
-          <div className="font-bold flex items-center gap-2"><Store className="w-4 h-4 text-sky-300" />{tr('تتبع الفروع')}</div>
+          <div className="font-bold flex items-center gap-2"><Store className="w-4 h-4 text-sky-300" /> {tr('تتبع الفروع')}</div>
           {branchRows.length ? branchRows.map((branch, bi) => (
             <div key={branch.id} className="rounded-xl p-3 bg-slate-950/45 border border-white/10 space-y-2">
               <div className="flex items-center justify-between gap-3">
@@ -116,7 +116,7 @@ const LaunchWarRoomBody: React.FC<LaunchWarRoomProps> = ({ hostBusinessId }) => 
         </DnaDraw>
 
         <div className="rounded-2xl p-4 bg-white/5 border border-white/10 space-y-3">
-          <div className="font-bold flex items-center gap-2"><Zap className="w-4 h-4 text-gold-300" />{tr('إشارات التشغيل')}</div>
+          <div className="font-bold flex items-center gap-2"><Zap className="w-4 h-4 text-gold-300" /> {tr('إشارات التشغيل')}</div>
           {signals.map((signal, idx) => <div key={idx} className={`rounded-xl p-3 border ${signal.level === 'GOOD' ? 'bg-emerald-500/6 border-emerald-400/15' : 'bg-amber-500/6 border-amber-400/15'}`}><div className="flex items-center gap-2 text-xs font-black">{signal.level === 'GOOD' ? <Activity className="w-4 h-4 text-emerald-300" /> : <AlertTriangle className="w-4 h-4 text-amber-300" />}{signal.title}</div><div className="mt-1 text-xs text-slate-400 leading-6">{signal.text}</div></div>)}
         </div>
       </div>
@@ -124,7 +124,7 @@ const LaunchWarRoomBody: React.FC<LaunchWarRoomProps> = ({ hostBusinessId }) => 
       <div className="rounded-2xl p-4 bg-gradient-to-l from-gold-500/8 via-white/[0.03] to-fuchsia-500/8 border border-white/10 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div><div className="font-black">{tr('إسناد النمو')}</div><div className="text-xs text-slate-400 mt-1">{tr('النسب تظهر فقط من الطلبات التي تحمل مصدر اكتساب فعلي؛ لا توجد نسب مختلقة.')}</div></div>
-          <button onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/?drop=${encodeURIComponent(launch.id)}&src=HOST`)} className="px-3 py-2 rounded-xl bg-gold-500 text-slate-950 text-xs font-black flex items-center gap-2"><Link2 className="w-4 h-4" />{tr('نسخ رابط الإطلاق')}</button>
+          <button onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/?drop=${encodeURIComponent(launch.id)}&src=HOST`)} className="px-3 py-2 rounded-xl bg-gold-500 text-slate-950 text-xs font-black flex items-center gap-2"><Link2 className="w-4 h-4" /> {tr('نسخ رابط الإطلاق')}</button>
         </div>
         {trackedSourceUnits > 0 && (
           <ShareDonut

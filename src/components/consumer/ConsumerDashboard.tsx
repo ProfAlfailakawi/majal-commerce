@@ -220,7 +220,7 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
           {launchSummary && launchSummary.count > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gold-500/10 border border-gold-300/25 text-xs font-black text-gold-300"><Star className="w-3 h-3" aria-hidden="true" />{launchSummary.taste.toFixed(1)} <span className="font-medium text-slate-400">({arCount(launchSummary.count, AR.review)})</span></span>
-              {launchSummary.keepItPercent > 0 ? <span title={tr('نسبة المقيّمين الذين يريدون إبقاء الطبق في القائمة')} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-xs font-black text-emerald-300"><Heart className="w-3 h-3" aria-hidden="true" /><bdi dir="ltr">{launchSummary.keepItPercent}%</bdi>{tr('يريدون إبقاءه')}</span> : <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-slate-400">{tr('لا أصوات لإبقائه بعد')}</span>}
+              {launchSummary.keepItPercent > 0 ? <span title={tr('نسبة المقيّمين الذين يريدون إبقاء الطبق في القائمة')} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-xs font-black text-emerald-300"><Heart className="w-3 h-3" aria-hidden="true" /><bdi dir="ltr">{launchSummary.keepItPercent}%</bdi> {tr('يريدون إبقاءه')}</span> : <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-slate-400">{tr('لا أصوات لإبقائه بعد')}</span>}
             </div>
           )}
           <div className="mt-auto"><div className="flex justify-between text-xs text-slate-400 mb-1"><span>{capped ? tr('تم بيع {0} من {1}', launch.unitsSold, launch.quantityCapUnits) : tr('{0} مبيعة', launch.unitsSold)}</span><span>{capped ? tr('{0}% من الكمية', progress) : tr('متاح باستمرار')}</span></div><DnaDraw draw={`consumer-sold:${launch.id}`} className="h-2 bg-white/5 rounded-full overflow-hidden" style={{ ['--draw-dur' as string]: '400ms' } as React.CSSProperties}>{capped ? <div className="h-full bg-gradient-to-l from-gold-500 to-emerald-400 rounded-full dna-draw-bar" style={{ width: `${progress}%` }} /> : <div className="h-full w-full bg-gradient-to-l from-emerald-500/30 to-emerald-400/30 rounded-full" />}</DnaDraw></div>
@@ -253,7 +253,7 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
         <div className="majal-glow -top-80 -end-48 w-[48rem] h-[48rem]" style={{ '--glow': 'rgba(199,165,91,0.10)' } as React.CSSProperties} />
         <div className="majal-split relative z-10 grid lg:grid-cols-[1.05fr_.95fr] gap-8 items-center">
           <div className="space-y-5">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-500/10 border border-rose-400/20 text-rose-300 text-xs font-black"><Flame className="w-4 h-4" />{tr('إطلاقات مجال — منتجات تستحق التجربة')}</div>
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-500/10 border border-rose-400/20 text-rose-300 text-xs font-black"><Flame className="w-4 h-4" /> {tr('إطلاقات مجال — منتجات تستحق التجربة')}</div>
             <h1 className="text-3xl md:text-5xl font-black leading-tight">{tr('مو مجرد طلب أكل.')}<br /><span className="text-gold-300">{tr('أنت تشارك في اكتشاف الاسم القادم.')}</span></h1>
             <p className="text-sm text-slate-400 max-w-2xl leading-7">{tr('كل منتج هنا مرّ بمبدع، منشأة مرخّصة، اختبار، اتفاق، وإطلاق. جرّبه، قيّمه، وقرر مع الجمهور هل يستحق البقاء.')}</p>
 
@@ -293,9 +293,9 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
                   <div className="rounded-xl p-3 bg-white/5"><PackageOpen className="w-4 h-4 text-gold-300 mx-auto" /><div className="text-xs font-black mt-1">{metrics.remaining ?? <InfinityIcon className="w-4 h-4 mx-auto" aria-hidden="true" />}</div><div className="text-xs text-slate-400">{metrics.remaining === null ? tr('بلا سقف') : tr('متبقي')}</div></div>
                 </div>
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => setSelectedLaunch(featured)} className="flex-1 py-3 rounded-xl bg-gold-500 text-slate-950 text-xs font-black flex items-center justify-center gap-2"><ShoppingBag className="w-4 h-4" />{tr('اطلب التجربة')}</button>
+                  <button type="button" onClick={() => setSelectedLaunch(featured)} className="flex-1 py-3 rounded-xl bg-gold-500 text-slate-950 text-xs font-black flex items-center justify-center gap-2"><ShoppingBag className="w-4 h-4" /> {tr('اطلب التجربة')}</button>
                   <button type="button" onClick={() => setPassport({ productId: featuredProduct.id, launchId: featured.id })} className="mj-passport-btn" aria-label={tr('جواز المنتج: {0}', featuredProduct.publicName)}><Stamp className="w-4 h-4" aria-hidden="true" /><span>{tr('الجواز')}</span></button>
-                  <button type="button" onClick={handleKeepVote} className="px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-black text-emerald-300 flex items-center gap-2"><Heart className="w-4 h-4" />{tr('خلوه')}</button>
+                  <button type="button" onClick={handleKeepVote} className="px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-black text-emerald-300 flex items-center gap-2"><Heart className="w-4 h-4" /> {tr('خلوه')}</button>
                 </div>
                 {voteMessage && <div role="status" className={`rounded-xl p-3 text-xs font-bold border ${voteOk ? 'bg-emerald-500/10 border-emerald-400/20 text-emerald-300' : 'bg-rose-500/10 border-rose-400/20 text-rose-200'}`}>{voteMessage}</div>}
               </div>

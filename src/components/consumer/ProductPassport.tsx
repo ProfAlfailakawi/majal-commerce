@@ -87,7 +87,7 @@ export const ProductPassport: React.FC<{ productId: string; launchId?: string; o
         <section aria-labelledby="passport-journey" className="mj-passport-journey">
           <div className="flex items-baseline justify-between gap-3">
             <h3 id="passport-journey" className="mj-passport-h3">{tr('رحلته من الفكرة إلى الرف')}</h3>
-            <span className="mj-passport-count"><bdi dir="ltr">{earned}/{stamps.length}</bdi>{tr('أختام')}</span>
+            <span className="mj-passport-count"><bdi dir="ltr">{earned}/{stamps.length}</bdi> {tr('أختام')}</span>
           </div>
           <ol className="mj-passport-stamps">
             {stamps.map((s, i) => (

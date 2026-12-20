@@ -146,7 +146,7 @@ export const ProductSubmissionWizard: React.FC<ProductSubmissionWizardProps> = (
             <div>
               <h3 id="product-wizard-title" className="font-black text-base text-slate-100">{tr('تسجيل منتج ووصفة جديدة في منصة مجال')}
               </h3>
-              <p className="text-xs text-slate-400">{tr('الخطوة')} {step}{tr('من 3 — إضافة البيانات التجريبية وخزنة الوصفة')}
+              <p className="text-xs text-slate-400">{tr('الخطوة')} {step} {tr('من 3 — إضافة البيانات التجريبية وخزنة الوصفة')}
               </p>
             </div>
           </div>

@@ -66,7 +66,7 @@ export const CreatorPassport: React.FC<CreatorPassportProps> = ({ creatorId }) =
           <span aria-hidden="true" className="shrink-0 w-10 h-10 rounded-full grid place-items-center bg-gold-500 text-slate-950 shadow-[0_0_0_6px_rgba(199,165,91,0.15)]"><Crown className="w-5 h-5" /></span>
           <div className="min-w-0">
             <div className="text-sm font-black text-gold-300">{liveLaunches.length >= 2 ? tr('أكثر من إطلاق حيّ باسمك') : tr('أول إطلاق لك صار حيًّا')}</div>
-            <div className="text-xs text-slate-400 mt-0.5">{liveLaunches.length} {liveLaunches.length === 1 ? tr('إطلاق حيّ') : liveLaunches.length === 2 ? tr('إطلاقان حيّان') : tr('إطلاقات حيّة')}{tr('باسمك داخل «مجال».')}</div>
+            <div className="text-xs text-slate-400 mt-0.5">{liveLaunches.length} {liveLaunches.length === 1 ? tr('إطلاق حيّ') : liveLaunches.length === 2 ? tr('إطلاقان حيّان') : tr('إطلاقات حيّة')} {tr('باسمك داخل «مجال».')}</div>
           </div>
         </div>
       )}
@@ -90,7 +90,7 @@ export const CreatorPassport: React.FC<CreatorPassportProps> = ({ creatorId }) =
 
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-4">
         <div className="rounded-2xl p-4 bg-white/5 border border-white/10 space-y-3">
-          <div className="flex items-center gap-2 font-bold text-slate-100"><Gauge className="w-4 h-4 text-gold-300" />{tr('مؤشرات الثقة المهنية')}</div>
+          <div className="flex items-center gap-2 font-bold text-slate-100"><Gauge className="w-4 h-4 text-gold-300" /> {tr('مؤشرات الثقة المهنية')}</div>
           <div className="flex items-center gap-4">
             <DnaRing
               value={reviews.length ? (stats.avgRating / 5) * 100 : null}
@@ -121,7 +121,7 @@ export const CreatorPassport: React.FC<CreatorPassportProps> = ({ creatorId }) =
         </div>
 
         <div className="rounded-2xl p-4 bg-white/5 border border-white/10 flex flex-col gap-4">
-          <div className="flex items-center gap-2 font-bold text-slate-100"><Crown className="w-4 h-4 text-gold-300" />{tr('مسار الترقّي')}</div>
+          <div className="flex items-center gap-2 font-bold text-slate-100"><Crown className="w-4 h-4 text-gold-300" /> {tr('مسار الترقّي')}</div>
           <DnaStepper
             size="md"
             className="my-auto"

@@ -57,7 +57,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({ isOpen, on
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             productName: promptInput,
-            category: 'حلويات',
+            category: tr('حلويات'),
             hostName: tr('دار المذاق'),
             equipment: [tr('فرن دوار'), tr('عجانة 50L')],
             marginScore: 90

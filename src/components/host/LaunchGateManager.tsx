@@ -136,7 +136,7 @@ export const LaunchGateManager: React.FC<LaunchGateManagerProps> = ({ collaborat
           </div>
           {!hasLaunch && canOperate && (
             <button onClick={handlePrepare} className="px-4 py-3 rounded-2xl bg-white/5 border border-white/10 text-xs font-black hover:bg-white/10 flex items-center gap-2">
-              <RefreshCw className="w-4 h-4" />{tr('تجهيز سجل الإطلاق')}
+              <RefreshCw className="w-4 h-4" /> {tr('تجهيز سجل الإطلاق')}
             </button>
           )}
         </div>
@@ -198,8 +198,8 @@ export const LaunchGateManager: React.FC<LaunchGateManagerProps> = ({ collaborat
               </div>
               <p className="text-xs text-slate-400 leading-5">
                 {Date.parse(liveLaunch.startDate) > Date.now()
-                  ? <>{tr('الإطلاق مجدول — يفتح')} {formatOpening(liveLaunch.startDate)}{tr('بسعر')} {liveLaunch.sellingPriceKwd.toFixed(3)}{tr('د.ك. يراه الجمهور بعدّ تنازلي ولا يُقبل طلب قبل الفتح.')}</>
-                  : <>{tr('المنتج الآن')} {liveLaunch.status === 'PERMANENT' ? tr('إطلاق دائم') : tr('إطلاق حيّ')}{tr('— سعر البيع')} {liveLaunch.sellingPriceKwd.toFixed(3)}{tr('د.ك')}
+                  ? <>{tr('الإطلاق مجدول — يفتح')} {formatOpening(liveLaunch.startDate)} {tr('بسعر')} {liveLaunch.sellingPriceKwd.toFixed(3)} {tr('د.ك. يراه الجمهور بعدّ تنازلي ولا يُقبل طلب قبل الفتح.')}</>
+                  : <>{tr('المنتج الآن')} {liveLaunch.status === 'PERMANENT' ? tr('إطلاق دائم') : tr('إطلاق حيّ')} {tr('— سعر البيع')} {liveLaunch.sellingPriceKwd.toFixed(3)} {tr('د.ك')}
                 {liveLaunch.startDate ? tr(' — منذ {0}', new Date(liveLaunch.startDate).toLocaleDateString(LOCALE)) : ''}</>}
               </p>
             </div>

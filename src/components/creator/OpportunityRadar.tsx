@@ -101,7 +101,7 @@ export const OpportunityRadar: React.FC<OpportunityRadarProps> = ({ creatorId, o
           </div>
         </div>
         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-400/20 text-xs font-bold">
-          <Zap className="w-4 h-4" />{tr('تحديث حي للفرص')}
+          <Zap className="w-4 h-4" /> {tr('تحديث حي للفرص')}
         </div>
       </div>
 
@@ -131,7 +131,7 @@ export const OpportunityRadar: React.FC<OpportunityRadarProps> = ({ creatorId, o
                 disabled={!onOpenProduct}
                 className="w-full py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 text-xs font-black flex items-center justify-center gap-2"
               >
-                <Sparkles className="w-4 h-4" />{tr('ابدأ فرصة التعاون')} <ChevronLeft className="w-4 h-4" />
+                <Sparkles className="w-4 h-4" /> {tr('ابدأ فرصة التعاون')} <ChevronLeft className="w-4 h-4" />
               </button>
             </div>
           ))}
@@ -154,7 +154,7 @@ export const OpportunityRadar: React.FC<OpportunityRadarProps> = ({ creatorId, o
 
       {(signals.length > 0 || signalNote) && (
         <div className="rounded-2xl p-4 bg-emerald-500/5 border border-emerald-400/15 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-black text-emerald-300"><Globe className="w-4 h-4" />{tr('إشارات سوق مرتبطة بمصدر (Google Search)')}</div>
+          <div className="flex items-center gap-2 text-xs font-black text-emerald-300"><Globe className="w-4 h-4" /> {tr('إشارات سوق مرتبطة بمصدر (Google Search)')}</div>
           {signalNote && <div className="text-xs text-slate-400 leading-6">{signalNote}</div>}
           {signals.map((signal, idx) => (
             <div key={idx} className="rounded-xl p-3 bg-slate-950/45 border border-white/10 text-xs leading-6 text-slate-300 space-y-2">

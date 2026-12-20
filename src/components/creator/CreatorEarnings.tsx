@@ -120,7 +120,7 @@ export const CreatorEarnings: React.FC = () => {
       )}
 
       <section className="glass-panel rounded-3xl border border-white/10 p-6 space-y-4">
-        <div className="flex items-center justify-between border-b border-white/10 pb-3"><h3 className="font-black">{tr('تفاصيل الحقوق حسب الطلب')}</h3><span className="text-xs text-slate-400">{creatorAccruals.length}{tr('سجلات')}</span></div>
+        <div className="flex items-center justify-between border-b border-white/10 pb-3"><h3 className="font-black">{tr('تفاصيل الحقوق حسب الطلب')}</h3><span className="text-xs text-slate-400">{creatorAccruals.length} {tr('سجلات')}</span></div>
         <div className="md:hidden"><CapGrid className="grid grid-cols-1 gap-2.5 text-xs">
           {visibleAccruals.map(a => {
             const [label, cls] = statusLabel(a.settlementStatus);
@@ -144,7 +144,7 @@ export const CreatorEarnings: React.FC = () => {
                 </summary>
                 <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 border-t border-white/10 p-3.5 pt-3">
                   <div className="col-span-2"><dt className="text-xs text-slate-400">{tr('التاريخ')}</dt><dd className="text-slate-300">{new Date(a.createdAt).toLocaleString(LOCALE)}</dd></div>
-                  <div><dt className="text-xs text-slate-400">{tr('المبيعات')}</dt><dd className="font-bold"><bdi dir="ltr">{a.grossSaleKwd.toFixed(3)}</bdi>{tr('د.ك')}</dd></div>
+                  <div><dt className="text-xs text-slate-400">{tr('المبيعات')}</dt><dd className="font-bold"><bdi dir="ltr">{a.grossSaleKwd.toFixed(3)}</bdi> {tr('د.ك')}</dd></div>
                   <div><dt className="text-xs text-slate-400">{tr('النسبة')}</dt><dd className="text-gold-300 font-bold"><bdi dir="ltr">{a.royaltyRatePercent}%</bdi></dd></div>
                 </dl>
               </details>
@@ -159,13 +159,13 @@ export const CreatorEarnings: React.FC = () => {
                 const [label, cls] = statusLabel(a.settlementStatus);
                 const barW = maxGross > 0 ? Math.max(8, (a.grossSaleKwd / maxGross) * 100) : 0;
                 const shareW = a.grossSaleKwd > 0 ? Math.min(100, (a.accruedAmountKwd / a.grossSaleKwd) * 100) : 0;
-                return <tr key={a.id} className="hover:bg-white/3"><td data-label={tr('الطلب')} className="py-3 px-3 text-slate-200" title={a.orderId}>{shortRef(a.orderId, tr('ط'))}</td><td data-label={tr('التاريخ')} className="py-3 px-3 text-slate-400">{new Date(a.createdAt).toLocaleString(LOCALE)}</td><td data-label={tr('المبيعات')} className="py-3 px-3 font-bold">{a.grossSaleKwd.toFixed(3)}{tr('د.ك')}</td><td data-label={tr('النسبة')} className="py-3 px-3 text-gold-300 font-bold">{a.royaltyRatePercent}%</td><td data-label={tr('حق المبدع')} className="py-3 px-3 text-gold-300 font-black"><div>{a.accruedAmountKwd.toFixed(3)}{tr('د.ك')}<span aria-hidden="true" className="block mt-1.5 h-1 rounded-full bg-white/10 overflow-hidden" style={{ width: `${barW}%`, minWidth: 24 }}><span className="block h-full rounded-full bg-gold-400" style={{ width: `${shareW}%`, minWidth: 2 }} /></span></div></td><td data-label={tr('الحالة')} className="py-3 px-3"><span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${cls}`}>{label}</span></td></tr>;
+                return <tr key={a.id} className="hover:bg-white/3"><td data-label={tr('الطلب')} className="py-3 px-3 text-slate-200" title={a.orderId}>{shortRef(a.orderId, tr('ط'))}</td><td data-label={tr('التاريخ')} className="py-3 px-3 text-slate-400">{new Date(a.createdAt).toLocaleString(LOCALE)}</td><td data-label={tr('المبيعات')} className="py-3 px-3 font-bold">{a.grossSaleKwd.toFixed(3)} {tr('د.ك')}</td><td data-label={tr('النسبة')} className="py-3 px-3 text-gold-300 font-bold">{a.royaltyRatePercent}%</td><td data-label={tr('حق المبدع')} className="py-3 px-3 text-gold-300 font-black"><div>{a.accruedAmountKwd.toFixed(3)} {tr('د.ك')}<span aria-hidden="true" className="block mt-1.5 h-1 rounded-full bg-white/10 overflow-hidden" style={{ width: `${barW}%`, minWidth: 24 }}><span className="block h-full rounded-full bg-gold-400" style={{ width: `${shareW}%`, minWidth: 2 }} /></span></div></td><td data-label={tr('الحالة')} className="py-3 px-3"><span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${cls}`}>{label}</span></td></tr>;
               })}
             </tbody>
           </table>
         </div>
         {creatorAccruals.length > shown && (
-          <button type="button" onClick={() => setShown(v => v + 50)} className="mx-auto flex min-h-[44px] items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 text-xs font-bold text-gold-300 hover:bg-white/10">{tr('عرض المزيد (')}{creatorAccruals.length - shown}{tr('متبقٍ)')}
+          <button type="button" onClick={() => setShown(v => v + 50)} className="mx-auto flex min-h-[44px] items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 text-xs font-bold text-gold-300 hover:bg-white/10">{tr('عرض المزيد (')}{creatorAccruals.length - shown} {tr('متبقٍ)')}
           </button>
         )}
       </section>
@@ -181,7 +181,7 @@ export const CreatorEarnings: React.FC = () => {
           /> : creatorSettlements.map(batch => (
             <div key={batch.id} className="p-4 rounded-2xl bg-slate-950/35 border border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-3"><div className={`p-2 rounded-xl border ${batch.status === 'PAID' ? 'bg-emerald-500/10 text-emerald-300 border-emerald-400/20' : 'bg-gold-500/10 text-gold-300 border-gold-400/20'}`}><ShieldCheck className="w-5 h-5" /></div><div><span className="font-bold text-slate-100 block text-sm"><span title={batch.id}>{tr('دفعة')} {shortRef(batch.id, tr('ت'))}</span></span><span className="text-slate-400 text-xs">{new Date(batch.periodStart).toLocaleDateString(LOCALE)} — {new Date(batch.periodEnd).toLocaleDateString(LOCALE)}</span></div></div>
-              <div className="sm:text-end"><span className="block font-black text-gold-300 text-lg">{batch.totalAmountKwd.toFixed(3)}{tr('د.ك')}</span><span className="text-xs text-slate-400">{batch.status === 'PAID' && batch.paidAt ? tr('تأكيد الدفع: {0}', new Date(batch.paidAt).toLocaleDateString(LOCALE)) : tr('معتمدة — بانتظار تأكيد الدفع الخارجي')}</span></div>
+              <div className="sm:text-end"><span className="block font-black text-gold-300 text-lg">{batch.totalAmountKwd.toFixed(3)} {tr('د.ك')}</span><span className="text-xs text-slate-400">{batch.status === 'PAID' && batch.paidAt ? tr('تأكيد الدفع: {0}', new Date(batch.paidAt).toLocaleDateString(LOCALE)) : tr('معتمدة — بانتظار تأكيد الدفع الخارجي')}</span></div>
             </div>
           ))}
         </div>

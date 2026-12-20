@@ -128,7 +128,7 @@ export const RecipeVaultModal: React.FC<RecipeVaultModalProps> = ({
               <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
                 <h3 id="recipe-vault-title" className="font-black text-lg text-slate-100">{tr('خزنة الوصفة السرية')}
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-xs font-bold sm:whitespace-nowrap bg-gold-500/20 text-gold-400 border border-gold-500/30">{tr('درجة الاطلاع المتاحة:')} <bdi>{effectiveDisclosureLevel}</bdi>{tr('(الحد الأقصى')} <bdi>3</bdi>)
+                <span className="px-2 py-0.5 rounded-full text-xs font-bold sm:whitespace-nowrap bg-gold-500/20 text-gold-400 border border-gold-500/30">{tr('درجة الاطلاع المتاحة:')} <bdi>{effectiveDisclosureLevel}</bdi> {tr('(الحد الأقصى')} <bdi>3</bdi>)
                 </span>
               </div>
               <p className="text-xs text-slate-400">{tr('المنتج:')} <span className="text-gold-300 font-semibold">{product.publicName}</span> ({product.internalName})
@@ -215,7 +215,7 @@ export const RecipeVaultModal: React.FC<RecipeVaultModalProps> = ({
               <div className="p-4 rounded-xl bg-gold-500/10 border border-gold-500/30 flex items-center justify-between text-gold-300">
                 <div>
                   <span className="font-bold text-sm block">{tr('نسخة الوصفة التشغيلية الحالية —')} {currentRecipe?.versionNumber}</span>
-                  <span className="text-xs text-gold-400/80">{tr('تاريخ الإنشاء:')} {new Date(currentRecipe?.createdAt || '').toLocaleDateString(LOCALE)}{tr('| الكمية المعيارية للدفعة:')} {currentRecipe?.batchSize}</span>
+                  <span className="text-xs text-gold-400/80">{tr('تاريخ الإنشاء:')} {new Date(currentRecipe?.createdAt || '').toLocaleDateString(LOCALE)} {tr('| الكمية المعيارية للدفعة:')} {currentRecipe?.batchSize}</span>
                 </div>
                 <Award className="w-8 h-8 text-gold-400 opacity-80" />
               </div>
@@ -224,7 +224,7 @@ export const RecipeVaultModal: React.FC<RecipeVaultModalProps> = ({
               <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
                 <h4 className="font-bold text-slate-200 text-sm flex items-center gap-2">
                   <FileCheck className="w-4 h-4 text-gold-400" />
-                  <span>{tr('المكونات والنسب الدقيقة (تكفي لـ')} {currentRecipe?.yield}{tr('حصص)')}</span>
+                  <span>{tr('المكونات والنسب الدقيقة (تكفي لـ')} {currentRecipe?.yield} {tr('حصص)')}</span>
                 </h4>
 
                 <div className="overflow-x-auto">

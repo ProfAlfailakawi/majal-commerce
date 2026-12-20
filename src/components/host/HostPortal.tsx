@@ -156,7 +156,7 @@ export const HostPortal: React.FC = () => {
             }}
             className="mt-4 px-6 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-bold inline-flex items-center gap-2"
           >
-            <Plus className="w-5 h-5" />{tr('إنشاء منشأة افتراضية للبدء')}
+            <Plus className="w-5 h-5" /> {tr('إنشاء منشأة افتراضية للبدء')}
           </button>}
         </div>
       );
@@ -190,7 +190,7 @@ export const HostPortal: React.FC = () => {
           </div>
 
           {hasPermission(store.activeUser, 'MANAGE_CHALLENGES') && (
-            <button onClick={() => setShowPublisher(true)} className="sm:shrink-0 px-6 py-3.5 rounded-2xl bg-gradient-to-l from-gold-500 to-gold-300 text-slate-950 text-xs font-black flex items-center gap-2"><Plus className="w-4 h-4" />{tr('نشر تحدي ابتكار')}</button>
+            <button onClick={() => setShowPublisher(true)} className="sm:shrink-0 px-6 py-3.5 rounded-2xl bg-gradient-to-l from-gold-500 to-gold-300 text-slate-950 text-xs font-black flex items-center gap-2"><Plus className="w-4 h-4" /> {tr('نشر تحدي ابتكار')}</button>
           )}
         </div>
       </section>
@@ -230,7 +230,7 @@ export const HostPortal: React.FC = () => {
         <div className="space-y-5">
           <div className="glass-panel rounded-3xl p-5 border border-white/10 flex items-center justify-between gap-4">
             <div><h3 className="font-black text-lg">{tr('تحديات الابتكار')}</h3><p className="text-xs text-slate-400 mt-1">{tr('حوّل احتياج المنشأة إلى ملخص واضح يستقبل حلول المبدعين.')}</p></div>
-            <button onClick={() => setShowPublisher(true)} className="px-4 py-2.5 shrink-0 whitespace-nowrap rounded-xl bg-gold-500 text-slate-950 text-xs font-black flex items-center gap-2"><Plus className="w-4 h-4" />{tr('تحدٍ جديد')}</button>
+            <button onClick={() => setShowPublisher(true)} className="px-4 py-2.5 shrink-0 whitespace-nowrap rounded-xl bg-gold-500 text-slate-950 text-xs font-black flex items-center gap-2"><Plus className="w-4 h-4" /> {tr('تحدٍ جديد')}</button>
           </div>
           {!store.challenges.some(c => c.hostBusinessId === currentHostId) && (
             <EmptyState
@@ -243,10 +243,10 @@ export const HostPortal: React.FC = () => {
           <div className="grid sm:grid-cols-2 md:grid-cols-2 gap-4">
             {store.challenges.filter(c => c.hostBusinessId === currentHostId).map(ch => (
               <article key={ch.id} className="glass-card rounded-2xl p-5 border border-white/10 space-y-3">
-                <div className="flex items-center justify-between"><StatusPill status={ch.status} /><span className="text-xs text-slate-400">{ch.estimatedVolumeUnits}{tr('وحدة متوقعة')}</span></div>
+                <div className="flex items-center justify-between"><StatusPill status={ch.status} /><span className="text-xs text-slate-400">{ch.estimatedVolumeUnits} {tr('وحدة متوقعة')}</span></div>
                 <h4 className="font-black text-slate-100">{ch.title}</h4>
                 <p className="text-xs text-slate-400 leading-6">{ch.brief}</p>
-                <div className="grid grid-cols-2 gap-2 text-xs"><div className="rounded-xl p-3 bg-white/5 border border-white/10">{tr('سعر مستهدف')} <strong className="block mt-1">{ch.targetPriceKwd.toFixed(3)}{tr('د.ك')}</strong></div><div className="rounded-xl p-3 bg-white/5 border border-white/10">{tr('سقف التكلفة')} <strong className="block mt-1">{ch.costCeilingKwd.toFixed(3)}{tr('د.ك')}</strong></div></div>
+                <div className="grid grid-cols-2 gap-2 text-xs"><div className="rounded-xl p-3 bg-white/5 border border-white/10">{tr('سعر مستهدف')} <strong className="block mt-1">{ch.targetPriceKwd.toFixed(3)} {tr('د.ك')}</strong></div><div className="rounded-xl p-3 bg-white/5 border border-white/10">{tr('سقف التكلفة')} <strong className="block mt-1">{ch.costCeilingKwd.toFixed(3)} {tr('د.ك')}</strong></div></div>
               </article>
             ))}
           </div>
@@ -274,7 +274,7 @@ export const HostPortal: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-1 lg:grid-cols-2 gap-3 content-start">
             {[
               [tr('إجمالي المبيعات'), finance.gmv], [tr('صافي المنشأة'), finance.hostNet], [tr('حقوق المبدعين'), finance.creatorRoyalties], [tr('رسوم مجال'), finance.platformFees]
-            ].map(([label, value], idx) => <div key={idx} className="majal-stat rounded-2xl p-4 bg-white/5 border border-white/10"><div className="text-xs text-slate-400 flex items-center gap-1.5">{idx > 0 && <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-full ${['', 'bg-emerald-400', 'bg-gold-400', 'bg-sky-400'][idx]}`} />}{label as string}</div><div className="majal-numeral mt-2 text-lg lg:text-xl whitespace-nowrap font-black font-mono">{Number(value).toFixed(3)}{tr('د.ك')}</div></div>)}
+            ].map(([label, value], idx) => <div key={idx} className="majal-stat rounded-2xl p-4 bg-white/5 border border-white/10"><div className="text-xs text-slate-400 flex items-center gap-1.5">{idx > 0 && <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-full ${['', 'bg-emerald-400', 'bg-gold-400', 'bg-sky-400'][idx]}`} />}{label as string}</div><div className="majal-numeral mt-2 text-lg lg:text-xl whitespace-nowrap font-black font-mono">{Number(value).toFixed(3)} {tr('د.ك')}</div></div>)}
           </div>
           {finance.gmv > 0 && (
             <ShareDonut

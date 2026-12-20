@@ -133,7 +133,7 @@ export const UnitEconomicsModal: React.FC<UnitEconomicsModalProps> = ({
               <label className="block text-slate-400 font-medium mb-1">{tr('عمولة التشغيل والمنصة (ثابتة 5%)')}
               </label>
               <div className="w-full bg-slate-800/50 border border-slate-800 rounded-lg p-2 text-slate-400 font-mono">
-                {platformFeeKwd.toFixed(3)}{tr('د.ك (5.0%)')}
+                {platformFeeKwd.toFixed(3)} {tr('د.ك (5.0%)')}
               </div>
             </div>
           </div>
@@ -177,15 +177,15 @@ export const UnitEconomicsModal: React.FC<UnitEconomicsModalProps> = ({
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center pt-2">
               <div className="p-3 bg-slate-900/80 rounded-lg border border-slate-700/60">
                 <span className="block text-slate-400 text-xs">{tr('إجمالي التكلفة')}</span>
-                <span className="block font-bold text-slate-200 text-sm">{totalCOGS.toFixed(3)}{tr('د.ك')}</span>
+                <span className="block font-bold text-slate-200 text-sm">{totalCOGS.toFixed(3)} {tr('د.ك')}</span>
               </div>
               <div className="p-3 bg-gold-500/10 rounded-lg border border-gold-500/30">
                 <span className="block text-gold-400 text-xs">{tr('مستحق المبدع للقطعة')}</span>
-                <span className="block font-bold text-gold-300 text-sm">{creatorRoyaltyKwd.toFixed(3)}{tr('د.ك')}</span>
+                <span className="block font-bold text-gold-300 text-sm">{creatorRoyaltyKwd.toFixed(3)} {tr('د.ك')}</span>
               </div>
               <div className="p-3 bg-emerald-500/10 rounded-lg border border-emerald-500/30">
                 <span className="block text-emerald-400 text-xs">{tr('صافي المنشأة')}</span>
-                <span className="block font-bold text-emerald-300 text-sm">{hostNetContribution.toFixed(3)}{tr('د.ك')}</span>
+                <span className="block font-bold text-emerald-300 text-sm">{hostNetContribution.toFixed(3)} {tr('د.ك')}</span>
               </div>
               <div className="p-3 bg-slate-900/80 rounded-lg border border-slate-700/60">
                 <span className="block text-slate-400 text-xs">{tr('نسبة هامش المنشأة')}</span>

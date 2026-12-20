@@ -49,7 +49,7 @@ export const AdReportPage: React.FC<{ token: string; onClose: () => void }> = ({
               <h3 className="text-sm font-black">{tr('من شاهد إعلانك')}</h3>
               {report.audiences.map(a => (
                 <div key={a.audience} className="space-y-1">
-                  <div className="flex justify-between text-xs"><span>{AD_AUDIENCE_LABEL[a.audience as AdAudience] ?? a.audience}</span><span className="text-slate-400">{a.impressions.toLocaleString(LOCALE)}{tr('ظهور ·')} {a.clicks.toLocaleString(LOCALE)}{tr('نقرة')}</span></div>
+                  <div className="flex justify-between text-xs"><span>{AD_AUDIENCE_LABEL[a.audience as AdAudience] ?? a.audience}</span><span className="text-slate-400">{a.impressions.toLocaleString(LOCALE)} {tr('ظهور ·')} {a.clicks.toLocaleString(LOCALE)} {tr('نقرة')}</span></div>
                   <div className="h-2 rounded-full bg-white/10 overflow-hidden"><div className="h-full bg-emerald-400/80" style={{ width: `${Math.max(2, (a.impressions / Math.max(1, report.totals.impressions)) * 100)}%` }} /></div>
                 </div>
               ))}

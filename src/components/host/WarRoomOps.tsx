@@ -50,7 +50,7 @@ export const WarRoomOps: React.FC = () => {
   return (
     <section className="glass-panel rounded-3xl border border-white/10 p-6 space-y-5" aria-labelledby="war-room-ops-title">
       <div className="flex items-center justify-between gap-3">
-        <h3 id="war-room-ops-title" className="font-black flex items-center gap-2"><Gauge className="w-5 h-5 text-gold-300" aria-hidden="true" />{tr('طاقة التحضير لكل فرع')}</h3>
+        <h3 id="war-room-ops-title" className="font-black flex items-center gap-2"><Gauge className="w-5 h-5 text-gold-300" aria-hidden="true" /> {tr('طاقة التحضير لكل فرع')}</h3>
         <button type="button" onClick={load} className="p-2 rounded-xl bg-white/5 text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300" aria-label={tr('تحديث')}><RefreshCw className="w-4 h-4" aria-hidden="true" /></button>
       </div>
       {error && <div role="alert" className="text-xs text-rose-300 font-bold">{error}</div>}
@@ -70,7 +70,7 @@ export const WarRoomOps: React.FC = () => {
         <div key={l.launchId} className="rounded-2xl p-4 bg-slate-950/35 border border-white/10 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="font-black text-slate-100">{l.title}</div>
-            <div className="text-slate-300">{tr('بانتظار الدفع:')} {l.pendingPaymentOrders}{tr('· مدفوع بانتظار التجهيز:')} {l.paidAwaitingFulfilment}</div>
+            <div className="text-slate-300">{tr('بانتظار الدفع:')} {l.pendingPaymentOrders} {tr('· مدفوع بانتظار التجهيز:')} {l.paidAwaitingFulfilment}</div>
           </div>
           <div className="grid sm:grid-cols-2 md:grid-cols-2 gap-3">
             {l.branches.map(b => {
@@ -98,7 +98,7 @@ export const WarRoomOps: React.FC = () => {
 
       {data && (
         <div className="space-y-2">
-          <h4 className="text-xs font-black text-slate-100 flex items-center gap-2"><MessageSquareText className="w-4 h-4 text-sky-300" aria-hidden="true" />{tr('ردود جاهزة لفريق الدعم')}</h4>
+          <h4 className="text-xs font-black text-slate-100 flex items-center gap-2"><MessageSquareText className="w-4 h-4 text-sky-300" aria-hidden="true" /> {tr('ردود جاهزة لفريق الدعم')}</h4>
           <ul className="grid sm:grid-cols-2 md:grid-cols-2 gap-2">
             {data.cannedReplies.map(r => (
               <li key={r.id} className="rounded-xl p-3 bg-white/5 border border-white/10 text-xs space-y-1.5">

@@ -71,13 +71,13 @@ export const RecipeAccessRequests: React.FC<RecipeAccessRequestsProps> = ({ crea
 
               {grant.status === 'REQUESTED' ? (
                 <div className="flex flex-wrap gap-2">
-                  <button onClick={async () => { await Promise.resolve(store.approveRecipeAccess(grant.id, Math.min(grant.disclosureLevel, 2) as 0 | 1 | 2 | 3)); }} className="px-3 py-2 rounded-xl bg-sky-400 text-slate-950 text-xs font-black flex items-center gap-1.5"><ShieldCheck className="w-4 h-4" />{tr('اعتماد حتى الدرجة 2')}</button>
-                  <button onClick={async () => { await Promise.resolve(store.approveRecipeAccess(grant.id, grant.disclosureLevel)); }} className="px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" />{tr('اعتماد المطلوب')}</button>
-                  <button onClick={async () => { await Promise.resolve(store.revokeRecipeAccess(grant.id)); }} className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-slate-300 text-xs font-black flex items-center gap-1.5"><XCircle className="w-4 h-4" />{tr('رفض')}</button>
+                  <button onClick={async () => { await Promise.resolve(store.approveRecipeAccess(grant.id, Math.min(grant.disclosureLevel, 2) as 0 | 1 | 2 | 3)); }} className="px-3 py-2 rounded-xl bg-sky-400 text-slate-950 text-xs font-black flex items-center gap-1.5"><ShieldCheck className="w-4 h-4" /> {tr('اعتماد حتى الدرجة 2')}</button>
+                  <button onClick={async () => { await Promise.resolve(store.approveRecipeAccess(grant.id, grant.disclosureLevel)); }} className="px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> {tr('اعتماد المطلوب')}</button>
+                  <button onClick={async () => { await Promise.resolve(store.revokeRecipeAccess(grant.id)); }} className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-slate-300 text-xs font-black flex items-center gap-1.5"><XCircle className="w-4 h-4" /> {tr('رفض')}</button>
                 </div>
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-3 py-1.5 rounded-xl bg-emerald-500/8 border border-emerald-400/15 text-emerald-300 text-xs font-black flex items-center gap-2">{grant.expiresAt ? <DaysArc from={grant.grantedAt || grant.requestedAt} until={grant.expiresAt} /> : <Clock3 className="w-4 h-4" />}{tr('حتى')} <bdi className="whitespace-nowrap">{grant.expiresAt ? new Date(grant.expiresAt).toLocaleDateString(LOCALE) : tr('غير محدد')}</bdi></span>
+                  <span className="px-3 py-1.5 rounded-xl bg-emerald-500/8 border border-emerald-400/15 text-emerald-300 text-xs font-black flex items-center gap-2">{grant.expiresAt ? <DaysArc from={grant.grantedAt || grant.requestedAt} until={grant.expiresAt} /> : <Clock3 className="w-4 h-4" />} {tr('حتى')} <bdi className="whitespace-nowrap">{grant.expiresAt ? new Date(grant.expiresAt).toLocaleDateString(LOCALE) : tr('غير محدد')}</bdi></span>
                   <button onClick={async () => { await Promise.resolve(store.revokeRecipeAccess(grant.id)); }} className="px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-400/20 text-rose-300 text-xs font-black">{tr('سحب الإذن')}</button>
                 </div>
               )}

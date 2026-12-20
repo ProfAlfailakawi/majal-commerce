@@ -79,7 +79,7 @@ export const MarketBook: React.FC<Props> = ({ launches, selected, onSelect, summ
           {summary && summary.count > 0 && (
             <div className="flex flex-wrap items-center gap-2 text-xs font-black">
               <span className="inline-flex items-center gap-1 text-gold-300"><Star className="w-3.5 h-3.5" aria-hidden="true" />{summary.taste.toFixed(1)} <span className="font-medium text-slate-400">({arCount(summary.count, AR.review)})</span></span>
-              {summary.keepItPercent > 0 && <span className="inline-flex items-center gap-1 text-emerald-300"><Heart className="w-3.5 h-3.5" aria-hidden="true" /><bdi dir="ltr">{summary.keepItPercent}%</bdi>{tr('يريدون إبقاءه')}</span>}
+              {summary.keepItPercent > 0 && <span className="inline-flex items-center gap-1 text-emerald-300"><Heart className="w-3.5 h-3.5" aria-hidden="true" /><bdi dir="ltr">{summary.keepItPercent}%</bdi> {tr('يريدون إبقاءه')}</span>}
             </div>
           )}
           <div className="flex items-end justify-between gap-3">

@@ -138,10 +138,10 @@ export const PayoutStatement: React.FC = () => {
   return (
     <section className="glass-panel rounded-3xl border border-white/10 p-6 space-y-4 print-area" aria-labelledby="payout-statement-title">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
-        <h3 id="payout-statement-title" className="font-black flex items-center gap-2"><Receipt className="w-5 h-5 text-gold-300" aria-hidden="true" />{tr('كشف الصرف التفصيلي')}</h3>
+        <h3 id="payout-statement-title" className="font-black flex items-center gap-2"><Receipt className="w-5 h-5 text-gold-300" aria-hidden="true" /> {tr('كشف الصرف التفصيلي')}</h3>
         <div className="flex gap-2 print:hidden">
-          {!IS_DEMO_MODE && <a href={commerceClient.statementCsvUrl} download className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 text-gold-300 font-bold rounded-xl border border-white/10 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"><FileSpreadsheet className="w-4 h-4" aria-hidden="true" />{tr('CSV بالعربية')}</a>}
-          <button type="button" onClick={() => window.print()} className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 text-gold-300 font-bold rounded-xl border border-white/10 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"><Printer className="w-4 h-4" aria-hidden="true" />{tr('طباعة / PDF')}</button>
+          {!IS_DEMO_MODE && <a href={commerceClient.statementCsvUrl} download className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 text-gold-300 font-bold rounded-xl border border-white/10 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"><FileSpreadsheet className="w-4 h-4" aria-hidden="true" /> {tr('CSV بالعربية')}</a>}
+          <button type="button" onClick={() => window.print()} className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 text-gold-300 font-bold rounded-xl border border-white/10 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"><Printer className="w-4 h-4" aria-hidden="true" /> {tr('طباعة / PDF')}</button>
         </div>
       </div>
       {error && <div role="alert" className="text-xs text-rose-300 font-bold">{error}</div>}
@@ -163,7 +163,7 @@ export const PayoutStatement: React.FC = () => {
                 <tbody>
                   {data.lines.slice(0, shown).map((line, idx) => (
                     <tr key={line.accrualId} className="border-b border-white/5 align-top">
-                      <td data-label={tr('الطلب')} className="py-2"><div className="font-bold text-slate-100">{line.productName}</div><div className="text-slate-300"><span title={line.orderId}>{shortRef(line.orderId, tr('ط'))}</span> · {line.units}{tr('وحدة ·')} {day(line.orderedAt)}</div></td>
+                      <td data-label={tr('الطلب')} className="py-2"><div className="font-bold text-slate-100">{line.productName}</div><div className="text-slate-300"><span title={line.orderId}>{shortRef(line.orderId, tr('ط'))}</span> · {line.units} {tr('وحدة ·')} {day(line.orderedAt)}</div></td>
                       <td data-label={tr('السعر')} className="tabular-nums">{formatFils(line.grossFils)}</td>
                       <td data-label={tr('العمولة')} className="tabular-nums">−{formatFils(line.commissionFils)}</td>
                       <td data-label={tr('حصة المنشأة')} className="tabular-nums">−{formatFils(line.hostShareFils)}</td>
@@ -175,7 +175,7 @@ export const PayoutStatement: React.FC = () => {
               </table>
               </div>
               {data.lines.length > shown && (
-                <button type="button" onClick={() => setShown(v => v + 100)} className="mt-4 mx-auto flex w-fit min-h-[44px] items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 text-xs font-bold text-gold-300 hover:bg-white/10">{tr('عرض المزيد (')}{data.lines.length - shown}{tr('متبقٍ)')}
+                <button type="button" onClick={() => setShown(v => v + 100)} className="mt-4 mx-auto flex w-fit min-h-[44px] items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 text-xs font-bold text-gold-300 hover:bg-white/10">{tr('عرض المزيد (')}{data.lines.length - shown} {tr('متبقٍ)')}
                 </button>
               )}
               {data.lines.length > 6 && (

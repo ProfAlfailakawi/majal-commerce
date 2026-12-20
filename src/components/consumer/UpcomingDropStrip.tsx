@@ -41,7 +41,7 @@ export const UpcomingDropStrip: React.FC<Props> = ({ launch, onOpenLaunch, onOpe
           <div className="majal-art-scrim absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
         </div>
         <div className="space-y-4 text-center md:text-start">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-500/10 border border-gold-300/30 text-xs font-black text-gold-300"><Clock className="w-3.5 h-3.5" aria-hidden="true" />{tr('الإصدار القادم')}</div>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-500/10 border border-gold-300/30 text-xs font-black text-gold-300"><Clock className="w-3.5 h-3.5" aria-hidden="true" /> {tr('الإصدار القادم')}</div>
           <div>
             <h2 id="upcoming-drop-title" className="text-xl sm:text-2xl font-black leading-snug">{product?.publicName ?? launch.title}</h2>
             <p className="text-xs text-emerald-300 font-black mt-1">{creator?.displayName} × {host?.commercialName}</p>
@@ -49,7 +49,7 @@ export const UpcomingDropStrip: React.FC<Props> = ({ launch, onOpenLaunch, onOpe
           <p className="text-sm text-slate-300">{tr('يفتح')} {formatOpening(launch.startDate)}{launch.quantityCapUnits ? tr(' — {0} وحدة فقط', launch.quantityCapUnits) : ''}</p>
           <LaunchCountdown opensAt={launch.startDate} offsetMs={offsetMs} onOpen={onOpened} />
           <button type="button" onClick={() => onOpenLaunch(launch)} className="inline-flex items-center justify-center gap-2 min-h-11 px-5 py-3 rounded-xl bg-gold-500 hover:bg-gold-400 text-slate-950 text-sm font-black transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300">
-            <Bell className="w-4 h-4" aria-hidden="true" />{tr('ذكّرني قبل الفتح')}
+            <Bell className="w-4 h-4" aria-hidden="true" /> {tr('ذكّرني قبل الفتح')}
           </button>
         </div>
       </div>

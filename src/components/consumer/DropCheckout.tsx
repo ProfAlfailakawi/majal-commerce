@@ -177,13 +177,13 @@ export const DropCheckout: React.FC<Props> = ({ launch, acquisitionSource }) => 
         )}
         {placed.checkoutUrl && !expired && (
           <a href={placed.checkoutUrl} className="dna-btnp w-full min-h-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300">
-            <CreditCard className="w-4 h-4" aria-hidden="true" />{tr('أكمل الدفع')}
+            <CreditCard className="w-4 h-4" aria-hidden="true" /> {tr('أكمل الدفع')}
           </a>
         )}
         {IS_DEMO_MODE && demoState === 'PENDING' && !expired && (
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => { store.simulateDemoPayment(placed.orderId); setDemoState('PAID'); }} className="dna-btnp min-h-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300">
-              <CreditCard className="w-4 h-4" aria-hidden="true" />{tr('ادفع الآن (محاكاة)')}
+              <CreditCard className="w-4 h-4" aria-hidden="true" /> {tr('ادفع الآن (محاكاة)')}
             </button>
             <button type="button" onClick={() => { if (store.cancelDemoOrder(placed.orderId)) setDemoState('CANCELLED'); }} className="min-h-12 rounded-xl bg-white/5 border border-white/10 text-slate-200 font-bold text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300">{tr('إلغاء الطلب')}</button>
           </div>
@@ -217,8 +217,8 @@ export const DropCheckout: React.FC<Props> = ({ launch, acquisitionSource }) => 
           <DnaRing value={reviews.keepItPercent} size={56} stroke={5} tone="info" label={`${reviews.keepItPercent}%`} ariaLabel={tr('خلّوه {0}%', reviews.keepItPercent)} />
           <div className="space-y-1.5 min-w-0">
             <div className="flex items-center gap-1 font-black text-sm"><Star className="w-4 h-4 text-gold-300" aria-hidden="true" />{reviews.taste.toFixed(1)} <span className="font-medium text-slate-300 text-xs">{tr('للطعم')}</span></div>
-            <div className="flex items-center gap-1"><BadgeCheck className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />{arCount(reviews.count, AR.review)}{tr('من مشترين موثّقين')}</div>
-            <div className="text-slate-300"><bdi dir="ltr">{reviews.keepItPercent}%</bdi>{tr('يبونه يستمر')}</div>
+            <div className="flex items-center gap-1"><BadgeCheck className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />{arCount(reviews.count, AR.review)} {tr('من مشترين موثّقين')}</div>
+            <div className="text-slate-300"><bdi dir="ltr">{reviews.keepItPercent}%</bdi> {tr('يبونه يستمر')}</div>
           </div>
         </div>
       )}
@@ -226,7 +226,7 @@ export const DropCheckout: React.FC<Props> = ({ launch, acquisitionSource }) => 
         <div className="rounded-2xl p-4 border border-gold-300/30 bg-gold-500/10 space-y-3 text-center">
           <div className="text-xs font-black text-gold-300">{tr('ينفتح')} {formatOpening(opensAtIso)}</div>
           <LaunchCountdown opensAt={opensAtIso} offsetMs={offsetMs} onOpen={() => setOpenedNow(true)} />
-          {cap ? <div className="text-xs text-slate-300">{cap}{tr('وحدة فقط — وما تتكرر.')}</div> : null}
+          {cap ? <div className="text-xs text-slate-300">{cap} {tr('وحدة فقط — وما تتكرر.')}</div> : null}
         </div>
       )}
       {remaining !== null && !upcoming && (
@@ -279,7 +279,7 @@ export const DropCheckout: React.FC<Props> = ({ launch, acquisitionSource }) => 
             <label htmlFor="drop-zone" className="text-xs text-slate-300 block mb-1.5">{tr('منطقة التوصيل')}</label>
             <span className="mj-select"><select id="drop-zone" value={zoneId} onChange={e => setZoneId(e.target.value)} className={inputClass} required>
               <option value="">{tr('اختر المنطقة')}</option>
-              {branch.deliveryZones.map(z => <option key={z.id} value={z.id}>{z.nameAr} — {formatFils(z.feeFils)}{tr('— خلال')} {z.etaMinutes}{tr('دقيقة')}</option>)}
+              {branch.deliveryZones.map(z => <option key={z.id} value={z.id}>{z.nameAr} — {formatFils(z.feeFils)} {tr('— خلال')} {z.etaMinutes} {tr('دقيقة')}</option>)}
             </select><ChevronDown aria-hidden="true" /></span>
           </div>
         )}
@@ -318,7 +318,7 @@ export const DropCheckout: React.FC<Props> = ({ launch, acquisitionSource }) => 
           </button>
         )}
         </div>
-        <p className="text-xs text-slate-300 text-center">{tr('يُحجز طلبك')} {options?.holdMinutes ?? 15}{tr('دقيقة بانتظار الدفع، ثم تتحرر الكمية تلقائيًا.')}</p>
+        <p className="text-xs text-slate-300 text-center">{tr('يُحجز طلبك')} {options?.holdMinutes ?? 15} {tr('دقيقة بانتظار الدفع، ثم تتحرر الكمية تلقائيًا.')}</p>
       </form>
     </div>
   );

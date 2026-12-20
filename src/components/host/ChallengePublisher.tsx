@@ -28,7 +28,7 @@ export const ChallengePublisher: React.FC<ChallengePublisherProps> = ({ isOpen, 
 
   const [title, setTitle] = useState('');
   const [brief, setBrief] = useState('');
-  const [category, setCategory] = useState('حلويات');
+  const [category, setCategory] = useState(tr('حلويات'));
   const [targetPriceKwd, setTargetPriceKwd] = useState<number>(8.5);
   const [costCeilingKwd, setCostCeilingKwd] = useState<number>(3);
   const [estimatedVolumeUnits, setEstimatedVolumeUnits] = useState<number>(1000);

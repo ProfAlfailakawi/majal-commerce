@@ -28,7 +28,7 @@ export const GateReportPage: React.FC<{ token: string; onClose: () => void }> = 
         <>
           <section className="glass-panel rounded-3xl border border-white/10 p-5 space-y-1">
             <h2 className="font-black">{r.title}</h2>
-            <p className="text-xs text-slate-400">{STATUS[r.status] ?? r.status}{tr('· آخر 30 يومًا')}</p>
+            <p className="text-xs text-slate-400">{STATUS[r.status] ?? r.status} {tr('· آخر 30 يومًا')}</p>
           </section>
           {r.demo && <p className="text-xs text-amber-200 bg-amber-500/10 border border-amber-400/20 rounded-xl p-3">{tr('أرقام تجريبية مولّدة للعرض.')}</p>}
           <section className="grid grid-cols-3 gap-3">
@@ -39,7 +39,7 @@ export const GateReportPage: React.FC<{ token: string; onClose: () => void }> = 
           <section className="glass-panel rounded-3xl border border-white/10 p-5 space-y-3"><h3 className="text-sm font-black">{r.kind === 'supplier' ? tr('ضغطات التواصل يوميًا') : tr('الفتح يوميًا')}</h3>
             <TrendBars points={r.daily.map(d => ({ day: d.day, value: r.kind === 'supplier' ? d.contacts : d.opens }))} label={tr('النشاط اليومي')} />
           </section>
-          <p className="text-xs text-slate-400 leading-6 flex gap-2"><Clock3 className="w-4 h-4 shrink-0 mt-1" aria-hidden="true" /><span>{r.note}{tr('خدمة مجانية من مجال، والرابط خاص بك فقط.')}</span></p>
+          <p className="text-xs text-slate-400 leading-6 flex gap-2"><Clock3 className="w-4 h-4 shrink-0 mt-1" aria-hidden="true" /><span>{r.note} {tr('خدمة مجانية من مجال، والرابط خاص بك فقط.')}</span></p>
         </>
       )}
     </div>

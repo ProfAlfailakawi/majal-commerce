@@ -447,7 +447,7 @@ export const OnboardingExperience: React.FC<OnboardingExperienceProps> = ({
                   </span>
                   <span>
                     <span className="block text-xs font-black text-slate-100">{tr('لوحة الأوامر')}</span>
-                    <span className="block mt-1 text-xs text-slate-400 leading-6">{tr('اضغط')} <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-xs font-bold" dir="ltr">{SHORTCUT_HINT}</kbd>{tr('في أي وقت للتنقل بين المساحات بالبحث.')}
+                    <span className="block mt-1 text-xs text-slate-400 leading-6">{tr('اضغط')} <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-xs font-bold" dir="ltr">{SHORTCUT_HINT}</kbd> {tr('في أي وقت للتنقل بين المساحات بالبحث.')}
                     </span>
                   </span>
                 </div>

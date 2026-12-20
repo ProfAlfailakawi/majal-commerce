@@ -122,7 +122,7 @@ export const OfferBuilder: React.FC<OfferBuilderProps> = ({ collaboration }) => 
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-        <div className="text-xs text-slate-400 font-mono">{tr('مستحق المبدع للقطعة:')} <strong className="text-gold-400">{(sellingPriceKwd * (royaltyRatePercent / 100)).toFixed(3)}{tr('د.ك')}</strong>
+        <div className="text-xs text-slate-400 font-mono">{tr('مستحق المبدع للقطعة:')} <strong className="text-gold-400">{(sellingPriceKwd * (royaltyRatePercent / 100)).toFixed(3)} {tr('د.ك')}</strong>
         </div>
 
         <button

@@ -106,7 +106,7 @@ export const CreatorPortal: React.FC = () => {
 
           <div className="flex flex-wrap gap-3 lg:shrink-0">
             <button onClick={() => setShowCalculator(true)} className="px-4 py-3 rounded-2xl bg-white/5 border border-white/10 text-xs font-bold text-slate-300 hover:bg-white/10">{tr('حاسبة الاقتصاديات')}</button>
-            <button onClick={() => setShowWizard(true)} className="px-6 py-3.5 rounded-2xl bg-gradient-to-l from-gold-500 to-gold-300 text-slate-950 text-xs font-black flex items-center gap-2"><Plus className="w-4 h-4" />{tr('تسجيل منتج جديد')}</button>
+            <button onClick={() => setShowWizard(true)} className="px-6 py-3.5 rounded-2xl bg-gradient-to-l from-gold-500 to-gold-300 text-slate-950 text-xs font-black flex items-center gap-2"><Plus className="w-4 h-4" /> {tr('تسجيل منتج جديد')}</button>
           </div>
         </div>
       </section>
@@ -145,7 +145,7 @@ export const CreatorPortal: React.FC = () => {
                     <div className="rounded-xl p-3 bg-white/5 border border-white/10"><div className="text-xs text-slate-400">{tr('السعر')}</div><div className="text-xs font-black mt-1">{product.targetSellingPriceKwd.toFixed(3)}</div></div>
                     <div className="rounded-xl p-3 bg-white/5 border border-white/10"><div className="text-xs text-slate-400">{tr('الوصفة')}</div><div className="text-xs font-black mt-1 text-gold-300">{product.currentRecipeVersion}</div></div>
                   </div>
-                  <button onClick={() => setSelectedProductForVault(product)} className="w-full py-3 rounded-xl bg-slate-950/50 border border-white/10 text-xs font-black text-gold-300 flex items-center justify-center gap-2"><Lock className="w-4 h-4" />{tr('فتح خزنة الوصفة')}</button>
+                  <button onClick={() => setSelectedProductForVault(product)} className="w-full py-3 rounded-xl bg-slate-950/50 border border-white/10 text-xs font-black text-gold-300 flex items-center justify-center gap-2"><Lock className="w-4 h-4" /> {tr('فتح خزنة الوصفة')}</button>
                 </div>
               </article>
             ))}
@@ -172,10 +172,10 @@ export const CreatorPortal: React.FC = () => {
                 <section className="glass-panel rounded-3xl border border-white/10 p-5 md:p-6 space-y-4">
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div>
-                      <div className="flex items-center gap-2 text-gold-300 font-bold"><FileSignature className="w-4 h-4" />{tr('العرض التجاري الحالي')}</div>
+                      <div className="flex items-center gap-2 text-gold-300 font-bold"><FileSignature className="w-4 h-4" /> {tr('العرض التجاري الحالي')}</div>
                       <div className="mt-2 text-2xl font-black">{col.currentOffer.creatorRoyaltyRatePercent}% <span className="text-sm text-slate-400">{tr('حصة المبدع')}</span></div>
                     </div>
-                    <div className="text-xs text-slate-400">{tr('سعر البيع:')} <strong className="text-slate-100">{col.currentOffer.sellingPriceKwd.toFixed(3)}{tr('د.ك')}</strong>{tr('— مدة الاتفاق:')} <strong className="text-slate-100">{col.currentOffer.termMonths}{tr('أشهر')}</strong></div>
+                    <div className="text-xs text-slate-400">{tr('سعر البيع:')} <strong className="text-slate-100">{col.currentOffer.sellingPriceKwd.toFixed(3)} {tr('د.ك')}</strong> {tr('— مدة الاتفاق:')} <strong className="text-slate-100">{col.currentOffer.termMonths} {tr('أشهر')}</strong></div>
                   </div>
 
                   {col.currentOffer.status === 'PENDING' && (

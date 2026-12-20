@@ -72,7 +72,7 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({ onSurfaceChange })
               </button>
             </div> : <div className="mj2-actions">
               <button type="button" onClick={() => onSurfaceChange('CONSUMER')} className="mj2-btn-primary">
-                <Store className="w-4 h-4" aria-hidden="true" />{tr('استكشف السوق')}
+                <Store className="w-4 h-4" aria-hidden="true" /> {tr('استكشف السوق')}
               </button>
               <DemoEntryButton className="w-full sm:w-72" />
             </div>}

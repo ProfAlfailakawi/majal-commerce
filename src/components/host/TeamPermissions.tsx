@@ -48,7 +48,7 @@ export const TeamPermissions: React.FC<TeamPermissionsProps> = ({ hostBusinessId
           <div className="flex gap-1.5">
             {team.map(m => <Avatar key={m.id} name={m.name} src={m.avatar} size={32} shape="squircle" />)}
           </div>
-          <span className="text-xs text-slate-400">{team.length}{tr('أعضاء')}</span>
+          <span className="text-xs text-slate-400">{team.length} {tr('أعضاء')}</span>
         </div>
       )}
 
@@ -81,7 +81,7 @@ export const TeamPermissions: React.FC<TeamPermissionsProps> = ({ hostBusinessId
                   </div>
                 </details>
               </div>
-              <div className="rounded-xl p-3 bg-emerald-500/5 border border-emerald-400/15 text-xs text-slate-400 leading-6 flex gap-2"><ShieldCheck className="w-4 h-4 shrink-0 text-emerald-300" />{tr('صلاحيات هذا العضو لا تتجاوز نطاق منشأته.')}</div>
+              <div className="rounded-xl p-3 bg-emerald-500/5 border border-emerald-400/15 text-xs text-slate-400 leading-6 flex gap-2"><ShieldCheck className="w-4 h-4 shrink-0 text-emerald-300" /> {tr('صلاحيات هذا العضو لا تتجاوز نطاق منشأته.')}</div>
             </div>
           );
         })}

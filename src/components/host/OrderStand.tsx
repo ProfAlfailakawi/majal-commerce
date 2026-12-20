@@ -29,7 +29,7 @@ export const OrderStand: React.FC<Props> = ({ orders, awaiting, busy, onFulfil, 
   return createPortal(
     <div className="majal-stand" role="dialog" aria-label={tr('الطلب التالي للتنفيذ')} dir={DIR}>
       <div className="majal-stand-show" aria-live="polite">
-        <div className="majal-stand-kicker">{order.fulfillment === 'DELIVERY' ? tr('توصيل') : tr('استلام')}{order.branch ? ` · ${order.branch}` : ''}{tr('· بانتظار التنفيذ')} {awaiting}</div>
+        <div className="majal-stand-kicker">{order.fulfillment === 'DELIVERY' ? tr('توصيل') : tr('استلام')}{order.branch ? ` · ${order.branch}` : ''} {tr('· بانتظار التنفيذ')} {awaiting}</div>
         <div className="majal-stand-product">{order.product}</div>
         <div className="majal-stand-units">× {order.units}</div>
         <div className="majal-stand-who">{order.customer}</div>
