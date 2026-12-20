@@ -2495,12 +2495,11 @@ header.glass-nav.mj2-nav { background: transparent; border-bottom: 0; box-shadow
   body .majal-duo-toast { bottom: calc(var(--mj-tabbar) + 0.75rem + env(safe-area-inset-bottom, 0px)); }
   /* Keep every name available to assistive technology; show the current label. */
   header .majal-section-rail > .majal-section-chip:not([aria-current='page']) .majal-chip-short,
-  .majal-section-rail[data-glass] .lg-tab:not([aria-selected='true']) .lg-tab-label {
-    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  header .majal-section-rail[data-glass] .lg-tab-label { /* never clip a glass tab's name: every tab shows its short name under its icon */
+    position: static; width: auto; height: auto; overflow: visible; clip-path: none; max-width: 100%;
   }
-  .majal-section-rail[data-glass] .lg-tab:not([aria-selected='true']) .lg-tab-face {
-    display: grid; place-items: center; height: 100%;
-  }
+  .majal-section-rail[data-glass] .lg-tab-label .majal-chip-short { display: block; max-width: calc(var(--lg-tab-width) - 6px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
+  .majal-section-rail[data-glass] .lg-tab-label .majal-chip-long { display: none; }
   .majal-shell > main {
     padding-bottom: calc(var(--mj-tabbar) + env(safe-area-inset-bottom, 0px) + 1rem) !important;
   }
