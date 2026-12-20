@@ -66,6 +66,7 @@ private struct MajalRoleScaffold<Content: View>: View {
             }
         }
         .task(id: native.account) { await model.load() }
+        .majalRailRefresh { Task { await model.load(force: true) } }
         .task(id: native.account) { await majalRefreshUnread() }
         .onChange(of: scenePhase) { phase in if phase == .active { Task { await model.load(force: true) } } }
         .onReceive(NotificationCenter.default.publisher(for: .majalDataChanged)) { _ in Task { await model.load(force: true) } }

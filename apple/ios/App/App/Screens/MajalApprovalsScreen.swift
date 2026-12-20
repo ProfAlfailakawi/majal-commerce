@@ -197,6 +197,7 @@ struct MajalApprovalsScreen: View {
             }
         }
         .task(id: native.account) { await model.loadAll() }
+        .majalRailRefresh { Task { await model.loadAll(force: true) } }
         .task(id: native.account) { await majalRefreshUnread() }
         .onChange(of: scenePhase) { p in if p == .active { Task { await model.loadAll(force: true) } } }
         .onReceive(NotificationCenter.default.publisher(for: .majalDataChanged)) { _ in Task { await model.loadAll(force: true) } }

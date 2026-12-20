@@ -70,6 +70,13 @@ final class ShellModel: ObservableObject {
     /// The system set the tab bar down the trailing side (iPhone Duo closed). Read by the web tabs,
     /// which then show the side bar's top capsule (ShellRailButtons) as the native screens did.
     @Published var tabsOnSide = false
+    /// iPhone Duo open: the app draws its own rail (`DuoRailShell`), so no system tab bar is expected.
+    @Published var customRail = false
+    /// The native screen on screen offers its refresh to the rail's commands (it hides its own bar's copy there).
+    @Published private(set) var railRefresh: (() -> Void)?
+    private var railRefreshOwner: String?
+    func setRailRefresh(_ who: String, _ action: @escaping () -> Void) { railRefreshOwner = who; railRefresh = action }
+    func clearRailRefresh(_ who: String) { if railRefreshOwner == who { railRefreshOwner = nil; railRefresh = nil } }
 
     /// Every destination of the teacher's dock, in the web's order, «الرئيسية» first.
     @Published private(set) var destinations: [ShellNavItem] = []
@@ -476,7 +483,7 @@ final class WebSlotController: UIViewController {
     private func pinBottom() {
         // Tabs down the side (iPhone Duo closed): the web tabs show the rail's top capsule then. Positive
         // evidence only (ShellTabRail.tabsOnSide): a missing, hidden or unplaced bar never counts as «side».
-        if stopsAtBottomBar, view.window != nil {
+        if stopsAtBottomBar, view.window != nil, !ShellModel.shared.customRail {
             let bar = tabBarController?.tabBar
             let frame = bar.map { $0.convert($0.bounds, to: view) } ?? .zero
             let side = ShellTabRail.tabsOnSide(barVisible: bar.map { !$0.isHidden && $0.alpha > 0.01 } ?? false,
@@ -602,10 +609,11 @@ struct ShellRoot: View {
             Group {
                 if !model.signedIn {
                     WebSlot(placement: .bare).ignoresSafeArea()
-                } else if sizeClass == .regular {
+                } else if sizeClass == .regular && UIDevice.current.userInterfaceIdiom != .phone {
                     SplitShell(model: model)
                 } else {
-                    TabsShell(model: model)
+                    // iPhone Duo open (regular width on a phone) gets the same rail as closed (rules v1.1).
+                    TabsShell(model: model, railMode: sizeClass == .regular)
                 }
             }
             .duoTabLoading()
@@ -657,22 +665,18 @@ private func selectionHaptic() {
 /// iPhone (and Duo closed): the system tab bar.
 struct TabsShell: View {
     @ObservedObject var model: ShellModel
+    /// iPhone Duo open: the same rail as closed, drawn by the app (rules v1.1).
+    var railMode = false
     @State private var selection = ""
     @State private var morePath: [String] = []
+    @State private var showNotifications = false
+    @ObservedObject private var data = MajalNative.shared
 
     var body: some View {
-        TabView(selection: Binding(get: { selection }, set: choose)) {
-            ForEach(model.tabs) { item in
-                MajalContent(model: model, id: item.id, placement: .tabs, stopsAtBottomBar: true)
-                    .tabItem { Label(item.label, systemImage: ShellSymbols.symbol(for: item.id)) }
-                    .tag(item.id)
-                    .badge(item.badge)
-            }
-            MoreView(model: model, path: $morePath)
-                .tabItem { Label(ShellLang.t("المزيد", "More"), systemImage: ShellSymbols.symbol(for: ShellScript.moreID)) }
-                .tag(ShellScript.moreID)
-                .badge(model.moreItems.reduce(0) { $0 + $1.badge })
-        }
+        Group { if railMode { railBody } else { tabView } }
+        .onDisappear { if railMode { model.customRail = false } }
+        .onChange(of: railMode) { on in model.customRail = on }
+        .onAppear { model.customRail = railMode }
         .onAppear { if selection.isEmpty { selection = model.tabs.first?.id ?? "" }; follow(model.active) }
         .onReceive(model.$active) { follow($0) }
         .onReceive(model.$request) { r in
@@ -683,6 +687,47 @@ struct TabsShell: View {
                 selection = ShellScript.moreID
                 morePath = [r.id]
             }
+        }
+    }
+
+    private var moreBadge: Int { model.moreItems.reduce(0) { $0 + $1.badge } }
+
+    private var railTabs: [DuoRailTab] {
+        model.tabs.map { DuoRailTab(id: $0.id, symbol: ShellSymbols.symbol(for: $0.id), label: $0.label, badge: $0.badge) }
+            + [DuoRailTab(id: ShellScript.moreID, symbol: ShellSymbols.symbol(for: ShellScript.moreID),
+                          label: ShellLang.t("المزيد", "More"), badge: moreBadge)]
+    }
+
+    private var railBody: some View {
+        DuoRailShell(tabs: railTabs, selection: selection, select: { choose($0) }) {
+            // One page on screen: the app has a single web view that moves into the slot being shown.
+            if selection == ShellScript.moreID {
+                MoreView(model: model, path: $morePath)
+            } else {
+                MajalContent(model: model, id: selection, placement: .tabs).id(selection)
+            }
+        } commands: {
+            MajalRailCommands(model: model, showNotifications: { showNotifications = true })
+        }
+        .sheet(isPresented: $showNotifications) {
+            MajalNotificationsSheet(open: { id in
+                if let ok = MajalLink.allowed(id, among: model.destinations.map(\.id)) { model.open(ok) }
+            })
+        }
+    }
+
+    private var tabView: some View {
+        TabView(selection: Binding(get: { selection }, set: choose)) {
+            ForEach(model.tabs) { item in
+                MajalContent(model: model, id: item.id, placement: .tabs, stopsAtBottomBar: true)
+                    .tabItem { Label(item.label, systemImage: ShellSymbols.symbol(for: item.id)) }
+                    .tag(item.id)
+                    .badge(item.badge)
+            }
+            MoreView(model: model, path: $morePath)
+                .tabItem { Label(ShellLang.t("المزيد", "More"), systemImage: ShellSymbols.symbol(for: ShellScript.moreID)) }
+                .tag(ShellScript.moreID)
+                .badge(moreBadge)
         }
     }
 
@@ -1176,6 +1221,31 @@ struct ShellRailButtons: View {
                 shell.open(alerts.id)
             } label: { Image(systemName: alerts.badge > 0 ? "bell.badge" : "bell") }
             .accessibilityLabel(alerts.badge > 0 ? "\(alerts.label)، \(alerts.badge) جديدة" : alerts.label)
+        }
+    }
+}
+
+/// Duo open rail commands, symbol-only: refresh (while a native screen is up), search, then the bell
+/// (or sign-in for a visitor). The same functions the closed rail's top capsule carries; each shows once.
+struct MajalRailCommands: View {
+    @ObservedObject var model: ShellModel
+    var showNotifications: () -> Void
+    @ObservedObject private var data = MajalNative.shared
+
+    var body: some View {
+        if let refresh = model.railRefresh {
+            Button { selectionHaptic(); refresh() } label: { Image(systemName: "arrow.clockwise") }
+                .accessibilityLabel(ShellLang.t("تحديث", "Refresh"))
+        }
+        ShellRailButtons(bell: false)
+        if data.isSignedIn {
+            Button { selectionHaptic(); showNotifications() } label: {
+                Image(systemName: data.unread > 0 ? "bell.badge" : "bell")
+            }
+            .accessibilityLabel(data.unread > 0 ? ShellLang.t("الإشعارات، \(data.unread) غير مقروءة", "Notifications, \(data.unread) unread") : ShellLang.t("الإشعارات", "Notifications"))
+        } else if data.settled {
+            Button { selectionHaptic(); model.openAccount() } label: { Image(systemName: "person.crop.circle") }
+                .accessibilityLabel(ShellLang.t("دخول", "Sign in"))
         }
     }
 }
