@@ -2,11 +2,12 @@ import { createHash, randomUUID } from 'node:crypto';
 import { Response, Router } from 'express';
 import { AuthConfig, AuthRole, AuthenticatedRequest, requireAuth, requireCsrf, requireRoles } from './auth';
 import { MajalDatabase } from './database';
+import { readPolicy } from './admin-overview';
 import { createOrCoalesceNotification } from './notifications';
 import { appendLedgerEntry } from './ledger';
 import { notify, creatorUserId } from './notify';
 import {
-  PAYMENT_HOLD_MINUTES, filsToKwd, normalizeKuwaitPhone, organizationBranches, parseSlots, parseZones, safeParse
+  filsToKwd, normalizeKuwaitPhone, organizationBranches, parseSlots, parseZones, safeParse
 } from './checkout';
 
 /*
@@ -213,7 +214,7 @@ export function createCommercePublicRouter(db: MajalDatabase) {
       startsAt: launch.starts_at ?? null,
       serverNow: now(),
       unitPriceFils: offer ? Number(offer.selling_price_fils) : null,
-      holdMinutes: PAYMENT_HOLD_MINUTES,
+      holdMinutes: (await readPolicy(db)).paymentHoldMinutes,
       quantityCap: cap,
       remainingUnits: cap === null ? null : Math.max(0, cap - consumed),
       branches: branches.map(b => {

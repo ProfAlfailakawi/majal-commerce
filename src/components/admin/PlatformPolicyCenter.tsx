@@ -26,7 +26,9 @@ export const PlatformPolicyCenter: React.FC = () => {
       maxOrderUnits: Number(draft.maxOrderUnits),
       complianceWarningDays: Number(draft.complianceWarningDays),
       strongMatchThreshold: Number(draft.strongMatchThreshold),
-      settlementCycleDays: Number(draft.settlementCycleDays)
+      settlementCycleDays: Number(draft.settlementCycleDays),
+      paymentHoldMinutes: Number(draft.paymentHoldMinutes),
+      platformFeeCapPercent: Number(draft.platformFeeCapPercent)
     };
     if (!IS_DEMO_MODE) {
       try {
@@ -51,13 +53,17 @@ export const PlatformPolicyCenter: React.FC = () => {
     { key: 'maxOrderUnits', label: 'الحد الأعلى لوحدات الطلب', suffix: 'وحدة', min: 1, max: 100, icon: <ShoppingCart className="w-4 h-4" />, help: 'حاجز الحماية في طبقة الحالة يطبَّق حتى لو استدعيت العملية خارج الواجهة.' },
     { key: 'complianceWarningDays', label: 'نافذة تحذير الامتثال', suffix: 'يوم', min: 1, max: 120, icon: <Clock3 className="w-4 h-4" />, help: 'قبل انتهاء المستند بهذه المدة يُصنَّف «قريب الانتهاء».' },
     { key: 'strongMatchThreshold', label: 'عتبة المطابقة القوية', suffix: '%', min: 50, max: 100, icon: <Radar className="w-4 h-4" />, help: 'تستخدم في مؤشرات نبض مجال وقياس الفرص عالية الملاءمة.' },
-    { key: 'settlementCycleDays', label: 'دورة التسوية', suffix: 'يوم', min: 1, max: 90, icon: <Gauge className="w-4 h-4" />, help: 'تحدد النافذة الافتراضية لكشف التسوية، ولا تعني أن التحويل البنكي تم.' }
+    { key: 'settlementCycleDays', label: 'دورة التسوية', suffix: 'يوم', min: 1, max: 90, icon: <Gauge className="w-4 h-4" />, help: 'تحدد النافذة الافتراضية لكشف التسوية، ولا تعني أن التحويل البنكي تم.' },
+    { key: 'paymentHoldMinutes', label: 'مدة حجز الدفع', suffix: 'دقيقة', min: 5, max: 60, icon: <Clock3 className="w-4 h-4" />, help: 'تُحجز كمية الطلب بانتظار الدفع هذه المدة ثم تتحرر تلقائيًا.' },
+    { key: 'platformFeeCapPercent', label: 'سقف عمولة العرض', suffix: '%', min: 1, max: 30, icon: <Percent className="w-4 h-4" />, help: 'أعلى عمولة يقبلها الخادم في أي عرض تجاري جديد.' }
   ] as const;
 
   const changes = fields.filter(field => Number(draft[field.key]) !== Number(policy[field.key]));
   const impactSignals = [
     changes.some(item => item.key === 'platformFeePercent') && `${store.collaborations.filter(item => item.currentOffer).length} عرضاً قائماً يحتاج مراجعة؛ القيمة الجديدة لا تعيد كتابة العروض السابقة.`,
     changes.some(item => item.key === 'recipeGrantDays') && `${store.recipeGrants.filter(item => item.status === 'APPROVED').length} إذن وصفة نشط يبقى بتاريخ انتهائه الحالي؛ السياسة تطبق على الأذونات الجديدة.`,
+    changes.some(item => item.key === 'paymentHoldMinutes') && 'الطلبات المعلّقة الحالية تحتفظ بمهلتها؛ المدة الجديدة تسري على الطلبات الجديدة.',
+    changes.some(item => item.key === 'platformFeeCapPercent') && 'العروض القائمة لا تتغير؛ السقف الجديد يسري على العروض الجديدة فقط.',
     changes.some(item => item.key === 'maxOrderUnits') && `${store.launches.filter(item => ['LIVE', 'PERMANENT'].includes(item.status)).length} إطلاق حي سيتأثر بحد الطلب الجديد.`,
     changes.some(item => item.key === 'complianceWarningDays') && `${store.compliance.length} مستند امتثال ستعاد قراءة نافذة تحذيره عند التحديث القادم.`,
     changes.some(item => item.key === 'strongMatchThreshold') && `${store.matches.filter(item => item.matchScore.overallScore >= Number(draft.strongMatchThreshold)).length} مطابقة ستصنف قوية وفق العتبة المقترحة.`,

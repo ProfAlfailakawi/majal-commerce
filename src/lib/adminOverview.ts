@@ -64,6 +64,6 @@ export function useAdminOverview() {
   return IS_DEMO_MODE ? demoOverview() : data;
 }
 
-export interface ServerPolicy { platformFeePercent: number; recipeGrantDays: number; maxOrderUnits: number; complianceWarningDays: number; strongMatchThreshold: number; settlementCycleDays: number; updatedAt: string; updatedBy: string }
+export interface ServerPolicy { platformFeePercent: number; recipeGrantDays: number; maxOrderUnits: number; complianceWarningDays: number; strongMatchThreshold: number; settlementCycleDays: number; paymentHoldMinutes: number; platformFeeCapPercent: number; updatedAt: string; updatedBy: string }
 export const fetchPolicy = () => request<{ policy: ServerPolicy }>('/api/v1/admin/policy').then(r => r.policy);
 export const savePolicy = (patch: Partial<ServerPolicy>) => request<{ policy: ServerPolicy }>('/api/v1/admin/policy', { method: 'PUT', body: JSON.stringify(patch) }).then(r => r.policy);

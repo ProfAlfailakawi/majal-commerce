@@ -5,7 +5,8 @@ import { MajalDatabase, withTransaction } from './database';
 import { appendLedgerEntry } from './ledger';
 import { PaymentRegistry } from './payments';
 import { SURFACE, launchParties, notify } from './notify';
-import { PAYMENT_HOLD_MINUTES, normalizeKuwaitPhone, organizationBranches, parseSlots, parseZones, releaseOrderReservation, reserveBranchStock } from './checkout';
+import { readPolicy } from './admin-overview';
+import { normalizeKuwaitPhone, organizationBranches, parseSlots, parseZones, releaseOrderReservation, reserveBranchStock } from './checkout';
 import { toLatinDigits } from './latin-digits';
 
 /*
@@ -31,7 +32,6 @@ const text = (value: unknown, min: number, max: number) =>
   typeof value === 'string' && value.trim().length >= min && value.trim().length <= max ? value.trim() : undefined;
 
 /** الحد الأعلى للوحدات في الطلب الواحد — مطابق لـ PlatformPolicy.maxOrderUnits في العميل. */
-const MAX_ORDER_UNITS = 20;
 /** الحالات التي تحجز كمية من سقف الإطلاق. الملغى والمسترجع لا يحجزان. */
 const CAP_CONSUMING_STATUSES = ['PENDING_PAYMENT', 'PAID', 'FULFILLED'] as const;
 
@@ -103,11 +103,14 @@ export function createOrdersRouter(db: MajalDatabase, authConfig: AuthConfig, pa
   router.post('/', async (req: AuthenticatedRequest, res) => {
     const auth = req.auth!;
     const launchId = text(req.body?.launchId, 3, 120);
-    const units = integer(req.body?.units, 1, MAX_ORDER_UNITS);
+    // Limits come from the platform policy; the defaults equal the old constants (20 units, 15 minutes).
+    const policy = await readPolicy(db);
+    const maxOrderUnits = policy.maxOrderUnits;
+    const units = integer(req.body?.units, 1, maxOrderUnits);
     const idempotencyKey = text(req.header('idempotency-key'), 12, 128);
 
     if (!launchId) return jsonError(res, 400, 'معرّف الإطلاق غير صالح.', 'INVALID_LAUNCH');
-    if (!units) return jsonError(res, 400, `عدد الوحدات يجب أن يكون بين 1 و${MAX_ORDER_UNITS}.`, 'INVALID_UNITS');
+    if (!units) return jsonError(res, 400, `عدد الوحدات يجب أن يكون بين 1 و${maxOrderUnits}.`, 'INVALID_UNITS');
     if (!idempotencyKey) return jsonError(res, 400, 'Idempotency-Key مطلوب لإنشاء الطلب.', 'IDEMPOTENCY_KEY_REQUIRED');
     const contactPhone = normalizeKuwaitPhone(req.body?.contactPhone);
     if (!contactPhone) return jsonError(res, 400, 'رقم الهاتف يجب أن يكون رقمًا كويتيًا من 8 أرقام (+965).', 'INVALID_PHONE');
@@ -178,7 +181,7 @@ export function createOrdersRouter(db: MajalDatabase, authConfig: AuthConfig, pa
     const orderId = `ord_${randomUUID()}`;
     const intentId = `pay_${randomUUID()}`;
 
-    const holdExpiresAt = new Date(Date.parse(currentTime) + PAYMENT_HOLD_MINUTES * 60_000).toISOString();
+    const holdExpiresAt = new Date(Date.parse(currentTime) + policy.paymentHoldMinutes * 60_000).toISOString();
     try {
       await withTransaction(db, async tx => {
         // Per-branch stock reservation (DB-level, atomic). Auto cutoff: a full or manually
