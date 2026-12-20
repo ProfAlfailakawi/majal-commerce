@@ -3,6 +3,7 @@ import { KuwaitiJobApplication, KuwaitiJobPost, SupplierOffering, SupplierProfil
 import { IS_DEMO_MODE } from './runtime';
 import { demoEcosystem, type DemoIdentity } from '../data/demoEcosystem';
 import { apiFetch } from './apiFetch';
+import { tr } from '../i18n';
 
 /* Demo tabs have no session cookie, so every call below would 401. Inside an
  * explicitly-entered demo the same functions answer from the local demo
@@ -34,7 +35,7 @@ async function request<T>(path: string, init: RequestInit = {}) {
     }
   });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new EcosystemApiError(payload.error || 'تعذّر إكمال الطلب.', payload.code, response.status);
+  if (!response.ok) throw new EcosystemApiError(payload.error || tr('تعذّر إكمال الطلب.'), payload.code, response.status);
   return payload as T;
 }
 

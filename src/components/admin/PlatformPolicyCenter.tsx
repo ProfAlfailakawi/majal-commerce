@@ -3,6 +3,7 @@ import { Settings2, Save, ShieldCheck, Gauge, Clock3, ShoppingCart, Percent, Key
 import { store } from '../../lib/store';
 import { IS_DEMO_MODE } from '../../lib/runtime';
 import { ServerPolicy, fetchPolicy, savePolicy } from '../../lib/adminOverview';
+import { tr } from '../../i18n';
 
 export const PlatformPolicyCenter: React.FC = () => {
   const [, setTick] = useState(0);
@@ -33,9 +34,9 @@ export const PlatformPolicyCenter: React.FC = () => {
     if (!IS_DEMO_MODE) {
       try {
         setServerPolicy(await savePolicy(values));
-        setNotice('تم اعتماد سياسة المنصة وتسجيل التغيير في سجل التدقيق.');
+        setNotice(tr('تم اعتماد سياسة المنصة وتسجيل التغيير في سجل التدقيق.'));
       } catch (e) {
-        setNotice(e instanceof Error ? e.message : 'تعذر حفظ السياسة.');
+        setNotice(e instanceof Error ? e.message : tr('تعذر حفظ السياسة.'));
       }
       setTimeout(() => setNotice(null), 5000);
       return;
@@ -43,31 +44,31 @@ export const PlatformPolicyCenter: React.FC = () => {
     const result = store.updatePlatformPolicy(values);
     // Surface the ACTUAL guard reason (e.g. blocked in production) instead of always
     // blaming the operator's input values.
-    setNotice(result ? 'تم اعتماد سياسة المنصة وتسجيل التغيير في سجل التدقيق.' : (store.lastGuardMessage || 'تعذر حفظ السياسة.'));
+    setNotice(result ? tr('تم اعتماد سياسة المنصة وتسجيل التغيير في سجل التدقيق.') : (store.lastGuardMessage || tr('تعذر حفظ السياسة.')));
     setTimeout(() => setNotice(null), 5000);
   };
 
   const fields = [
-    { key: 'platformFeePercent', label: 'عمولة مجال الافتراضية', suffix: '%', min: 0, max: 30, icon: <Percent className="w-4 h-4" />, help: 'تستخدم كقيمة افتراضية عندما لا يحدد عرض تجاري نسبة مختلفة.' },
-    { key: 'recipeGrantDays', label: 'مدة إذن الوصفة', suffix: 'يوم', min: 1, max: 365, icon: <KeyRound className="w-4 h-4" />, help: 'مدة صلاحية الوصول بعد موافقة المبدع قبل أن ينتهي تلقائيًا.' },
-    { key: 'maxOrderUnits', label: 'الحد الأعلى لوحدات الطلب', suffix: 'وحدة', min: 1, max: 100, icon: <ShoppingCart className="w-4 h-4" />, help: 'حاجز الحماية في طبقة الحالة يطبَّق حتى لو استدعيت العملية خارج الواجهة.' },
-    { key: 'complianceWarningDays', label: 'نافذة تحذير الامتثال', suffix: 'يوم', min: 1, max: 120, icon: <Clock3 className="w-4 h-4" />, help: 'قبل انتهاء المستند بهذه المدة يُصنَّف «قريب الانتهاء».' },
-    { key: 'strongMatchThreshold', label: 'عتبة المطابقة القوية', suffix: '%', min: 50, max: 100, icon: <Radar className="w-4 h-4" />, help: 'تستخدم في مؤشرات نبض مجال وقياس الفرص عالية الملاءمة.' },
-    { key: 'settlementCycleDays', label: 'دورة التسوية', suffix: 'يوم', min: 1, max: 90, icon: <Gauge className="w-4 h-4" />, help: 'تحدد النافذة الافتراضية لكشف التسوية، ولا تعني أن التحويل البنكي تم.' },
-    { key: 'paymentHoldMinutes', label: 'مدة حجز الدفع', suffix: 'دقيقة', min: 5, max: 60, icon: <Clock3 className="w-4 h-4" />, help: 'تُحجز كمية الطلب بانتظار الدفع هذه المدة ثم تتحرر تلقائيًا.' },
-    { key: 'platformFeeCapPercent', label: 'سقف عمولة العرض', suffix: '%', min: 1, max: 30, icon: <Percent className="w-4 h-4" />, help: 'أعلى عمولة يقبلها الخادم في أي عرض تجاري جديد.' }
+    { key: 'platformFeePercent', label: tr('عمولة مجال الافتراضية'), suffix: '%', min: 0, max: 30, icon: <Percent className="w-4 h-4" />, help: tr('تستخدم كقيمة افتراضية عندما لا يحدد عرض تجاري نسبة مختلفة.') },
+    { key: 'recipeGrantDays', label: tr('مدة إذن الوصفة'), suffix: tr('يوم'), min: 1, max: 365, icon: <KeyRound className="w-4 h-4" />, help: tr('مدة صلاحية الوصول بعد موافقة المبدع قبل أن ينتهي تلقائيًا.') },
+    { key: 'maxOrderUnits', label: tr('الحد الأعلى لوحدات الطلب'), suffix: tr('وحدة'), min: 1, max: 100, icon: <ShoppingCart className="w-4 h-4" />, help: tr('حاجز الحماية في طبقة الحالة يطبَّق حتى لو استدعيت العملية خارج الواجهة.') },
+    { key: 'complianceWarningDays', label: tr('نافذة تحذير الامتثال'), suffix: tr('يوم'), min: 1, max: 120, icon: <Clock3 className="w-4 h-4" />, help: tr('قبل انتهاء المستند بهذه المدة يُصنَّف «قريب الانتهاء».') },
+    { key: 'strongMatchThreshold', label: tr('عتبة المطابقة القوية'), suffix: '%', min: 50, max: 100, icon: <Radar className="w-4 h-4" />, help: tr('تستخدم في مؤشرات نبض مجال وقياس الفرص عالية الملاءمة.') },
+    { key: 'settlementCycleDays', label: tr('دورة التسوية'), suffix: tr('يوم'), min: 1, max: 90, icon: <Gauge className="w-4 h-4" />, help: tr('تحدد النافذة الافتراضية لكشف التسوية، ولا تعني أن التحويل البنكي تم.') },
+    { key: 'paymentHoldMinutes', label: tr('مدة حجز الدفع'), suffix: tr('دقيقة'), min: 5, max: 60, icon: <Clock3 className="w-4 h-4" />, help: tr('تُحجز كمية الطلب بانتظار الدفع هذه المدة ثم تتحرر تلقائيًا.') },
+    { key: 'platformFeeCapPercent', label: tr('سقف عمولة العرض'), suffix: '%', min: 1, max: 30, icon: <Percent className="w-4 h-4" />, help: tr('أعلى عمولة يقبلها الخادم في أي عرض تجاري جديد.') }
   ] as const;
 
   const changes = fields.filter(field => Number(draft[field.key]) !== Number(policy[field.key]));
   const impactSignals = [
-    changes.some(item => item.key === 'platformFeePercent') && `${store.collaborations.filter(item => item.currentOffer).length} عرضاً قائماً يحتاج مراجعة؛ القيمة الجديدة لا تعيد كتابة العروض السابقة.`,
-    changes.some(item => item.key === 'recipeGrantDays') && `${store.recipeGrants.filter(item => item.status === 'APPROVED').length} إذن وصفة نشط يبقى بتاريخ انتهائه الحالي؛ السياسة تطبق على الأذونات الجديدة.`,
-    changes.some(item => item.key === 'paymentHoldMinutes') && 'الطلبات المعلّقة الحالية تحتفظ بمهلتها؛ المدة الجديدة تسري على الطلبات الجديدة.',
-    changes.some(item => item.key === 'platformFeeCapPercent') && 'العروض القائمة لا تتغير؛ السقف الجديد يسري على العروض الجديدة فقط.',
-    changes.some(item => item.key === 'maxOrderUnits') && `${store.launches.filter(item => ['LIVE', 'PERMANENT'].includes(item.status)).length} إطلاق حي سيتأثر بحد الطلب الجديد.`,
-    changes.some(item => item.key === 'complianceWarningDays') && `${store.compliance.length} مستند امتثال ستعاد قراءة نافذة تحذيره عند التحديث القادم.`,
-    changes.some(item => item.key === 'strongMatchThreshold') && `${store.matches.filter(item => item.matchScore.overallScore >= Number(draft.strongMatchThreshold)).length} مطابقة ستصنف قوية وفق العتبة المقترحة.`,
-    changes.some(item => item.key === 'settlementCycleDays') && `${new Set(store.accruals.filter(item => item.settlementStatus === 'SETTLEMENT_ELIGIBLE').map(item => item.creatorId)).size} مبدعين لديهم مستحقات مؤهلة؛ الاعتماد لا ينفذ دفعاً.`
+    changes.some(item => item.key === 'platformFeePercent') && tr('{0} عرضاً قائماً يحتاج مراجعة؛ القيمة الجديدة لا تعيد كتابة العروض السابقة.', store.collaborations.filter(item => item.currentOffer).length),
+    changes.some(item => item.key === 'recipeGrantDays') && tr('{0} إذن وصفة نشط يبقى بتاريخ انتهائه الحالي؛ السياسة تطبق على الأذونات الجديدة.', store.recipeGrants.filter(item => item.status === 'APPROVED').length),
+    changes.some(item => item.key === 'paymentHoldMinutes') && tr('الطلبات المعلّقة الحالية تحتفظ بمهلتها؛ المدة الجديدة تسري على الطلبات الجديدة.'),
+    changes.some(item => item.key === 'platformFeeCapPercent') && tr('العروض القائمة لا تتغير؛ السقف الجديد يسري على العروض الجديدة فقط.'),
+    changes.some(item => item.key === 'maxOrderUnits') && tr('{0} إطلاق حي سيتأثر بحد الطلب الجديد.', store.launches.filter(item => ['LIVE', 'PERMANENT'].includes(item.status)).length),
+    changes.some(item => item.key === 'complianceWarningDays') && tr('{0} مستند امتثال ستعاد قراءة نافذة تحذيره عند التحديث القادم.', store.compliance.length),
+    changes.some(item => item.key === 'strongMatchThreshold') && tr('{0} مطابقة ستصنف قوية وفق العتبة المقترحة.', store.matches.filter(item => item.matchScore.overallScore >= Number(draft.strongMatchThreshold)).length),
+    changes.some(item => item.key === 'settlementCycleDays') && tr('{0} مبدعين لديهم مستحقات مؤهلة؛ الاعتماد لا ينفذ دفعاً.', new Set(store.accruals.filter(item => item.settlementStatus === 'SETTLEMENT_ELIGIBLE').map(item => item.creatorId)).size)
   ].filter(Boolean) as string[];
 
   return (
@@ -76,13 +77,11 @@ export const PlatformPolicyCenter: React.FC = () => {
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-gold-300/10 border border-gold-300/20 flex items-center justify-center text-gold-300"><Settings2 className="w-6 h-6" /></div>
           <div>
-            <h2 className="text-lg font-black">مركز سياسات المنصة</h2>
-            <p className="text-xs text-slate-400 mt-1">سياسات تشغيل عالمية لا يمكن تعديلها إلا من السوبر أدمن.</p>
+            <h2 className="text-lg font-black">{tr('مركز سياسات المنصة')}</h2>
+            <p className="text-xs text-slate-400 mt-1">{tr('سياسات تشغيل عالمية لا يمكن تعديلها إلا من السوبر أدمن.')}</p>
           </div>
         </div>
-        <div className="text-xs text-slate-400 leading-5">
-          آخر تحديث: {new Date(policy.updatedAt).toLocaleString('ar-KW-u-nu-latn')}<br />
-          بواسطة: {policy.updatedBy === 'system-default' ? 'الإعداد الافتراضي للنظام' : policy.updatedBy}
+        <div className="text-xs text-slate-400 leading-5">{tr('آخر تحديث:')} {new Date(policy.updatedAt).toLocaleString('ar-KW-u-nu-latn')}<br />{tr('بواسطة:')} {policy.updatedBy === 'system-default' ? tr('الإعداد الافتراضي للنظام') : policy.updatedBy}
         </div>
       </div>
 
@@ -109,9 +108,9 @@ export const PlatformPolicyCenter: React.FC = () => {
       </div>
 
       {changes.length > 0 && <div className="rounded-2xl p-4 bg-sky-500/5 border border-sky-400/20 space-y-3" aria-live="polite">
-        <div className="flex items-center gap-2 text-sky-200 font-black text-sm"><ScanSearch className="w-4 h-4" /><span>معاينة أثر القرار قبل اعتماده</span></div>
+        <div className="flex items-center gap-2 text-sky-200 font-black text-sm"><ScanSearch className="w-4 h-4" /><span>{tr('معاينة أثر القرار قبل اعتماده')}</span></div>
         <div className="flex flex-wrap gap-2">
-          {changes.map(item => <span key={item.key} className="px-2.5 py-1 rounded-lg bg-slate-950/40 border border-white/10 text-xs text-slate-300 inline-flex items-center gap-1.5">{item.label}: <bdi>{policy[item.key]}</bdi> <ArrowLeft className="w-3 h-3 text-gold-300" aria-label="يصبح" /> <bdi>{draft[item.key]}</bdi></span>)}
+          {changes.map(item => <span key={item.key} className="px-2.5 py-1 rounded-lg bg-slate-950/40 border border-white/10 text-xs text-slate-300 inline-flex items-center gap-1.5">{item.label}: <bdi>{policy[item.key]}</bdi> <ArrowLeft className="w-3 h-3 text-gold-300" aria-label={tr('يصبح')} /> <bdi>{draft[item.key]}</bdi></span>)}
         </div>
         <ul className="space-y-1.5 text-xs text-slate-400 leading-5">
           {impactSignals.map(signal => <li key={signal} className="flex items-start gap-2"><span className="mt-2 w-1.5 h-1.5 shrink-0 rounded-full bg-sky-300" aria-hidden="true" /><span>{signal}</span></li>)}
@@ -121,12 +120,12 @@ export const PlatformPolicyCenter: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-4 border-t border-white/10">
         <div className="flex items-start gap-2 text-xs text-slate-400 leading-6 max-w-2xl">
           <ShieldCheck className="w-4 h-4 mt-1 shrink-0 text-emerald-300" />
-          <span>تعديل هذه القيم يغيّر منطق النظام نفسه، وليس مجرد نص في الواجهة. كل تغيير يُسجل باسم السوبر أدمن في سجل التدقيق.</span>
+          <span>{tr('تعديل هذه القيم يغيّر منطق النظام نفسه، وليس مجرد نص في الواجهة. كل تغيير يُسجل باسم السوبر أدمن في سجل التدقيق.')}</span>
         </div>
         <div className="flex items-center gap-2">
-          {changes.length > 0 && <button onClick={() => setDraft({ ...policy })} className="px-4 py-3 rounded-2xl bg-white/5 border border-white/10 text-slate-300 hover:text-white text-xs font-bold flex items-center gap-2"><Undo2 className="w-4 h-4" /> إلغاء المسودة</button>}
+          {changes.length > 0 && <button onClick={() => setDraft({ ...policy })} className="px-4 py-3 rounded-2xl bg-white/5 border border-white/10 text-slate-300 hover:text-white text-xs font-bold flex items-center gap-2"><Undo2 className="w-4 h-4" /> {tr('إلغاء المسودة')}</button>}
           <button onClick={save} disabled={!changes.length} className="px-6 py-3.5 rounded-2xl bg-gold-300 hover:bg-gold-200 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-black text-xs flex items-center justify-center gap-2">
-            <Save className="w-4 h-4" /> اعتماد {changes.length || 0} تغييرات
+            <Save className="w-4 h-4" /> {tr('اعتماد')} {changes.length || 0} {tr('تغييرات')}
           </button>
         </div>
       </div>

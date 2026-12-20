@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Platform-owned product imagery.
  *
@@ -17,10 +18,10 @@ const DISH_BY_CATEGORY: Record<string, string> = {
 
 /** Keyword → dish illustration slug. Longer / more specific keywords come first. */
 const DISH_KEYWORDS: [string, string][] = [
-  ['عقيلي', 'qurs'], ['قرص', 'qurs'], ['سوبيا', 'sobia'], ['معمول', 'maamoul'], ['دقّوس', 'dakoos'], ['دقوس', 'dakoos'],
-  ['تنور', 'tannour'], ['لقيمات', 'lugaimat'], ['حلا', 'hala'], ['مخلل', 'pickles'], ['قهوة', 'coffee'],
-  ['بلاليط', 'balaleet'], ['غريبة', 'ghraiba'], ['رقاق', 'ragag'], ['ليمون', 'lemon'], ['كبة', 'kibba'],
-  ['عصيدة', 'asida'], ['شطة', 'shatta'], ['برجر', 'burger'], ['أرز', 'rice'],
+  [tr('عقيلي'), 'qurs'], [tr('قرص'), 'qurs'], [tr('سوبيا'), 'sobia'], [tr('معمول'), 'maamoul'], [tr('دقّوس'), 'dakoos'], [tr('دقوس'), 'dakoos'],
+  [tr('تنور'), 'tannour'], [tr('لقيمات'), 'lugaimat'], [tr('حلا'), 'hala'], [tr('مخلل'), 'pickles'], [tr('قهوة'), 'coffee'],
+  [tr('بلاليط'), 'balaleet'], [tr('غريبة'), 'ghraiba'], [tr('رقاق'), 'ragag'], [tr('ليمون'), 'lemon'], [tr('كبة'), 'kibba'],
+  [tr('عصيدة'), 'asida'], [tr('شطة'), 'shatta'], [tr('برجر'), 'burger'], [tr('أرز'), 'rice'],
 ];
 
 /** Stable 0..3 palette variant so two products of the same dish never look identical. */

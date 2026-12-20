@@ -10,6 +10,7 @@ import { useJourneyReveal } from './useJourneyReveal';
 import { dnaDrawDelay, drawOptions, useChangeFlash, useDrawIn } from './useDrawIn';
 import { useCountUp } from './useCountUp';
 import { revealTarget, shownState } from '../../lib/journeyReveal';
+import { tr } from '../../i18n';
 
 export type DnaTone =
   | 'accent'
@@ -111,11 +112,11 @@ export interface DnaStep {
 }
 
 const DEFAULT_STATE_TEXT: Record<DnaStepState, string> = {
-  done: 'مكتملة',
-  current: 'الحالية',
-  pending: 'لاحقة',
-  returned: 'مُرجَعة',
-  blocked: 'متوقفة',
+  done: tr('مكتملة'),
+  current: tr('الحالية'),
+  pending: tr('لاحقة'),
+  returned: tr('مُرجَعة'),
+  blocked: tr('متوقفة'),
 };
 
 export interface DnaStepperProps {

@@ -36,6 +36,7 @@ import { publicProductImage } from '../../lib/productImage';
 import { AdSlot } from '../showcase/AdSlot';
 import { ProductPassport } from './ProductPassport';
 import { NATIVE_DROP_EVENT, NATIVE_PASSPORT_EVENT } from '../../native/nativeData';
+import { tr } from '../../i18n';
 
 interface ConsumerDashboardProps {
   onSurfaceChange: (surface: SurfaceType) => void;
@@ -127,9 +128,9 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
     try {
       if (following) await commerceClient.unfollow(creatorId); else await commerceClient.follow(creatorId);
       setFollowedCreators(prev => following ? prev.filter(id => id !== creatorId) : [...prev, creatorId]);
-      setFollowMessage(following ? 'ألغيت متابعة المبدع.' : 'تابعت المبدع — بنبلغك أول ما ينزل إطلاق جديد.');
+      setFollowMessage(following ? tr('ألغيت متابعة المبدع.') : tr('تابعت المبدع — بنبلغك أول ما ينزل إطلاق جديد.'));
     } catch {
-      setFollowMessage('سجّل دخولك لمتابعة المبدع واستلام تنبيهات الإطلاقات.');
+      setFollowMessage(tr('سجّل دخولك لمتابعة المبدع واستلام تنبيهات الإطلاقات.'));
     }
     window.setTimeout(() => setFollowMessage(''), 3200);
   };
@@ -192,9 +193,9 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
 
   const handleKeepVote = () => {
     if (!featured) return;
-    const review = store.submitReview(featured.id, 5, 4, 5, 'أبي هذا المنتج يستمر في المنيو.', true, 'عميل مجال');
+    const review = store.submitReview(featured.id, 5, 4, 5, tr('أبي هذا المنتج يستمر في المنيو.'), true, tr('عميل مجال'));
     setVoteOk(Boolean(review));
-    setVoteMessage(review ? 'وصل صوتك. صار لك أثر مباشر في قرار استمرار المنتج.' : (store.lastGuardMessage || 'تم تسجيل صوت بهذا الاسم لهذا الإطلاق مسبقًا.'));
+    setVoteMessage(review ? tr('وصل صوتك. صار لك أثر مباشر في قرار استمرار المنتج.') : (store.lastGuardMessage || tr('تم تسجيل صوت بهذا الاسم لهذا الإطلاق مسبقًا.')));
     setTimeout(() => setVoteMessage(''), 3200);
   };
 
@@ -211,7 +212,7 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
         <div className="relative h-40 sm:h-52">
           <ProductImage src={publicProductImage(product)} art={{ name: product?.publicName || launch.title, category: product?.category }} alt={launch.title} loading="lazy" className="w-full h-full object-cover" />
           <div className="majal-art-scrim absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent" />
-          <div className="absolute top-3 start-3 px-2.5 py-1 rounded-full bg-slate-950/90 border border-white/10 text-xs text-gold-300 font-black">{isUpcoming(launch) ? 'ينفتح قريبًا' : ({ LIMITED_DROP: 'إطلاق محدود', TRIAL_PERIOD: 'فترة تجريبية', PERMANENT_MENU: 'قائمة دائمة', SEASONAL: 'موسمي' } as Record<string, string>)[launch.launchType] ?? launch.launchType}</div>
+          <div className="absolute top-3 start-3 px-2.5 py-1 rounded-full bg-slate-950/90 border border-white/10 text-xs text-gold-300 font-black">{isUpcoming(launch) ? tr('ينفتح قريبًا') : ({ LIMITED_DROP: tr('إطلاق محدود'), TRIAL_PERIOD: tr('فترة تجريبية'), PERMANENT_MENU: tr('قائمة دائمة'), SEASONAL: tr('موسمي') } as Record<string, string>)[launch.launchType] ?? launch.launchType}</div>
           <div className="majal-art-title absolute bottom-4 start-4 end-4"><div className="text-xs text-emerald-300 font-black line-clamp-1">{creator?.displayName} × {host?.commercialName}</div><h3 className="font-black text-white mt-1 leading-snug line-clamp-2">{product?.publicName || launch.title}</h3></div>
         </div>
         <div className="p-5 flex flex-col gap-4 flex-1">
@@ -219,11 +220,11 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
           {launchSummary && launchSummary.count > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gold-500/10 border border-gold-300/25 text-xs font-black text-gold-300"><Star className="w-3 h-3" aria-hidden="true" />{launchSummary.taste.toFixed(1)} <span className="font-medium text-slate-400">({arCount(launchSummary.count, AR.review)})</span></span>
-              {launchSummary.keepItPercent > 0 ? <span title="نسبة المقيّمين الذين يريدون إبقاء الطبق في القائمة" className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-xs font-black text-emerald-300"><Heart className="w-3 h-3" aria-hidden="true" /><bdi dir="ltr">{launchSummary.keepItPercent}%</bdi> يريدون إبقاءه</span> : <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-slate-400">لا أصوات لإبقائه بعد</span>}
+              {launchSummary.keepItPercent > 0 ? <span title={tr('نسبة المقيّمين الذين يريدون إبقاء الطبق في القائمة')} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-xs font-black text-emerald-300"><Heart className="w-3 h-3" aria-hidden="true" /><bdi dir="ltr">{launchSummary.keepItPercent}%</bdi> {tr('يريدون إبقاءه')}</span> : <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-slate-400">{tr('لا أصوات لإبقائه بعد')}</span>}
             </div>
           )}
-          <div className="mt-auto"><div className="flex justify-between text-xs text-slate-400 mb-1"><span>{capped ? `تم بيع ${launch.unitsSold} من ${launch.quantityCapUnits}` : `${launch.unitsSold} مبيعة`}</span><span>{capped ? `${progress}% من الكمية` : 'متاح باستمرار'}</span></div><DnaDraw draw={`consumer-sold:${launch.id}`} className="h-2 bg-white/5 rounded-full overflow-hidden" style={{ ['--draw-dur' as string]: '400ms' } as React.CSSProperties}>{capped ? <div className="h-full bg-gradient-to-l from-gold-500 to-emerald-400 rounded-full dna-draw-bar" style={{ width: `${progress}%` }} /> : <div className="h-full w-full bg-gradient-to-l from-emerald-500/30 to-emerald-400/30 rounded-full" />}</DnaDraw></div>
-          <div className="flex items-center justify-between"><div><div className="text-xs text-slate-400">{isUpcoming(launch) ? 'يفتح بعد' : 'السعر'}</div><div className="font-black text-gold-300">{isUpcoming(launch) ? <LaunchCountdown opensAt={launch.startDate} compact onOpen={() => setTick(t => t + 1)} /> : formatKwd(launch.sellingPriceKwd)}</div></div><div className="flex items-center gap-2">{product && <button type="button" onClick={() => setPassport({ productId: product.id, launchId: launch.id })} className="mj-passport-btn" aria-label={`جواز المنتج: ${product.publicName}`}><Stamp className="w-4 h-4" aria-hidden="true" /><span>الجواز</span></button>}<button type="button" onClick={() => setSelectedLaunch(launch)} className="px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-slate-950 text-sm font-black transition-colors">{isUpcoming(launch) ? 'ذكّرني' : 'شاهد واطلب'}</button></div></div>
+          <div className="mt-auto"><div className="flex justify-between text-xs text-slate-400 mb-1"><span>{capped ? tr('تم بيع {0} من {1}', launch.unitsSold, launch.quantityCapUnits) : tr('{0} مبيعة', launch.unitsSold)}</span><span>{capped ? tr('{0}% من الكمية', progress) : tr('متاح باستمرار')}</span></div><DnaDraw draw={`consumer-sold:${launch.id}`} className="h-2 bg-white/5 rounded-full overflow-hidden" style={{ ['--draw-dur' as string]: '400ms' } as React.CSSProperties}>{capped ? <div className="h-full bg-gradient-to-l from-gold-500 to-emerald-400 rounded-full dna-draw-bar" style={{ width: `${progress}%` }} /> : <div className="h-full w-full bg-gradient-to-l from-emerald-500/30 to-emerald-400/30 rounded-full" />}</DnaDraw></div>
+          <div className="flex items-center justify-between"><div><div className="text-xs text-slate-400">{isUpcoming(launch) ? tr('يفتح بعد') : tr('السعر')}</div><div className="font-black text-gold-300">{isUpcoming(launch) ? <LaunchCountdown opensAt={launch.startDate} compact onOpen={() => setTick(t => t + 1)} /> : formatKwd(launch.sellingPriceKwd)}</div></div><div className="flex items-center gap-2">{product && <button type="button" onClick={() => setPassport({ productId: product.id, launchId: launch.id })} className="mj-passport-btn" aria-label={tr('جواز المنتج: {0}', product.publicName)}><Stamp className="w-4 h-4" aria-hidden="true" /><span>{tr('الجواز')}</span></button>}<button type="button" onClick={() => setSelectedLaunch(launch)} className="px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-slate-950 text-sm font-black transition-colors">{isUpcoming(launch) ? tr('ذكّرني') : tr('شاهد واطلب')}</button></div></div>
         </div>
       </article>
     );
@@ -252,9 +253,9 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
         <div className="majal-glow -top-80 -end-48 w-[48rem] h-[48rem]" style={{ '--glow': 'rgba(199,165,91,0.10)' } as React.CSSProperties} />
         <div className="majal-split relative z-10 grid lg:grid-cols-[1.05fr_.95fr] gap-8 items-center">
           <div className="space-y-5">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-500/10 border border-rose-400/20 text-rose-300 text-xs font-black"><Flame className="w-4 h-4" /> إطلاقات مجال — منتجات تستحق التجربة</div>
-            <h1 className="text-3xl md:text-5xl font-black leading-tight">مو مجرد طلب أكل.<br /><span className="text-gold-300">أنت تشارك في اكتشاف الاسم القادم.</span></h1>
-            <p className="text-sm text-slate-400 max-w-2xl leading-7">كل منتج هنا مرّ بمبدع، منشأة مرخّصة، اختبار، اتفاق، وإطلاق. جرّبه، قيّمه، وقرر مع الجمهور هل يستحق البقاء.</p>
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-500/10 border border-rose-400/20 text-rose-300 text-xs font-black"><Flame className="w-4 h-4" /> {tr('إطلاقات مجال — منتجات تستحق التجربة')}</div>
+            <h1 className="text-3xl md:text-5xl font-black leading-tight">{tr('مو مجرد طلب أكل.')}<br /><span className="text-gold-300">{tr('أنت تشارك في اكتشاف الاسم القادم.')}</span></h1>
+            <p className="text-sm text-slate-400 max-w-2xl leading-7">{tr('كل منتج هنا مرّ بمبدع، منشأة مرخّصة، اختبار، اتفاق، وإطلاق. جرّبه، قيّمه، وقرر مع الجمهور هل يستحق البقاء.')}</p>
 
             {featuredCreator && (
               <div className="flex flex-wrap items-center gap-3 rounded-2xl p-3 bg-white/5 border border-white/10 w-full sm:w-fit">
@@ -266,7 +267,7 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
                   onClick={() => void toggleFollow(featuredCreator.id)}
                   className={`ms-auto sm:ms-3 shrink-0 whitespace-nowrap px-3 py-2 max-sm:min-h-11 rounded-xl text-xs font-black flex items-center gap-1.5 ${followedCreators.includes(featuredCreator.id) ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-400/20' : 'bg-gold-500 text-slate-950'}`}
                 >
-                  <Heart className="w-3.5 h-3.5" /> {followedCreators.includes(featuredCreator.id) ? 'تتابعه' : 'تابع المبدع'}
+                  <Heart className="w-3.5 h-3.5" /> {followedCreators.includes(featuredCreator.id) ? tr('تتابعه') : tr('تابع المبدع')}
                 </button>
               </div>
             )}
@@ -286,15 +287,15 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
               </div>
               <div className="p-5 space-y-4">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-                  <div className="rounded-xl p-3 bg-white/5"><Star className="w-4 h-4 text-gold-300 mx-auto" /><div className="text-xs font-black mt-1">{metrics.rating === null ? '—' : metrics.rating.toFixed(1)}</div><div className="text-xs text-slate-400">الطعم</div></div>
-                  {!(featuredSummary && featuredSummary.repeat === null) && <div className="rounded-xl p-3 bg-white/5"><DnaRing className="mx-auto" value={metrics.repeat} size={44} stroke={4} tone="accent" draw={`consumer-ring-repeat:${featured.id}`} label={metrics.repeat === null ? '—' : `${metrics.repeat}%`} ariaLabel={metrics.repeat === null ? 'يكرر: لا بيانات بعد' : `يكرر ${metrics.repeat}%`} /><div className="text-xs text-slate-400">يكرر</div></div>}
-                  <div className="rounded-xl p-3 bg-white/5"><DnaRing className="mx-auto" value={metrics.keep} size={44} stroke={4} tone="info" draw={`consumer-ring-keep:${featured.id}`} label={metrics.keep === null ? '—' : `${metrics.keep}%`} ariaLabel={metrics.keep === null ? 'خلّوه: لا أصوات بعد' : `خلّوه ${metrics.keep}%`} /><div className="text-xs text-slate-400">خلّوه</div></div>
-                  <div className="rounded-xl p-3 bg-white/5"><PackageOpen className="w-4 h-4 text-gold-300 mx-auto" /><div className="text-xs font-black mt-1">{metrics.remaining ?? <InfinityIcon className="w-4 h-4 mx-auto" aria-hidden="true" />}</div><div className="text-xs text-slate-400">{metrics.remaining === null ? 'بلا سقف' : 'متبقي'}</div></div>
+                  <div className="rounded-xl p-3 bg-white/5"><Star className="w-4 h-4 text-gold-300 mx-auto" /><div className="text-xs font-black mt-1">{metrics.rating === null ? '—' : metrics.rating.toFixed(1)}</div><div className="text-xs text-slate-400">{tr('الطعم')}</div></div>
+                  {!(featuredSummary && featuredSummary.repeat === null) && <div className="rounded-xl p-3 bg-white/5"><DnaRing className="mx-auto" value={metrics.repeat} size={44} stroke={4} tone="accent" draw={`consumer-ring-repeat:${featured.id}`} label={metrics.repeat === null ? '—' : `${metrics.repeat}%`} ariaLabel={metrics.repeat === null ? tr('يكرر: لا بيانات بعد') : tr('يكرر {0}%', metrics.repeat)} /><div className="text-xs text-slate-400">{tr('يكرر')}</div></div>}
+                  <div className="rounded-xl p-3 bg-white/5"><DnaRing className="mx-auto" value={metrics.keep} size={44} stroke={4} tone="info" draw={`consumer-ring-keep:${featured.id}`} label={metrics.keep === null ? '—' : `${metrics.keep}%`} ariaLabel={metrics.keep === null ? tr('خلّوه: لا أصوات بعد') : tr('خلّوه {0}%', metrics.keep)} /><div className="text-xs text-slate-400">{tr('خلّوه')}</div></div>
+                  <div className="rounded-xl p-3 bg-white/5"><PackageOpen className="w-4 h-4 text-gold-300 mx-auto" /><div className="text-xs font-black mt-1">{metrics.remaining ?? <InfinityIcon className="w-4 h-4 mx-auto" aria-hidden="true" />}</div><div className="text-xs text-slate-400">{metrics.remaining === null ? tr('بلا سقف') : tr('متبقي')}</div></div>
                 </div>
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => setSelectedLaunch(featured)} className="flex-1 py-3 rounded-xl bg-gold-500 text-slate-950 text-xs font-black flex items-center justify-center gap-2"><ShoppingBag className="w-4 h-4" /> اطلب التجربة</button>
-                  <button type="button" onClick={() => setPassport({ productId: featuredProduct.id, launchId: featured.id })} className="mj-passport-btn" aria-label={`جواز المنتج: ${featuredProduct.publicName}`}><Stamp className="w-4 h-4" aria-hidden="true" /><span>الجواز</span></button>
-                  <button type="button" onClick={handleKeepVote} className="px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-black text-emerald-300 flex items-center gap-2"><Heart className="w-4 h-4" /> خلوه</button>
+                  <button type="button" onClick={() => setSelectedLaunch(featured)} className="flex-1 py-3 rounded-xl bg-gold-500 text-slate-950 text-xs font-black flex items-center justify-center gap-2"><ShoppingBag className="w-4 h-4" /> {tr('اطلب التجربة')}</button>
+                  <button type="button" onClick={() => setPassport({ productId: featuredProduct.id, launchId: featured.id })} className="mj-passport-btn" aria-label={tr('جواز المنتج: {0}', featuredProduct.publicName)}><Stamp className="w-4 h-4" aria-hidden="true" /><span>{tr('الجواز')}</span></button>
+                  <button type="button" onClick={handleKeepVote} className="px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-black text-emerald-300 flex items-center gap-2"><Heart className="w-4 h-4" /> {tr('خلوه')}</button>
                 </div>
                 {voteMessage && <div role="status" className={`rounded-xl p-3 text-xs font-bold border ${voteOk ? 'bg-emerald-500/10 border-emerald-400/20 text-emerald-300' : 'bg-rose-500/10 border-rose-400/20 text-rose-200'}`}>{voteMessage}</div>}
               </div>
@@ -302,7 +303,7 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
           )}
           {!featured && (
             <div className="rounded-[28px] min-h-72 bg-slate-950/45 border border-dashed border-white/15 grid place-items-center p-8 text-center">
-              <div className="space-y-4 max-w-sm"><div className="w-16 h-16 mx-auto rounded-3xl bg-gold-500/10 border border-gold-300/20 grid place-items-center"><PackageOpen className="w-8 h-8 text-gold-300" /></div><h2 className="text-xl font-black">الإطلاق القادم يُجهّز الآن</h2><p className="text-xs text-slate-400 leading-6">لا نعرض منتجات غير مكتملة. يظهر أول إطلاق هنا بعد اجتياز الاختبار والامتثال وبوابة الإطلاق.</p></div>
+              <div className="space-y-4 max-w-sm"><div className="w-16 h-16 mx-auto rounded-3xl bg-gold-500/10 border border-gold-300/20 grid place-items-center"><PackageOpen className="w-8 h-8 text-gold-300" /></div><h2 className="text-xl font-black">{tr('الإطلاق القادم يُجهّز الآن')}</h2><p className="text-xs text-slate-400 leading-6">{tr('لا نعرض منتجات غير مكتملة. يظهر أول إطلاق هنا بعد اجتياز الاختبار والامتثال وبوابة الإطلاق.')}</p></div>
             </div>
           )}
         </div>
@@ -311,16 +312,16 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
       {!book && upcomingLaunches[0] && <UpcomingDropStrip launch={upcomingLaunches[0]} onOpenLaunch={setSelectedLaunch} onOpened={() => setTick(t => t + 1)} />}
 
       {!book && <section className="space-y-5">
-        <div className="flex items-center justify-between gap-4"><div><h2 className="text-2xl font-black">الإطلاقات الحالية</h2><p className="text-xs text-slate-400 mt-1">منتجات محدودة، تجريبية، موسمية أو مرشحة للدخول الدائم.</p></div><div className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-400 whitespace-nowrap shrink-0">{arCount(launches.length, AR.launch)}</div></div>
+        <div className="flex items-center justify-between gap-4"><div><h2 className="text-2xl font-black">{tr('الإطلاقات الحالية')}</h2><p className="text-xs text-slate-400 mt-1">{tr('منتجات محدودة، تجريبية، موسمية أو مرشحة للدخول الدائم.')}</p></div><div className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-400 whitespace-nowrap shrink-0">{arCount(launches.length, AR.launch)}</div></div>
         <div className="grid sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {launches.slice(0, LAUNCHES_VISIBLE).map(renderLaunchCard)}
-          {!launches.length && <div className="md:col-span-2 lg:col-span-3 rounded-3xl p-8 border border-dashed border-white/15 bg-white/[0.02] text-center"><Sparkles className="w-7 h-7 text-gold-300 mx-auto" /><div className="font-black mt-3">لا توجد إطلاقات متاحة حاليًا</div><div className="text-xs text-slate-400 mt-2">لن يظهر زر الطلب قبل اكتمال الجاهزية وربط الدفع.</div></div>}
+          {!launches.length && <div className="md:col-span-2 lg:col-span-3 rounded-3xl p-8 border border-dashed border-white/15 bg-white/[0.02] text-center"><Sparkles className="w-7 h-7 text-gold-300 mx-auto" /><div className="font-black mt-3">{tr('لا توجد إطلاقات متاحة حاليًا')}</div><div className="text-xs text-slate-400 mt-2">{tr('لن يظهر زر الطلب قبل اكتمال الجاهزية وربط الدفع.')}</div></div>}
         </div>
         {launches.length > LAUNCHES_VISIBLE && (
           <details className="group rounded-2xl border border-white/10 glass-card">
             <summary className="flex items-center gap-2 min-h-11 px-4 py-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden font-bold text-slate-200 text-sm">
               <Store className="w-4 h-4 text-gold-400" aria-hidden="true" />
-              <span className="flex-1">عرض المزيد ({launches.length - LAUNCHES_VISIBLE})</span>
+              <span className="flex-1">{tr('عرض المزيد (')}{launches.length - LAUNCHES_VISIBLE})</span>
               <ChevronDown className="w-4 h-4 text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true" />
             </summary>
             <div className="grid sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-5 p-4 pt-2">
@@ -332,9 +333,9 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
 
       <section className="majal-leaf-aside grid md:grid-cols-3 gap-4">
         {[
-          { icon: <BadgeCheck className="w-5 h-5 text-emerald-300" />, title: 'هوية المبدع ظاهرة', text: 'تتعرف على صاحب المنتج وقصته بدل منتج مجهول المصدر داخل المنصة.' },
-          { icon: <Store className="w-5 h-5 text-sky-300" />, title: 'منشأة مرخّصة', text: 'الإنتاج والبيع التجاري يتمان من خلال الشريك المرخّص.' },
-          { icon: <TrendingUp className="w-5 h-5 text-gold-300" />, title: 'صوتك له قيمة', text: 'التقييم وتصويت «خلوه» يساعدان في قرار استمرار المنتج فعليًا.' }
+          { icon: <BadgeCheck className="w-5 h-5 text-emerald-300" />, title: tr('هوية المبدع ظاهرة'), text: tr('تتعرف على صاحب المنتج وقصته بدل منتج مجهول المصدر داخل المنصة.') },
+          { icon: <Store className="w-5 h-5 text-sky-300" />, title: tr('منشأة مرخّصة'), text: tr('الإنتاج والبيع التجاري يتمان من خلال الشريك المرخّص.') },
+          { icon: <TrendingUp className="w-5 h-5 text-gold-300" />, title: tr('صوتك له قيمة'), text: tr('التقييم وتصويت «خلوه» يساعدان في قرار استمرار المنتج فعليًا.') }
         ].map((item, idx) => <div key={idx} className="glass-card rounded-2xl p-4 sm:p-5 border border-white/10"><div className="flex items-center gap-3 sm:block"><span className="shrink-0">{item.icon}</span><h3 className="font-black sm:mt-4">{item.title}</h3></div><p className="text-xs text-slate-400 leading-6 mt-2">{item.text}</p></div>)}
       </section>
 
@@ -347,8 +348,8 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
       {selectedLaunch && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
           <div ref={orderDialogRef} role="dialog" aria-modal="true" aria-labelledby="consumer-order-title" className="glass-panel w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-[28px] p-6 border border-white/15 shadow-2xl space-y-5 relative">
-            <button type="button" aria-label="إغلاق نافذة الطلب" onClick={closeOrderModal} className="absolute top-4 end-4 p-2 rounded-full bg-white/5 text-slate-400 hover:text-white"><X className="w-4 h-4" /></button>
-            <div><span className="text-xs text-gold-300 font-black">إطلاق من مجال</span><h3 id="consumer-order-title" className="text-xl font-black mt-1">{selectedLaunch.title}</h3></div>
+            <button type="button" aria-label={tr('إغلاق نافذة الطلب')} onClick={closeOrderModal} className="absolute top-4 end-4 p-2 rounded-full bg-white/5 text-slate-400 hover:text-white"><X className="w-4 h-4" /></button>
+            <div><span className="text-xs text-gold-300 font-black">{tr('إطلاق من مجال')}</span><h3 id="consumer-order-title" className="text-xl font-black mt-1">{selectedLaunch.title}</h3></div>
 
             <DropCheckout launch={selectedLaunch} acquisitionSource={acquisitionSource} />
           </div>

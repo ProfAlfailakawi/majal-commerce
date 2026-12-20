@@ -1,4 +1,5 @@
 import React from 'react';
+import { tr } from '../../i18n';
 
 // A structural skeleton — not a bare "loading…" line — so a surface switch reads as
 // a live workspace assembling itself rather than a frozen screen. Shapes mirror the
@@ -18,7 +19,7 @@ export const SurfaceFallback = () => (
     aria-live="polite"
     className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6 animate-in fade-in duration-300" data-fade
   >
-    <span className="sr-only">جاري تحميل مساحة العمل…</span>
+    <span className="sr-only">{tr('جاري تحميل مساحة العمل…')}</span>
 
     {/* Hero band */}
     <Block className="h-40 sm:h-44" />

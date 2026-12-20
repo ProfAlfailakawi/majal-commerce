@@ -9,6 +9,7 @@ import {
 } from '../types/majal';
 import { hasPermission } from './permissions';
 import { statusLabel } from './statusLabels';
+import { tr } from '../i18n';
 
 type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH';
 
@@ -33,9 +34,9 @@ const guardrail = (code: string, label: string, enforcedBy: IntelligenceGuardrai
 });
 
 const financialLegalGuardrails = [
-  guardrail('NO_CONTRACT_EXECUTION', 'لا يوقع أو ينشئ أثرًا قانونيًا.', 'LEGAL_COUNSEL'),
-  guardrail('NO_FINANCIAL_DECISION', 'لا يعتمد عرضًا أو تسوية أو سعرًا نيابة عن الأطراف.', 'FINANCE'),
-  guardrail('NO_PERMISSION_CHANGE', 'لا يمنح أو يرفع صلاحيات المستويات 1 و2 و3.', 'SYSTEM')
+  guardrail('NO_CONTRACT_EXECUTION', tr('لا يوقع أو ينشئ أثرًا قانونيًا.'), 'LEGAL_COUNSEL'),
+  guardrail('NO_FINANCIAL_DECISION', tr('لا يعتمد عرضًا أو تسوية أو سعرًا نيابة عن الأطراف.'), 'FINANCE'),
+  guardrail('NO_PERMISSION_CHANGE', tr('لا يمنح أو يرفع صلاحيات المستويات 1 و2 و3.'), 'SYSTEM')
 ];
 
 export function marketQueryForProduct(product: CreatorProduct, region = 'Kuwait'): string {
@@ -60,22 +61,22 @@ export function buildDealRoomCopilot(args: {
 }): DealRoomCopilotIntelligence {
   const latestOffer = args.offers[0] || args.collaboration.currentOffer;
   const optionSummaries = args.offers.slice(0, 3).map(offer =>
-    `V${offer.version}: سعر ${offer.sellingPriceKwd.toFixed(3)} د.ك، نسبة المبدع ${offer.creatorRoyaltyRatePercent}%، رسوم المنصة ${offer.platformFeePercent}%، مدة ${offer.termMonths} شهر.`
+    tr('V{0}: سعر {1} د.ك، نسبة المبدع {2}%، رسوم المنصة {3}%، مدة {4} شهر.', offer.version, offer.sellingPriceKwd.toFixed(3), offer.creatorRoyaltyRatePercent, offer.platformFeePercent, offer.termMonths)
   );
   const risks: { level: RiskLevel; text: string }[] = [];
-  if (!latestOffer) risks.push({ level: 'MEDIUM', text: 'لا يوجد عرض تجاري قابل للمقارنة.' });
-  if (latestOffer && latestOffer.creatorRoyaltyRatePercent + latestOffer.platformFeePercent >= 45) risks.push({ level: 'HIGH', text: 'مجموع النسب قد يضغط هامش المنشأة ويحتاج مراجعة مالية.' });
-  if (!args.gatePassed) risks.push({ level: 'MEDIUM', text: 'بوابة الإطلاق ليست مكتملة؛ لا يصلح اعتبار الصفقة جاهزة للإطلاق.' });
-  if (args.collaboration.contract?.status !== 'FULLY_SIGNED') risks.push({ level: 'HIGH', text: 'العقد غير مكتمل التوقيع؛ أي تنفيذ تجاري يحتاج المسار القانوني الحالي.' });
+  if (!latestOffer) risks.push({ level: 'MEDIUM', text: tr('لا يوجد عرض تجاري قابل للمقارنة.') });
+  if (latestOffer && latestOffer.creatorRoyaltyRatePercent + latestOffer.platformFeePercent >= 45) risks.push({ level: 'HIGH', text: tr('مجموع النسب قد يضغط هامش المنشأة ويحتاج مراجعة مالية.') });
+  if (!args.gatePassed) risks.push({ level: 'MEDIUM', text: tr('بوابة الإطلاق ليست مكتملة؛ لا يصلح اعتبار الصفقة جاهزة للإطلاق.') });
+  if (args.collaboration.contract?.status !== 'FULLY_SIGNED') risks.push({ level: 'HIGH', text: tr('العقد غير مكتمل التوقيع؛ أي تنفيذ تجاري يحتاج المسار القانوني الحالي.') });
 
   return {
-    summary: `${args.product?.publicName || 'منتج'} مع ${args.host?.commercialName || 'منشأة'} في مرحلة ${statusLabel(args.collaboration.stage)}. التحليل يلخص ولا يقرر.`,
-    optionSummaries: optionSummaries.length ? optionSummaries : ['لا توجد خيارات عروض محفوظة.'],
+    summary: tr('{0} مع {1} في مرحلة {2}. التحليل يلخص ولا يقرر.', args.product?.publicName || tr('منتج'), args.host?.commercialName || tr('منشأة'), statusLabel(args.collaboration.stage)),
+    optionSummaries: optionSummaries.length ? optionSummaries : [tr('لا توجد خيارات عروض محفوظة.')],
     risks,
     openQuestions: [
-      'هل الشروط الحالية راجعها الطرف المالي المخول؟',
-      'هل نسخة الوصفة الإنتاجية معتمدة من المختبر؟',
-      'هل العقد النهائي مطابق للتفاهم التجاري الأخير؟'
+      tr('هل الشروط الحالية راجعها الطرف المالي المخول؟'),
+      tr('هل نسخة الوصفة الإنتاجية معتمدة من المختبر؟'),
+      tr('هل العقد النهائي مطابق للتفاهم التجاري الأخير؟')
     ],
     blockedActions: financialLegalGuardrails
   };

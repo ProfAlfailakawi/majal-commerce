@@ -40,6 +40,7 @@ import {
   type IdentitySurface
 } from '../../lib/linkedSignInClient';
 import { MajalLoader } from '../brand/MajalLoader';
+import { tr } from '../../i18n';
 
 /** علامتا Apple وGoogle كما تشترطهما إرشادات كلٍّ منهما (ألوان Google رموز `--idp-google-*` في src/index.css). */
 function AppleMark() {
@@ -175,28 +176,28 @@ export const LinkedSignInButtons: React.FC<{
   if (!showButtons && !error && !pendingMfa && busy !== 'return') return null;
 
   return (
-    <div className="space-y-2.5" role="group" aria-label="الدخول بحساب مربوط">
+    <div className="space-y-2.5" role="group" aria-label={tr('الدخول بحساب مربوط')}>
       {busy === 'return' && !pendingMfa && <div role="status" className="flex items-center justify-center gap-2 text-xs text-slate-300"><MajalLoader size={16} label={identityMessage('continue')} /><span>{identityMessage('continue')}</span></div>}
       {showButtons && <>
-        <div className="flex items-center gap-3 text-xs text-slate-400" aria-hidden="true"><span className="h-px flex-1 bg-white/10" /><span>أو</span><span className="h-px flex-1 bg-white/10" /></div>
+        <div className="flex items-center gap-3 text-xs text-slate-400" aria-hidden="true"><span className="h-px flex-1 bg-white/10" /><span>{tr('أو')}</span><span className="h-px flex-1 bg-white/10" /></div>
         <div className="grid grid-cols-2 gap-2">
           {visible.map(provider => {
             const Mark = MARK[provider];
             return (
               <button key={provider} type="button" className={providerButton} disabled={disabled || Boolean(busy)} aria-busy={busy === provider} onClick={() => void start(provider)}>
-                <Mark /><span>الدخول عبر {PROVIDER_NAME[provider]}</span>
+                <Mark /><span>{tr('الدخول عبر')} {PROVIDER_NAME[provider]}</span>
               </button>
             );
           })}
         </div>
-        <p className="text-xs text-slate-400 leading-5 linked-signin-hint">لمن ربط حسابه من «أمان الحساب» بعد الدخول بكلمة المرور.</p>
+        <p className="text-xs text-slate-400 leading-5 linked-signin-hint">{tr('لمن ربط حسابه من «أمان الحساب» بعد الدخول بكلمة المرور.')}</p>
       </>}
       {pendingMfa && <div className="space-y-2">
         <label className="block space-y-1.5">
-          <span className="text-xs font-bold text-slate-200">رمز المصادقة الثنائية</span>
+          <span className="text-xs font-bold text-slate-200">{tr('رمز المصادقة الثنائية')}</span>
           <input inputMode="numeric" pattern="[0-9]{6}" value={mfaCode} onChange={event => setMfaCode(event.target.value.replace(/\D/g, '').slice(0, 6))} autoComplete="one-time-code" maxLength={6} dir="ltr" className="w-full rounded-xl bg-slate-950/55 border border-white/10 px-4 py-3 text-xl tracking-[0.4em] text-center text-slate-100 outline-none focus:border-gold-300/50 focus-visible:ring-2 focus-visible:ring-gold-300" />
         </label>
-        <button type="button" onClick={() => void submitMfa()} disabled={mfaCode.length !== 6 || busy === 'return'} aria-busy={busy === 'return'} className="w-full px-4 py-2.5 rounded-xl bg-gold-500 text-slate-950 font-black text-sm disabled:opacity-50 cursor-pointer">تحقق وادخل</button>
+        <button type="button" onClick={() => void submitMfa()} disabled={mfaCode.length !== 6 || busy === 'return'} aria-busy={busy === 'return'} className="w-full px-4 py-2.5 rounded-xl bg-gold-500 text-slate-950 font-black text-sm disabled:opacity-50 cursor-pointer">{tr('تحقق وادخل')}</button>
       </div>}
       {error && <div role="alert" className="rounded-xl bg-rose-500/10 border border-rose-400/20 px-4 py-2.5 text-xs text-rose-200 leading-5">{error}</div>}
     </div>
@@ -309,33 +310,33 @@ export const LinkedAccountsSection: React.FC = () => {
   return (
     <section className="border-t border-white/10 pt-5 space-y-3" aria-labelledby="linked-accounts-title">
       <div>
-        <h3 id="linked-accounts-title" className="text-sm font-black text-slate-100">الدخول عبر Apple أو Google</h3>
-        <p className="text-xs text-slate-400 leading-6 mt-1">اربط حساب Apple أو Google بحسابك هذا لتدخل به بلمسة. لا يُنشئ الربط حساباً جديداً، ويُلغى تلقائياً عند تغيير كلمة المرور.</p>
+        <h3 id="linked-accounts-title" className="text-sm font-black text-slate-100">{tr('الدخول عبر Apple أو Google')}</h3>
+        <p className="text-xs text-slate-400 leading-6 mt-1">{tr('اربط حساب Apple أو Google بحسابك هذا لتدخل به بلمسة. لا يُنشئ الربط حساباً جديداً، ويُلغى تلقائياً عند تغيير كلمة المرور.')}</p>
       </div>
 
       {links.map(row => {
         const Mark = MARK[row.provider];
         return (
           <div key={row.provider} className="flex items-center justify-between gap-3 rounded-2xl p-3 bg-white/[0.03] border border-white/10">
-            <div className="flex items-center gap-2 min-w-0 text-slate-100"><Mark /><div className="min-w-0"><div className="text-xs font-bold">حساب {PROVIDER_NAME[row.provider]}</div><div className="text-xs text-slate-400 truncate" dir="ltr">{row.label}</div></div></div>
-            <button type="button" onClick={() => void unlink(row.provider)} disabled={busy} className="px-3 py-2 rounded-xl border border-white/10 text-slate-200 text-xs font-bold flex items-center gap-1.5 hover:bg-white/5 disabled:opacity-50 cursor-pointer"><Unlink className="w-3.5 h-3.5" aria-hidden="true" />إلغاء الربط</button>
+            <div className="flex items-center gap-2 min-w-0 text-slate-100"><Mark /><div className="min-w-0"><div className="text-xs font-bold">{tr('حساب')} {PROVIDER_NAME[row.provider]}</div><div className="text-xs text-slate-400 truncate" dir="ltr">{row.label}</div></div></div>
+            <button type="button" onClick={() => void unlink(row.provider)} disabled={busy} className="px-3 py-2 rounded-xl border border-white/10 text-slate-200 text-xs font-bold flex items-center gap-1.5 hover:bg-white/5 disabled:opacity-50 cursor-pointer"><Unlink className="w-3.5 h-3.5" aria-hidden="true" />{tr('إلغاء الربط')}</button>
           </div>
         );
       })}
 
       {canLink && linkable.length > 0 && (linking ? <div className="rounded-2xl p-4 bg-white/[0.03] border border-white/10 space-y-3">
         <label className="block space-y-2">
-          <span className="text-xs font-bold text-slate-200">أكّد كلمة المرور لربط حساب {PROVIDER_NAME[linking]}</span>
+          <span className="text-xs font-bold text-slate-200">{tr('أكّد كلمة المرور لربط حساب')} {PROVIDER_NAME[linking]}</span>
           <input type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} maxLength={128} dir="ltr" className="w-full rounded-xl bg-slate-950/60 border border-white/10 p-3 text-slate-100 outline-none focus:border-gold-300/50 focus-visible:ring-2 focus-visible:ring-gold-300" />
         </label>
         <div className="flex gap-2">
-          <button type="button" onClick={() => { setLinking(null); setPassword(''); }} disabled={busy} className="flex-1 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-200 font-black text-xs">إلغاء</button>
-          <button type="button" onClick={() => void startLink(linking)} disabled={busy || !password} aria-busy={busy} className="flex-1 px-4 py-2.5 rounded-xl bg-gold-500 text-slate-950 font-black text-xs disabled:opacity-50">{busy ? 'جارٍ الفتح…' : 'متابعة الربط'}</button>
+          <button type="button" onClick={() => { setLinking(null); setPassword(''); }} disabled={busy} className="flex-1 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-200 font-black text-xs">{tr('إلغاء')}</button>
+          <button type="button" onClick={() => void startLink(linking)} disabled={busy || !password} aria-busy={busy} className="flex-1 px-4 py-2.5 rounded-xl bg-gold-500 text-slate-950 font-black text-xs disabled:opacity-50">{busy ? tr('جارٍ الفتح…') : tr('متابعة الربط')}</button>
         </div>
       </div> : <div className="grid grid-cols-2 gap-2">
         {linkable.map(provider => {
           const Mark = MARK[provider];
-          return <button key={provider} type="button" onClick={() => { setLinking(provider); setNotice(null); }} disabled={busy} className={providerButton}><Mark /><Link2 className="w-3.5 h-3.5" aria-hidden="true" /><span>ربط {PROVIDER_NAME[provider]}</span></button>;
+          return <button key={provider} type="button" onClick={() => { setLinking(provider); setNotice(null); }} disabled={busy} className={providerButton}><Mark /><Link2 className="w-3.5 h-3.5" aria-hidden="true" /><span>{tr('ربط')} {PROVIDER_NAME[provider]}</span></button>;
         })}
       </div>)}
 

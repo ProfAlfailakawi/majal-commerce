@@ -27,6 +27,7 @@ import {
   INITIAL_RECIPE_GRANTS, INITIAL_COMPLIANCE,
 } from './seedData';
 import { STAGE_ORDER } from '../lib/collaborationPhases';
+import { tr } from '../i18n';
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const day = 86_400_000;
@@ -48,52 +49,52 @@ function makeRandom(seed: number): () => number {
 const pick = <T>(items: readonly T[], index: number): T => items[index % items.length];
 
 const CREATORS: ReadonlyArray<readonly [string, string, string, string]> = [
-  ['أم عبدالعزيز', 'حلويات كويتية تقليدية', 'العاصمة، الكويت', 'وصفات بيت انتقلت من الجدة، أول مرة تنزل السوق بكمية تجارية.'],
-  ['بيت الدرويش', 'مخبوزات ومعجنات', 'حولي، الكويت', 'مخبز بيتي صغير كبر على طلبات الدواوين والمناسبات.'],
-  ['مطبخ نورة', 'أكل كويتي بيتي', 'الفروانية، الكويت', 'وجبات جاهزة بنفس طعم البيت، بدون نكهات صناعية.'],
-  ['حلويات الهيل', 'حلويات مطوّرة', 'الجهراء، الكويت', 'خلطة هيل وزعفران ثابتة من 12 سنة، ما تغيرت ولا مرة.'],
-  ['شيف بدر', 'صلصات وتوابل', 'مبارك الكبير، الكويت', 'دقّوس وصلصات محمّصة بالبيت، وصلت المطاعم قبل ما توصل الرفوف.'],
-  ['أم جاسم', 'مشروبات تقليدية', 'الأحمدي، الكويت', 'سوبيا ولبن وشراب رمضاني يُعبّأ طازج كل يوم.'],
-  ['فرن الرملة', 'خبز وفطائر', 'حولي، الكويت', 'خبز تنور يومي على الطريقة القديمة، بفرن حجري.'],
-  ['حلا الديرة', 'كيك وحلا بارد', 'العاصمة، الكويت', 'حلا بارد كويتي بطبقات، بدأ من طلبات الأهل.'],
-  ['مطبخ الوالدة', 'مقبلات ومخللات', 'الفروانية، الكويت', 'مخلل ومقبلات بيتية بنِسَب ما تتغير.'],
-  ['شيف مشاري', 'برجر ومشاوي', 'الأحمدي، الكويت', 'وصفة برجر بتتبيلة بيتية طوّرها على مدى سنتين.'],
-  ['حلويات أم فهد', 'تمر ومعمول', 'الجهراء، الكويت', 'معمول تمر بحشوة خلاص، بنفس عجينة الجدة.'],
-  ['بيت القهوة', 'قهوة وتحميص', 'العاصمة، الكويت', 'تحميص قهوة عربية على درجة ثابتة، هيل وزعفران بنسبة مضبوطة.'],
+  [tr('أم عبدالعزيز'), tr('حلويات كويتية تقليدية'), tr('العاصمة، الكويت'), tr('وصفات بيت انتقلت من الجدة، أول مرة تنزل السوق بكمية تجارية.')],
+  [tr('بيت الدرويش'), tr('مخبوزات ومعجنات'), tr('حولي، الكويت'), tr('مخبز بيتي صغير كبر على طلبات الدواوين والمناسبات.')],
+  [tr('مطبخ نورة'), tr('أكل كويتي بيتي'), tr('الفروانية، الكويت'), tr('وجبات جاهزة بنفس طعم البيت، بدون نكهات صناعية.')],
+  [tr('حلويات الهيل'), tr('حلويات مطوّرة'), tr('الجهراء، الكويت'), tr('خلطة هيل وزعفران ثابتة من 12 سنة، ما تغيرت ولا مرة.')],
+  [tr('شيف بدر'), tr('صلصات وتوابل'), tr('مبارك الكبير، الكويت'), tr('دقّوس وصلصات محمّصة بالبيت، وصلت المطاعم قبل ما توصل الرفوف.')],
+  [tr('أم جاسم'), tr('مشروبات تقليدية'), tr('الأحمدي، الكويت'), tr('سوبيا ولبن وشراب رمضاني يُعبّأ طازج كل يوم.')],
+  [tr('فرن الرملة'), tr('خبز وفطائر'), tr('حولي، الكويت'), tr('خبز تنور يومي على الطريقة القديمة، بفرن حجري.')],
+  [tr('حلا الديرة'), tr('كيك وحلا بارد'), tr('العاصمة، الكويت'), tr('حلا بارد كويتي بطبقات، بدأ من طلبات الأهل.')],
+  [tr('مطبخ الوالدة'), tr('مقبلات ومخللات'), tr('الفروانية، الكويت'), tr('مخلل ومقبلات بيتية بنِسَب ما تتغير.')],
+  [tr('شيف مشاري'), tr('برجر ومشاوي'), tr('الأحمدي، الكويت'), tr('وصفة برجر بتتبيلة بيتية طوّرها على مدى سنتين.')],
+  [tr('حلويات أم فهد'), tr('تمر ومعمول'), tr('الجهراء، الكويت'), tr('معمول تمر بحشوة خلاص، بنفس عجينة الجدة.')],
+  [tr('بيت القهوة'), tr('قهوة وتحميص'), tr('العاصمة، الكويت'), tr('تحميص قهوة عربية على درجة ثابتة، هيل وزعفران بنسبة مضبوطة.')],
 ];
 
 const HOSTS: ReadonlyArray<readonly [string, HostBusiness['businessType'], string, string]> = [
-  ['مطابخ القبلة المركزية', 'CENTRAL_KITCHEN', 'مطبخ مركزي كويتي مرخّص', 'بيوت الكويت والدواوين'],
-  ['مخبز السالمية الحديث', 'BAKERY', 'مخبز حديث بخط إنتاج يومي', 'العائلات وسوق التوصيل'],
-  ['مطعم الشرق التراثي', 'RESTAURANT', 'مطعم كويتي تراثي في قلب العاصمة', 'زوار المطاعم والسياحة الداخلية'],
-  ['كافيه الرملة', 'CAFE', 'كافيه محلي بحضور قوي في حولي', 'الشباب ورواد المقاهي'],
-  ['مصنع الخليج للأغذية', 'FACTORY', 'مصنع أغذية معتمد بشهادات سلامة', 'سلاسل التجزئة والجملة'],
-  ['مطابخ الفروانية السحابية', 'CENTRAL_KITCHEN', 'مطبخ سحابي يشغّل عدة علامات', 'تطبيقات التوصيل'],
-  ['مخبز الجهراء البلدي', 'BAKERY', 'مخبز بلدي بخبرة 25 سنة', 'أهالي المحافظة والمناسبات'],
-  ['مطعم الأحمدي البحري', 'RESTAURANT', 'مطعم بحري بخط إنتاج منفصل للحلويات', 'العائلات ومحبي المأكولات البحرية'],
+  [tr('مطابخ القبلة المركزية'), 'CENTRAL_KITCHEN', tr('مطبخ مركزي كويتي مرخّص'), tr('بيوت الكويت والدواوين')],
+  [tr('مخبز السالمية الحديث'), 'BAKERY', tr('مخبز حديث بخط إنتاج يومي'), tr('العائلات وسوق التوصيل')],
+  [tr('مطعم الشرق التراثي'), 'RESTAURANT', tr('مطعم كويتي تراثي في قلب العاصمة'), tr('زوار المطاعم والسياحة الداخلية')],
+  [tr('كافيه الرملة'), 'CAFE', tr('كافيه محلي بحضور قوي في حولي'), tr('الشباب ورواد المقاهي')],
+  [tr('مصنع الخليج للأغذية'), 'FACTORY', tr('مصنع أغذية معتمد بشهادات سلامة'), tr('سلاسل التجزئة والجملة')],
+  [tr('مطابخ الفروانية السحابية'), 'CENTRAL_KITCHEN', tr('مطبخ سحابي يشغّل عدة علامات'), tr('تطبيقات التوصيل')],
+  [tr('مخبز الجهراء البلدي'), 'BAKERY', tr('مخبز بلدي بخبرة 25 سنة'), tr('أهالي المحافظة والمناسبات')],
+  [tr('مطعم الأحمدي البحري'), 'RESTAURANT', tr('مطعم بحري بخط إنتاج منفصل للحلويات'), tr('العائلات ومحبي المأكولات البحرية')],
 ];
 
-const AREAS = ['العاصمة', 'حولي', 'الفروانية', 'الأحمدي', 'الجهراء', 'مبارك الكبير'];
+const AREAS = [tr('العاصمة'), tr('حولي'), tr('الفروانية'), tr('الأحمدي'), tr('الجهراء'), tr('مبارك الكبير')];
 
 const PRODUCTS: ReadonlyArray<readonly [string, string, string, number, number]> = [
-  ['قرص عقيلي بالزعفران', 'حلويات', 'قرص عقيلي هش بالزعفران والهيل بوجه ذهبي.', 1.15, 4.5],
-  ['مجبوس دجاج بيتي', 'وجبات', 'مجبوس دجاج بأرز بسمتي وبهارات محمّصة في البيت.', 1.1, 3.25],
-  ['سوبيا التمر', 'مشروبات', 'سوبيا كويتية باردة محلّاة بالتمر مع هيل.', 0.65, 2.25],
-  ['معمول تمر خلاص', 'حلويات', 'معمول بعجينة سمن بلدي وحشوة تمر خلاص.', 0.85, 3.0],
-  ['دقّوس محمّص', 'صلصات', 'دقّوس طماطم محمّص بالثوم والكزبرة.', 0.35, 1.5],
-  ['خبز تنور حجري', 'مخبوزات', 'خبز تنور يومي مخبوز على حجر.', 0.2, 0.75],
-  ['لقيمات بدبس التمر', 'حلويات', 'لقيمات مقرمشة بدبس تمر كويتي.', 0.55, 2.0],
-  ['برجر التتبيلة البيتية', 'وجبات', 'برجر لحم طازج بتتبيلة محضّرة بالبيت.', 1.45, 4.25],
-  ['حلا الديرة البارد', 'حلويات', 'حلا بارد بطبقات قشطة وبسكويت.', 0.95, 3.5],
-  ['مخلل الوالدة', 'مقبلات', 'مخلل خضار بيتي بنِسَب ثابتة.', 0.4, 1.75],
-  ['قهوة عربية محمّصة', 'مشروبات', 'قهوة عربية بتحميص فاتح وهيل وزعفران.', 0.7, 2.75],
-  ['بلاليط بالبيض', 'وجبات', 'بلاليط كويتي بالشعيرية الحلوة والبيض.', 0.6, 2.5],
-  ['غريبة الهيل', 'حلويات', 'غريبة سائحة بالهيل والسمن البلدي.', 0.5, 2.25],
-  ['رقاق باللحم', 'مخبوزات', 'رقاق رقيق محشو لحم متبّل.', 0.75, 2.75],
-  ['شراب الليمون بالنعناع', 'مشروبات', 'شراب ليمون طازج بالنعناع بدون مركزات.', 0.3, 1.5],
-  ['كبة بالصنوبر', 'وجبات', 'كبة محشوة لحم وصنوبر مقلية طازجة.', 1.05, 3.75],
-  ['عصيدة بالتمر', 'حلويات', 'عصيدة كويتية بدبس التمر والسمن.', 0.65, 2.5],
-  ['صلصة الشطة البيتية', 'صلصات', 'شطة حارة بخلطة فلفل مجفف.', 0.3, 1.25],
+  [tr('قرص عقيلي بالزعفران'), tr('حلويات'), tr('قرص عقيلي هش بالزعفران والهيل بوجه ذهبي.'), 1.15, 4.5],
+  [tr('مجبوس دجاج بيتي'), tr('وجبات'), tr('مجبوس دجاج بأرز بسمتي وبهارات محمّصة في البيت.'), 1.1, 3.25],
+  [tr('سوبيا التمر'), tr('مشروبات'), tr('سوبيا كويتية باردة محلّاة بالتمر مع هيل.'), 0.65, 2.25],
+  [tr('معمول تمر خلاص'), tr('حلويات'), tr('معمول بعجينة سمن بلدي وحشوة تمر خلاص.'), 0.85, 3.0],
+  [tr('دقّوس محمّص'), tr('صلصات'), tr('دقّوس طماطم محمّص بالثوم والكزبرة.'), 0.35, 1.5],
+  [tr('خبز تنور حجري'), tr('مخبوزات'), tr('خبز تنور يومي مخبوز على حجر.'), 0.2, 0.75],
+  [tr('لقيمات بدبس التمر'), tr('حلويات'), tr('لقيمات مقرمشة بدبس تمر كويتي.'), 0.55, 2.0],
+  [tr('برجر التتبيلة البيتية'), tr('وجبات'), tr('برجر لحم طازج بتتبيلة محضّرة بالبيت.'), 1.45, 4.25],
+  [tr('حلا الديرة البارد'), tr('حلويات'), tr('حلا بارد بطبقات قشطة وبسكويت.'), 0.95, 3.5],
+  [tr('مخلل الوالدة'), tr('مقبلات'), tr('مخلل خضار بيتي بنِسَب ثابتة.'), 0.4, 1.75],
+  [tr('قهوة عربية محمّصة'), tr('مشروبات'), tr('قهوة عربية بتحميص فاتح وهيل وزعفران.'), 0.7, 2.75],
+  [tr('بلاليط بالبيض'), tr('وجبات'), tr('بلاليط كويتي بالشعيرية الحلوة والبيض.'), 0.6, 2.5],
+  [tr('غريبة الهيل'), tr('حلويات'), tr('غريبة سائحة بالهيل والسمن البلدي.'), 0.5, 2.25],
+  [tr('رقاق باللحم'), tr('مخبوزات'), tr('رقاق رقيق محشو لحم متبّل.'), 0.75, 2.75],
+  [tr('شراب الليمون بالنعناع'), tr('مشروبات'), tr('شراب ليمون طازج بالنعناع بدون مركزات.'), 0.3, 1.5],
+  [tr('كبة بالصنوبر'), tr('وجبات'), tr('كبة محشوة لحم وصنوبر مقلية طازجة.'), 1.05, 3.75],
+  [tr('عصيدة بالتمر'), tr('حلويات'), tr('عصيدة كويتية بدبس التمر والسمن.'), 0.65, 2.5],
+  [tr('صلصة الشطة البيتية'), tr('صلصات'), tr('شطة حارة بخلطة فلفل مجفف.'), 0.3, 1.25],
 ];
 
 /* Only the dish illustrations that ship in /public are referenced; no new asset is invented. */
@@ -123,19 +124,19 @@ const PRODUCT_STATUSES: CreatorProduct['status'][] = [
 ];
 
 const CUSTOMER_NAMES = [
-  'عبدالله ا.', 'دانة م.', 'فهد ع.', 'مريم س.', 'ناصر خ.', 'شهد ف.', 'يوسف ب.', 'لولوة ر.',
-  'طلال ح.', 'نورة ج.', 'سلمان و.', 'هيا ق.', 'بدر ن.', 'العنود ط.', 'مشاري د.', 'جنى ص.',
+  tr('عبدالله ا.'), tr('دانة م.'), tr('فهد ع.'), tr('مريم س.'), tr('ناصر خ.'), tr('شهد ف.'), tr('يوسف ب.'), tr('لولوة ر.'),
+  tr('طلال ح.'), tr('نورة ج.'), tr('سلمان و.'), tr('هيا ق.'), tr('بدر ن.'), tr('العنود ط.'), tr('مشاري د.'), tr('جنى ص.'),
 ];
 
 const REVIEW_COMMENTS = [
-  'طعمه بيتي فعلاً، مو طعم مطاعم. بنعيد الطلب.',
-  'الكمية ممتازة والسعر عادل، بس التوصيل تأخر شوي.',
-  'أفضل قرص عقيلي جربته برّا البيت.',
-  'حلو بس أتمنى الحجم يكون أكبر شوي.',
-  'البهارات مضبوطة، واضح إنها محمّصة طازج.',
-  'وصل بارد ومغلّف زين. ممتاز.',
-  'جربته بالديوانية وكل الربع سألوا عنه.',
-  'السعر أعلى من المتوقع، لكن الجودة تستاهل.',
+  tr('طعمه بيتي فعلاً، مو طعم مطاعم. بنعيد الطلب.'),
+  tr('الكمية ممتازة والسعر عادل، بس التوصيل تأخر شوي.'),
+  tr('أفضل قرص عقيلي جربته برّا البيت.'),
+  tr('حلو بس أتمنى الحجم يكون أكبر شوي.'),
+  tr('البهارات مضبوطة، واضح إنها محمّصة طازج.'),
+  tr('وصل بارد ومغلّف زين. ممتاز.'),
+  tr('جربته بالديوانية وكل الربع سألوا عنه.'),
+  tr('السعر أعلى من المتوقع، لكن الجودة تستاهل.'),
 ];
 
 const IPS = ['10.0.0.12', '10.0.0.34', '10.0.0.51', '10.0.0.77', '10.0.0.91'];
@@ -146,7 +147,7 @@ function demoUsers(): User[] {
   // switcher it was unreachable in demo. Its profile lives in demoEcosystem.ts.
   const supplierUser: User = {
     id: 'usr_supplier_demo',
-    name: 'مؤسسة الخليج لمواد التغليف',
+    name: tr('مؤسسة الخليج لمواد التغليف'),
     email: 'supplier@demo.majal.test',
     phone: '+965 2245 1180',
     role: 'CONSUMER',
@@ -171,10 +172,10 @@ function demoCreators(): CreatorProfile[] {
       id: `cr_demo_${index + 1}`,
       userId: `usr_creator_demo_${index + 1}`,
       displayName,
-      legalName: `${displayName} — مشروع منزلي مرخّص`,
+      legalName: tr('{0} — مشروع منزلي مرخّص', displayName),
       creatorType: (['CREATOR', 'MAKER', 'BRAND_CREATOR', 'EXPERT_CREATOR'] as const)[index % 4],
       specialty,
-      bio: `${specialty} — ${region}. حساب عرض ببيانات مصطنعة.`,
+      bio: tr('{0} — {1}. حساب عرض ببيانات مصطنعة.', specialty, region),
       region,
       completionScore: 55 + Math.floor(random() * 45),
       badges: unitsSold > 1500 ? ['SIGNATURE_CREATOR', 'PROVEN', 'LAUNCHED', 'TESTED']
@@ -205,13 +206,13 @@ function demoHosts(): HostBusiness[] {
     verificationStatus: (index % 7 === 0 ? 'PENDING' : index % 5 === 0 ? 'NEEDS_ACTION' : 'VERIFIED') as HostBusiness['verificationStatus'],
     branches: Array.from({ length: 2 + (index % 3) }, (_, b) => ({
       id: `br_demo_${index + 1}_${b + 1}`,
-      name: `فرع ${pick(AREAS, index + b)}`,
+      name: tr('فرع {0}', pick(AREAS, index + b)),
       area: pick(AREAS, index + b),
       isActive: !(index === 4 && b === 2),
     })),
     brandPositioning,
     targetAudience,
-    contacts: [{ name: `مدير ${commercialName}`, role: 'مدير العمليات', phone: `+965 6${String(3000000 + index * 5171).slice(0, 7)}`, email: `host${index + 1}@demo.majal.test` }],
+    contacts: [{ name: tr('مدير {0}', commercialName), role: tr('مدير العمليات'), phone: `+965 6${String(3000000 + index * 5171).slice(0, 7)}`, email: `host${index + 1}@demo.majal.test` }],
     createdAt: ago(60 + index * 9),
   } as HostBusiness));
   return [...base, ...extras];
@@ -263,8 +264,8 @@ function demoProducts(creators: CreatorProfile[]): CreatorProduct[] {
       ...clone(template),
       id: `prod_rev_${n + 1}`,
       creatorId: creator.id,
-      internalName: `${name} (دفعة جديدة) — ${creator.displayName}`,
-      publicName: `${name} — إصدار ${['الربيع', 'الصيف', 'الخريف', 'الشتاء'][n % 4]}`,
+      internalName: tr('{0} (دفعة جديدة) — {1}', name, creator.displayName),
+      publicName: tr('{0} — إصدار {1}', name, [tr('الربيع'), tr('الصيف'), tr('الخريف'), tr('الشتاء')][n % 4]),
       category,
       shortDescription,
       story: creator.story,
@@ -382,7 +383,7 @@ function demoTrading(products: CreatorProduct[], hosts: HostBusiness[], creators
       creatorId: product.creatorId,
       hostBusinessId: host.id,
       launchType: (['LIMITED_DROP', 'TRIAL_PERIOD', 'PERMANENT_MENU', 'SEASONAL'] as const)[index % 4],
-      title: `إطلاق ${product.publicName} مع ${host.commercialName}`,
+      title: tr('إطلاق {0} مع {1}', product.publicName, host.commercialName),
       sellingPriceKwd: product.targetSellingPriceKwd,
       quantityCapUnits: 100 + (index % 5) * 150,
       unitsSold,
@@ -591,12 +592,12 @@ function demoTrading(products: CreatorProduct[], hosts: HostBusiness[], creators
   }
 
   const AUDIT_DETAILS: Partial<Record<AuditLog['action'], string>> = {
-    RECIPE_VIEWED: 'فتح خزنة الوصفة بمستوى إفصاح 2', ACCESS_REQUESTED: 'طلب إذن الاطلاع على وصفة منتج', ACCESS_GRANTED: 'الموافقة على إذن إفصاح محدد المدة',
-    ACCESS_REVOKED: 'سحب إذن الإفصاح بعد انتهاء الغرض', OFFER_CHANGED: 'تعديل نسبة المبدع في العرض التجاري', CONTRACT_SIGNED: 'توقيع العقد التجاري إلكترونياً',
-    LAUNCH_PREPARED: 'تجهيز إطلاق جديد للمراجعة', LAUNCH_GATE_UPDATED: 'تحديث بند في بوابة الامتثال قبل الإطلاق', LAUNCH_ACTIVATED: 'تفعيل الإطلاق للبيع',
-    ORDER_PLACED: 'حجز طلب جديد بانتظار الدفع', REVIEW_SUBMITTED: 'تقييم جديد من عميل', SETTLEMENT_APPROVED: 'اعتماد دفعة تسوية للمبدع',
-    SETTLEMENT_PAID: 'تأكيد صرف دفعة التسوية', COMPLIANCE_STATUS_CHANGED: 'تغيّر حالة وثيقة امتثال', DISPUTE_UPDATED: 'تحديث حالة نزاع مفتوح',
-    PRODUCT_PAUSED: 'إيقاف منتج مؤقتاً للمراجعة', RECIPE_EXPORTED: 'تصدير نسخة مراقبة بعلامة مائية',
+    RECIPE_VIEWED: tr('فتح خزنة الوصفة بمستوى إفصاح 2'), ACCESS_REQUESTED: tr('طلب إذن الاطلاع على وصفة منتج'), ACCESS_GRANTED: tr('الموافقة على إذن إفصاح محدد المدة'),
+    ACCESS_REVOKED: tr('سحب إذن الإفصاح بعد انتهاء الغرض'), OFFER_CHANGED: tr('تعديل نسبة المبدع في العرض التجاري'), CONTRACT_SIGNED: tr('توقيع العقد التجاري إلكترونياً'),
+    LAUNCH_PREPARED: tr('تجهيز إطلاق جديد للمراجعة'), LAUNCH_GATE_UPDATED: tr('تحديث بند في بوابة الامتثال قبل الإطلاق'), LAUNCH_ACTIVATED: tr('تفعيل الإطلاق للبيع'),
+    ORDER_PLACED: tr('حجز طلب جديد بانتظار الدفع'), REVIEW_SUBMITTED: tr('تقييم جديد من عميل'), SETTLEMENT_APPROVED: tr('اعتماد دفعة تسوية للمبدع'),
+    SETTLEMENT_PAID: tr('تأكيد صرف دفعة التسوية'), COMPLIANCE_STATUS_CHANGED: tr('تغيّر حالة وثيقة امتثال'), DISPUTE_UPDATED: tr('تحديث حالة نزاع مفتوح'),
+    PRODUCT_PAUSED: tr('إيقاف منتج مؤقتاً للمراجعة'), RECIPE_EXPORTED: tr('تصدير نسخة مراقبة بعلامة مائية'),
   };
   const ACTIONS: AuditLog['action'][] = [
     'RECIPE_VIEWED', 'ACCESS_REQUESTED', 'ACCESS_GRANTED', 'ACCESS_REVOKED', 'OFFER_CHANGED',
@@ -611,7 +612,7 @@ function demoTrading(products: CreatorProduct[], hosts: HostBusiness[], creators
       id: `aud_demo_${index + 1}`,
       timestamp: ago(Math.floor(index / 8)),
       actorUserId: index % 5 === 0 ? 'usr_super_admin' : creator.userId,
-      actorName: index % 5 === 0 ? 'مشرف المنصة' : creator.displayName,
+      actorName: index % 5 === 0 ? tr('مشرف المنصة') : creator.displayName,
       actorRole: index % 5 === 0 ? 'SUPER_ADMIN' : 'CREATOR',
       action,
       entityType: action.startsWith('RECIPE') ? 'RecipeVersion' : action.startsWith('LAUNCH') ? 'Launch' : action.startsWith('SETTLEMENT') ? 'SettlementBatch' : 'Collaboration',
@@ -640,10 +641,10 @@ function demoDisputes(orders: Order[]): DisputeCase[] {
   const disputed = orders.filter(order => order.status === 'REFUNDED').slice(0, 6);
   const TYPES: DisputeCase['type'][] = ['QUALITY_COMPLAINT', 'PAYMENT_DISPUTE', 'SAFETY_ALLERGEN', 'QUALITY_COMPLAINT', 'IP_RECIPE_LEAK', 'PAYMENT_DISPUTE'];
   const TEXT: Record<DisputeCase['type'], [string, string]> = {
-    QUALITY_COMPLAINT: ['شكوى جودة على دفعة إطلاق', 'الطلب وصل بجودة أقل من العينة المعتمدة في المختبر.'],
-    PAYMENT_DISPUTE: ['اعتراض على مبلغ الطلب', 'السعر المحصّل يختلف عن السعر المتفق عليه في العقد.'],
-    SAFETY_ALLERGEN: ['بلاغ مسببات حساسية', 'العميل أفاد بعدم ذكر السمسم على الملصق.'],
-    IP_RECIPE_LEAK: ['اشتباه تسريب وصفة', 'منتج مشابه ظهر في فرع غير مرخّص له بالوصفة.'],
+    QUALITY_COMPLAINT: [tr('شكوى جودة على دفعة إطلاق'), tr('الطلب وصل بجودة أقل من العينة المعتمدة في المختبر.')],
+    PAYMENT_DISPUTE: [tr('اعتراض على مبلغ الطلب'), tr('السعر المحصّل يختلف عن السعر المتفق عليه في العقد.')],
+    SAFETY_ALLERGEN: [tr('بلاغ مسببات حساسية'), tr('العميل أفاد بعدم ذكر السمسم على الملصق.')],
+    IP_RECIPE_LEAK: [tr('اشتباه تسريب وصفة'), tr('منتج مشابه ظهر في فرع غير مرخّص له بالوصفة.')],
   };
   return disputed.map((order, index): DisputeCase => {
     const type = TYPES[index % TYPES.length];
@@ -658,8 +659,8 @@ function demoDisputes(orders: Order[]): DisputeCase[] {
       priority: type === 'SAFETY_ALLERGEN' ? 'CRITICAL' : type === 'IP_RECIPE_LEAK' ? 'HIGH' : 'MEDIUM',
       status,
       description: TEXT[type][1],
-      evidence: [`طلب ${order.id}`, 'صورة من العميل', 'سجل الدفعة من المختبر'],
-      resolutionNotes: status === 'RESOLVED' || status === 'CLOSED' ? 'تم استرجاع المبلغ وإعادة فحص الدفعة.' : undefined,
+      evidence: [tr('طلب {0}', order.id), tr('صورة من العميل'), tr('سجل الدفعة من المختبر')],
+      resolutionNotes: status === 'RESOLVED' || status === 'CLOSED' ? tr('تم استرجاع المبلغ وإعادة فحص الدفعة.') : undefined,
       createdAt: order.createdAt,
     };
   });
@@ -686,24 +687,24 @@ function demoWorkbench(products: CreatorProduct[], collaborations: Collaboration
       createdById: creator?.userId || template.createdById,
       createdAt: ago(20 + (index % 15)),
       yield: 12,
-      batchSize: `دفعة 12 وحدة — ${product.publicName}`,
+      batchSize: tr('دفعة 12 وحدة — {0}', product.publicName),
       ingredients: [
-        { name: 'المكوّن الأساسي', quantity: 1, unit: 'كجم', estimatedCostKwd: kwd(cost * 5) },
-        { name: 'سمن بلدي / زيت', quantity: 250, unit: 'جم', estimatedCostKwd: kwd(cost * 2) },
-        { name: `خلطة ${creator?.displayName || 'المبدع'} الخاصة`, quantity: 40, unit: 'جم', estimatedCostKwd: kwd(cost * 3), isSecretPart: true },
+        { name: tr('المكوّن الأساسي'), quantity: 1, unit: tr('كجم'), estimatedCostKwd: kwd(cost * 5) },
+        { name: tr('سمن بلدي / زيت'), quantity: 250, unit: tr('جم'), estimatedCostKwd: kwd(cost * 2) },
+        { name: tr('خلطة {0} الخاصة', creator?.displayName || tr('المبدع')), quantity: 40, unit: tr('جم'), estimatedCostKwd: kwd(cost * 3), isSecretPart: true },
       ],
-      preparationSteps: ['تجهيز المكوّنات بالأوزان المعتمدة.', 'التحضير حسب خطوات المبدع الموثقة.', 'فحص الجودة قبل التغليف.'],
-      criticalSecrets: `نِسب خلطة ${product.publicName} وتوقيت إضافتها.`,
-      equipmentNeeded: ['أفران غاز معتمدة'],
-      qualityCheckpoints: ['اللون والقوام مطابقان للعينة المعتمدة', 'الوزن ضمن ±3%'],
-      allergenNotes: product.category === 'مشروبات' ? 'قد يحتوي على الحليب' : 'يحتوي على الجلوتين وقد يحتوي على المكسرات',
-      changeLogNote: index % 2 ? 'تعديل نسبة الملح بعد تجربة المختبر' : 'النسخة المعتمدة للإنتاج التجاري',
+      preparationSteps: [tr('تجهيز المكوّنات بالأوزان المعتمدة.'), tr('التحضير حسب خطوات المبدع الموثقة.'), tr('فحص الجودة قبل التغليف.')],
+      criticalSecrets: tr('نِسب خلطة {0} وتوقيت إضافتها.', product.publicName),
+      equipmentNeeded: [tr('أفران غاز معتمدة')],
+      qualityCheckpoints: [tr('اللون والقوام مطابقان للعينة المعتمدة'), tr('الوزن ضمن ±3%')],
+      allergenNotes: product.category === 'مشروبات' ? tr('قد يحتوي على الحليب') : tr('يحتوي على الجلوتين وقد يحتوي على المكسرات'),
+      changeLogNote: index % 2 ? tr('تعديل نسبة الملح بعد تجربة المختبر') : tr('النسخة المعتمدة للإنتاج التجاري'),
     });
   });
 
   const labBatches: LabBatch[] = [];
   const dealDecisions: DealDecision[] = [];
-  const RESULTS = ['القوام ممتاز والطعم مطابق للعينة المنزلية.', 'يحتاج تقليل السكر 10% ليتماشى مع ذوق الفرع.', 'اللون أغمق من المطلوب — خفض حرارة الفرن 10 درجات.'];
+  const RESULTS = [tr('القوام ممتاز والطعم مطابق للعينة المنزلية.'), tr('يحتاج تقليل السكر 10% ليتماشى مع ذوق الفرع.'), tr('اللون أغمق من المطلوب — خفض حرارة الفرن 10 درجات.')];
   collaborations.forEach((col, index) => {
     const product = products.find(p => p.id === col.productId);
     const creator = creators.find(c => c.id === col.creatorId);
@@ -724,24 +725,24 @@ function demoWorkbench(products: CreatorProduct[], collaborations: Collaboration
           wastePercentage: n ? 4 : 9,
           tastingResult: RESULTS[(index + n) % RESULTS.length],
           photos: [],
-          proposedChanges: n ? 'لا تغييرات — جاهزة للإنتاج.' : 'تثبيت درجة الحرارة وتقليل زمن الراحة.',
+          proposedChanges: n ? tr('لا تغييرات — جاهزة للإنتاج.') : tr('تثبيت درجة الحرارة وتقليل زمن الراحة.'),
           decision: n === count - 1 && count > 1 ? 'PRODUCTION_CANDIDATE' : 'APPROVE_NEXT',
           createdAt: ago(14 - n * 5 - (index % 4)),
         });
       }
     }
-    const hostName = host ? `مدير ${host.commercialName}` : 'مدير المنشأة';
+    const hostName = host ? tr('مدير {0}', host.commercialName) : tr('مدير المنشأة');
     const entries: Array<[DealDecision['category'], string, boolean]> = [
-      ['MILESTONE', `بدء التعاون على ${product?.publicName || 'المنتج'} مع ${creator?.displayName || 'المبدع'}.`, true],
-      ['NOTE', 'تم الاتفاق على تجربة أولى بكمية 20 وحدة في المطبخ المركزي.', false],
+      ['MILESTONE', tr('بدء التعاون على {0} مع {1}.', product?.publicName || tr('المنتج'), creator?.displayName || tr('المبدع')), true],
+      ['NOTE', tr('تم الاتفاق على تجربة أولى بكمية 20 وحدة في المطبخ المركزي.'), false],
     ];
-    if (reached(col.stage, 'TASTING_COMPLETED')) entries.push(['DECISION', 'نتيجة التذوق مقبولة — ننتقل لصياغة العرض التجاري.', false]);
-    if (reached(col.stage, 'OFFER_SENT')) entries.push(['RISK', 'هامش المنشأة حساس لسعر الزعفران؛ نثبت السعر لـ3 أشهر.', true]);
+    if (reached(col.stage, 'TASTING_COMPLETED')) entries.push(['DECISION', tr('نتيجة التذوق مقبولة — ننتقل لصياغة العرض التجاري.'), false]);
+    if (reached(col.stage, 'OFFER_SENT')) entries.push(['RISK', tr('هامش المنشأة حساس لسعر الزعفران؛ نثبت السعر لـ3 أشهر.'), true]);
     entries.forEach(([category, text, byHost], n) => dealDecisions.push({
       id: `dd_demo_${col.id}_${n + 1}`,
       collaborationId: col.id,
       authorUserId: byHost ? (col.hostBusinessId === 'hb_main' ? 'usr_host_owner' : `usr_host_${hosts.findIndex(h => h.id === col.hostBusinessId) + 1}`) : (creator?.userId || 'usr_creator_main'),
-      authorName: byHost ? hostName : (creator?.displayName || 'المبدع'),
+      authorName: byHost ? hostName : (creator?.displayName || tr('المبدع')),
       authorRole: byHost ? 'HOST_OWNER' : 'CREATOR',
       text,
       category,
@@ -751,10 +752,10 @@ function demoWorkbench(products: CreatorProduct[], collaborations: Collaboration
 
   const challenges: Challenge[] = clone(INITIAL_CHALLENGES);
   const IDEAS: Array<[string, string, string, number, number]> = [
-    ['تحدي حلى رمضان 2027', 'حلى كويتي يتحمّل التوصيل ويقدَّم في الغبقات.', 'حلويات', 3.75, 1.1],
-    ['تحدي فطور الدوام', 'فطيرة أو معجنات صباحية بسعر مناسب للموظفين.', 'مخبوزات', 1.25, 0.35],
-    ['تحدي مشروب الصيف', 'مشروب بارد تقليدي بلمسة جديدة بدون سكر مضاف.', 'مشروبات', 1.9, 0.5],
-    ['تحدي طبق الديوانية', 'طبق مشاركة للدواوين يُحضَّر بكميات.', 'وجبات', 6.5, 2.0],
+    [tr('تحدي حلى رمضان 2027'), tr('حلى كويتي يتحمّل التوصيل ويقدَّم في الغبقات.'), tr('حلويات'), 3.75, 1.1],
+    [tr('تحدي فطور الدوام'), tr('فطيرة أو معجنات صباحية بسعر مناسب للموظفين.'), tr('مخبوزات'), 1.25, 0.35],
+    [tr('تحدي مشروب الصيف'), tr('مشروب بارد تقليدي بلمسة جديدة بدون سكر مضاف.'), tr('مشروبات'), 1.9, 0.5],
+    [tr('تحدي طبق الديوانية'), tr('طبق مشاركة للدواوين يُحضَّر بكميات.'), tr('وجبات'), 6.5, 2.0],
   ];
   hosts.filter(h => h.id !== 'hb_main').forEach((host, index) => {
     const [title, brief, category, price, ceiling] = pick(IDEAS, index);
@@ -768,8 +769,8 @@ function demoWorkbench(products: CreatorProduct[], collaborations: Collaboration
       costCeilingKwd: ceiling,
       estimatedVolumeUnits: 150 + index * 50,
       deadline: ahead(10 + index * 3),
-      equipmentAvailable: ['أفران غاز معتمدة', 'غرفة تبريد وتجميد'],
-      dietaryConstraints: ['حلال معتمد'],
+      equipmentAvailable: [tr('أفران غاز معتمدة'), tr('غرفة تبريد وتجميد')],
+      dietaryConstraints: [tr('حلال معتمد')],
       exclusivityPreference: index % 2 === 0,
       status: index % 3 === 2 ? 'IN_REVIEW' : 'OPEN',
       createdAt: ago(3 + index),
@@ -794,9 +795,9 @@ interface Deals {
 }
 
 const SCORERS: ReadonlyArray<readonly [string, string, string]> = [
-  ['مطبخك يغطي معدات الوصفة', 'هامش الربح يتجاوز الحد الأدنى', 'الوصفة تنسجم مع هوية العلامة'],
-  ['السعة اليومية تكفي الطلب المتوقع', 'السعر المستهدف قريب من سلة المنشأة', 'جمهور المنشأة يطابق جمهور المنتج'],
-  ['ينقص معدة واحدة يمكن استئجارها', 'الهامش مقبول بعد التفاوض', 'قرب جغرافي من فروع المنشأة'],
+  [tr('مطبخك يغطي معدات الوصفة'), tr('هامش الربح يتجاوز الحد الأدنى'), tr('الوصفة تنسجم مع هوية العلامة')],
+  [tr('السعة اليومية تكفي الطلب المتوقع'), tr('السعر المستهدف قريب من سلة المنشأة'), tr('جمهور المنشأة يطابق جمهور المنتج')],
+  [tr('ينقص معدة واحدة يمكن استئجارها'), tr('الهامش مقبول بعد التفاوض'), tr('قرب جغرافي من فروع المنشأة')],
 ];
 
 function demoDeals(
@@ -836,10 +837,10 @@ function demoDeals(
           platformFeePercent: 5,
           termMonths: [6, 12, 12, 18][index % 4],
           exclusivityType: product.acceptsExclusivity && index % 2 === 0 ? 'EXCLUSIVE' : 'NON_EXCLUSIVE',
-          territory: 'دولة الكويت',
+          territory: tr('دولة الكويت'),
           channels: index % 3 === 0 ? ['DELIVERY', 'PICKUP', 'DINE_IN'] : ['DELIVERY', 'PICKUP'],
           minimumCommitmentUnits: 100 + (index % 5) * 100,
-          notes: version === 1 ? 'العرض الأول من المنشأة بعد نتيجة التذوق.' : 'تعديل على نسبة العائد مقابل التزام أعلى بالكمية.',
+          notes: version === 1 ? tr('العرض الأول من المنشأة بعد نتيجة التذوق.') : tr('تعديل على نسبة العائد مقابل التزام أعلى بالكمية.'),
           status,
           createdAt: ago(days),
         });
@@ -897,14 +898,14 @@ function demoDeals(
         grantedAt: granted ? ago(22 - (index % 12)) : undefined,
         expiresAt: granted && !lapsed ? ahead(40 + (index % 50)) : undefined,
         revokedAt: granted && lapsed ? ago(3) : undefined,
-        purpose: `تجربة وإعداد ${product.publicName} في مطبخ ${host.commercialName}.`,
+        purpose: tr('تجربة وإعداد {0} في مطبخ {1}.', product.publicName, host.commercialName),
       });
     }
 
     // Tasting sessions: planned while access is fresh, scored once tasting is done.
     if (!tastings.some(t => t.collaborationId === col.id) && (col.stage === 'ACCESS_GRANTED' || STAGE_ORDER.indexOf(col.stage) >= STAGE_ORDER.indexOf('TASTING_COMPLETED'))) {
       const done = col.stage !== 'ACCESS_GRANTED';
-      const names: ReadonlyArray<readonly [string, string]> = [['مدير المطبخ', 'HOST_OPERATIONS'], ['رئيس الطهاة', 'HOST_OPERATIONS'], ['مسؤول العلامة', 'HOST_OWNER']];
+      const names: ReadonlyArray<readonly [string, string]> = [[tr('مدير المطبخ'), 'HOST_OPERATIONS'], [tr('رئيس الطهاة'), 'HOST_OPERATIONS'], [tr('مسؤول العلامة'), 'HOST_OWNER']];
       const scorecards = done ? names.map(([evaluatorName, evaluatorRole], n) => {
         const score = (offset: number) => Math.max(6, Math.min(10, 7 + Math.floor(random() * 3) + offset));
         const taste = score(n === 0 ? 1 : 0);
@@ -914,14 +915,14 @@ function demoDeals(
           tasteScore: parts[0], appearanceScore: parts[1], differentiationScore: parts[2], productionFeasibilityScore: parts[3],
           deliveryResilienceScore: parts[4], costPotentialScore: parts[5], brandFitScore: parts[6],
           overallScore: Number((parts.reduce((a, b) => a + b, 0) / parts.length).toFixed(1)),
-          notes: ['الطعم مطابق للعينة والقوام ثابت.', 'قابل للتوسع بدون تغيير الخلطة.', 'يحتاج تغليفًا يحافظ على الحرارة أثناء التوصيل.'][n],
+          notes: [tr('الطعم مطابق للعينة والقوام ثابت.'), tr('قابل للتوسع بدون تغيير الخلطة.'), tr('يحتاج تغليفًا يحافظ على الحرارة أثناء التوصيل.')][n],
         };
       }) : [];
       tastings.push({
         id: `tast_demo_${col.id}`,
         collaborationId: col.id,
         hostBusinessId: col.hostBusinessId,
-        location: `مطبخ ${host.commercialName} — ${host.branches[0]?.area || 'العاصمة'}`,
+        location: tr('مطبخ {0} — {1}', host.commercialName, host.branches[0]?.area || tr('العاصمة')),
         date: done ? ago(16 - (index % 6)) : ahead(2 + (index % 5)),
         isBlindMode: index % 2 === 0,
         scorecards,
@@ -950,7 +951,7 @@ function demoDeals(
           overallScore: overall, ...parts,
           tastingScore: col ? 78 + Math.floor(random() * 20) : undefined,
           demandSignalScore: 50 + Math.floor(random() * 45),
-          explanationAr: `${e}؛ ${m}؛ ${b}.`,
+          explanationAr: tr('{0}؛ {1}؛ {2}.', e, m, b),
           explanationEn: 'Equipment, margin and brand fit were scored against the host profile.',
         },
         status: col ? (col.stage === 'INTEREST' ? 'INTEREST_EXPRESSED' : 'ACCESS_GRANTED') : (['DISCOVERED', 'DISCOVERED', 'INTEREST_EXPRESSED', 'DECLINED'] as const)[(pi + offset) % 4],
@@ -964,10 +965,10 @@ function demoDeals(
   // warning window, one rejected, one expired); a verified host with a lapsed paper
   // would contradict its own live launches.
   const DOCS: ReadonlyArray<readonly [ComplianceRequirement['documentType'], string, string]> = [
-    ['COMMERCIAL_LICENSE', 'DEMO-LIC', 'وزارة التجارة والصناعة — الكويت'],
-    ['HEALTH_PERMIT', 'DEMO-HLT', 'الهيئة العامة للغذاء والتغذية'],
-    ['HYGIENE_CERT', 'DEMO-HYG', 'بلدية الكويت — إدارة الرقابة الغذائية'],
-    ['FIRE_SAFETY', 'DEMO-FIR', 'الإدارة العامة للإطفاء'],
+    ['COMMERCIAL_LICENSE', 'DEMO-LIC', tr('وزارة التجارة والصناعة — الكويت')],
+    ['HEALTH_PERMIT', 'DEMO-HLT', tr('الهيئة العامة للغذاء والتغذية')],
+    ['HYGIENE_CERT', 'DEMO-HYG', tr('بلدية الكويت — إدارة الرقابة الغذائية')],
+    ['FIRE_SAFETY', 'DEMO-FIR', tr('الإدارة العامة للإطفاء')],
   ];
   const compliance: ComplianceRequirement[] = clone(INITIAL_COMPLIANCE);
   hosts.forEach((host, hi) => {

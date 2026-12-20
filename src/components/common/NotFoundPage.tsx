@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowLeft, Store } from 'lucide-react';
 import { MajalMark } from '../brand/MajalMark';
+import { tr } from '../../i18n';
 
 /**
  * Branded 404. The SPA shell answers every path, so an unknown address used to render the
@@ -14,11 +15,11 @@ export const NotFoundPage: React.FC<{ onHome: () => void; onMarket: () => void }
         <span className="mj-404-num"><bdi dir="ltr">404</bdi></span>
         <MajalMark size={56} />
       </div>
-      <h1 id="nf-title" className="text-2xl sm:text-3xl font-black mt-8">هذا الطريق ما يوصل لمكان</h1>
-      <p className="text-[15px] leading-8 mt-3 text-slate-300">الصفحة التي طلبتها غير موجودة أو تغيّر عنوانها. ارجع إلى البوابة، أو ادخل السوق مباشرة.</p>
+      <h1 id="nf-title" className="text-2xl sm:text-3xl font-black mt-8">{tr('هذا الطريق ما يوصل لمكان')}</h1>
+      <p className="text-[15px] leading-8 mt-3 text-slate-300">{tr('الصفحة التي طلبتها غير موجودة أو تغيّر عنوانها. ارجع إلى البوابة، أو ادخل السوق مباشرة.')}</p>
       <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-        <button type="button" onClick={onHome} className="mj2-btn-primary">العودة إلى مجال <ArrowLeft className="w-4 h-4" aria-hidden="true" /></button>
-        <button type="button" onClick={onMarket} className="mj2-btn-ghost mj-404-ghost"><Store className="w-4 h-4" aria-hidden="true" /> استكشف السوق</button>
+        <button type="button" onClick={onHome} className="mj2-btn-primary">{tr('العودة إلى مجال')} <ArrowLeft className="w-4 h-4" aria-hidden="true" /></button>
+        <button type="button" onClick={onMarket} className="mj2-btn-ghost mj-404-ghost"><Store className="w-4 h-4" aria-hidden="true" /> {tr('استكشف السوق')}</button>
       </div>
     </section>
   </div>

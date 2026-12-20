@@ -1,4 +1,5 @@
 import React from 'react';
+import { tr } from '../../i18n';
 
 /**
  * MAJAL house art for products that have no approved photograph yet.
@@ -16,13 +17,13 @@ import React from 'react';
 export type ArtFamily = 'sweets' | 'bakery' | 'drinks' | 'meals' | 'sauces' | 'starters' | 'other';
 
 const FAMILY_KEYWORDS: [string, ArtFamily][] = [
-  ['سوبيا', 'drinks'], ['قهوة', 'drinks'], ['ليمون', 'drinks'], ['شراب', 'drinks'], ['عصير', 'drinks'], ['شاي', 'drinks'],
-  ['دقوس', 'sauces'], ['دقّوس', 'sauces'], ['شطة', 'sauces'], ['مخلل', 'sauces'], ['صلصة', 'sauces'],
-  ['تنور', 'bakery'], ['رقاق', 'bakery'], ['خبز', 'bakery'], ['فطائر', 'bakery'], ['فطيرة', 'bakery'],
-  ['مجبوس', 'meals'], ['برجر', 'meals'], ['أرز', 'meals'], ['كبسة', 'meals'],
-  ['كبة', 'starters'], ['سمبوسة', 'starters'], ['مازة', 'starters'],
-  ['قرص', 'sweets'], ['عقيلي', 'sweets'], ['غريبة', 'sweets'], ['معمول', 'sweets'], ['لقيمات', 'sweets'], ['حلا', 'sweets'],
-  ['بلاليط', 'sweets'], ['عصيدة', 'sweets'], ['كيك', 'sweets']
+  [tr('سوبيا'), 'drinks'], [tr('قهوة'), 'drinks'], [tr('ليمون'), 'drinks'], [tr('شراب'), 'drinks'], [tr('عصير'), 'drinks'], [tr('شاي'), 'drinks'],
+  [tr('دقوس'), 'sauces'], [tr('دقّوس'), 'sauces'], [tr('شطة'), 'sauces'], [tr('مخلل'), 'sauces'], [tr('صلصة'), 'sauces'],
+  [tr('تنور'), 'bakery'], [tr('رقاق'), 'bakery'], [tr('خبز'), 'bakery'], [tr('فطائر'), 'bakery'], [tr('فطيرة'), 'bakery'],
+  [tr('مجبوس'), 'meals'], [tr('برجر'), 'meals'], [tr('أرز'), 'meals'], [tr('كبسة'), 'meals'],
+  [tr('كبة'), 'starters'], [tr('سمبوسة'), 'starters'], [tr('مازة'), 'starters'],
+  [tr('قرص'), 'sweets'], [tr('عقيلي'), 'sweets'], [tr('غريبة'), 'sweets'], [tr('معمول'), 'sweets'], [tr('لقيمات'), 'sweets'], [tr('حلا'), 'sweets'],
+  [tr('بلاليط'), 'sweets'], [tr('عصيدة'), 'sweets'], [tr('كيك'), 'sweets']
 ];
 
 const FAMILY_BY_CATEGORY: Record<string, ArtFamily> = {

@@ -60,6 +60,7 @@ export const INTEGRATION_SIMULATORS_ENABLED =
 export const DEMO_STORAGE_KEY = 'majal_demo_state_v6';
 /** Demo suppliers, jobs and applications (see data/demoEcosystem.ts). */
 import { DEMO_ECOSYSTEM_STORAGE_KEY } from '../data/demoEcosystem';
+import { tr } from '../i18n';
 
 /**
  * Enter the demo in this tab.
@@ -71,17 +72,17 @@ import { DEMO_ECOSYSTEM_STORAGE_KEY } from '../data/demoEcosystem';
  * leaving it half-converted with a live identity still in hand.
  */
 export async function enterDemoMode(): Promise<{ ok: boolean; message?: string }> {
-  if (!DEMO_AVAILABLE || typeof window === 'undefined') return { ok: false, message: 'التجربة غير متاحة في هذا الإصدار.' };
+  if (!DEMO_AVAILABLE || typeof window === 'undefined') return { ok: false, message: tr('التجربة غير متاحة في هذا الإصدار.') };
   try {
     // الخادم هو من يصدر الصندوق. إن كان معطّلًا (404) أو ممتلئًا أو لا اتصال: لا دخول ولا بديل محلي صامت.
     const response = await fetch('/api/v1/demo/enter', { method: 'POST', headers: { Accept: 'application/json' } });
     const body = await response.json().catch(() => ({})) as { sessionId?: string; error?: string };
     if (!response.ok || !rememberDemoSandboxId(body.sessionId)) {
-      return { ok: false, message: body.error || 'تعذّر تجهيز البيئة التجريبية. حاول لاحقًا.' };
+      return { ok: false, message: body.error || tr('تعذّر تجهيز البيئة التجريبية. حاول لاحقًا.') };
     }
     window.sessionStorage.setItem(DEMO_ACTIVE_KEY, 'true');
   } catch {
-    return { ok: false, message: 'تعذّر الاتصال بالخادم لتجهيز البيئة التجريبية.' };
+    return { ok: false, message: tr('تعذّر الاتصال بالخادم لتجهيز البيئة التجريبية.') };
   }
   window.location.reload();
   return { ok: true };

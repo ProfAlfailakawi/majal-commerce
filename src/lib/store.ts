@@ -55,10 +55,11 @@ import { openCheckout, pollUntil } from './nativeShell';
 import { DEMO_STORAGE_KEY, IS_DEMO_MODE } from './runtime';
 import { buildDemoUniverse } from '../data/demoUniverse';
 import { domainClient, moderationClient, workspaceClient, DomainApiError } from './domainClient';
+import { tr } from '../i18n';
 
 const ANONYMOUS_USER: User = {
   id: 'anonymous',
-  name: 'زائر',
+  name: tr('زائر'),
   email: '',
   phone: '',
   role: 'CONSUMER',
@@ -354,7 +355,7 @@ export class Store {
           creatorId: String(p.creatorId || p.creator_id),
           internalName: String(p.internalName || p.internal_name || p.publicName || p.public_name || ''),
           publicName: String(p.publicName || p.public_name || ''),
-          category: String(p.category || 'حلويات'),
+          category: String(p.category || tr('حلويات')),
           shortDescription: String(p.shortDescription || p.short_description || ''),
           story: String(p.story || ''),
           status: (p.status || 'ACTIVE') as any,
@@ -362,8 +363,8 @@ export class Store {
           generalIngredients: Array.isArray(p.generalIngredients) ? p.generalIngredients : [],
           allergens: Array.isArray(p.allergens) ? p.allergens : [],
           dietaryTags: Array.isArray(p.dietaryTags) ? p.dietaryTags : [],
-          servingSize: String(p.servingSize || p.serving_size || 'قطعة واحدة'),
-          shelfLife: String(p.shelfLife || p.shelf_life || 'يومان مبرد'),
+          servingSize: String(p.servingSize || p.serving_size || tr('قطعة واحدة')),
+          shelfLife: String(p.shelfLife || p.shelf_life || tr('يومان مبرد')),
           estimatedPrepTimeMinutes: Number(p.estimatedPrepTimeMinutes || p.prep_time_minutes || 30),
           estimatedUnitCostKwd: (p.estimatedUnitCostFils ?? p.estimated_unit_cost_fils ?? 0) / 1000,
           targetSellingPriceKwd: (p.targetPriceFils ?? p.target_price_fils ?? 0) / 1000,
@@ -405,7 +406,7 @@ export class Store {
               platformFeePercent: (o.platformFeeBasisPoints ?? o.platform_fee_basis_points ?? 500) / 100,
               termMonths: Number(o.termMonths || o.term_months || 12),
               exclusivityType: (o.exclusivityScope || o.exclusivity_scope || 'NON_EXCLUSIVE') === 'EXCLUSIVE' ? 'EXCLUSIVE' : 'NON_EXCLUSIVE',
-              territory: 'الكويت',
+              territory: tr('الكويت'),
               channels: ['DINE_IN', 'DELIVERY'],
               minimumCommitmentUnits: Number(o.productionBatchSize || o.production_batch_size || 50),
               notes: String(o.notes || ''),
@@ -433,7 +434,7 @@ export class Store {
               platformFeePercent: 5,
               termMonths: 12,
               exclusivityType: 'NON_EXCLUSIVE',
-              territory: 'الكويت',
+              territory: tr('الكويت'),
               channels: ['DINE_IN'],
               minimumCommitmentUnits: 50,
               notes: '',
@@ -446,8 +447,8 @@ export class Store {
               collaborationId: String(c.id),
               versionNumber: String(ct.versionNumber || ct.version_number || '1'),
               terms: matchedOffer,
-              creatorLegalName: String(ct.creatorLegalName || ct.creator_legal_name || 'المبدع المتعاقد'),
-              hostCommercialName: String(ct.hostCommercialName || ct.host_commercial_name || 'المنشأة المضيفة'),
+              creatorLegalName: String(ct.creatorLegalName || ct.creator_legal_name || tr('المبدع المتعاقد')),
+              hostCommercialName: String(ct.hostCommercialName || ct.host_commercial_name || tr('المنشأة المضيفة')),
               contractPdfUrl: '/presentation/majal-deck.pdf',
               creatorSignedAt: ct.creatorSignedAt || ct.creator_signed_at,
               creatorSignerIp: '127.0.0.1',
@@ -480,7 +481,7 @@ export class Store {
               creatorId: String(c.creatorId || c.creator_id),
               hostBusinessId: String(c.organizationId || c.organization_id),
               launchType: 'LIMITED_DROP',
-              title: 'إطلاق التعاون',
+              title: tr('إطلاق التعاون'),
               sellingPriceKwd: currentOffer?.sellingPriceKwd || 0,
               unitsSold: Number(l.unitsSold ?? l.actualDailyUnitsSold ?? l.actual_daily_units_sold ?? 0),
               grossSalesKwd: Number(l.grossSalesFils ?? 0) / 1000,
@@ -516,14 +517,14 @@ export class Store {
                 createdById: String(c.creatorId || c.creator_id),
                 createdAt: String(rv.createdAt || rv.created_at || new Date().toISOString()),
                 yield: 10,
-                batchSize: '5 كجم',
+                batchSize: tr('5 كجم'),
                 ingredients: [],
                 preparationSteps: [rv.instructionsSecret || ''],
                 criticalSecrets: rv.instructionsSecret || '',
                 equipmentNeeded: [],
                 qualityCheckpoints: [],
                 allergenNotes: '',
-                changeLogNote: rv.changelog || 'النسخة المعتمدة'
+                changeLogNote: rv.changelog || tr('النسخة المعتمدة')
               });
             }
           }
@@ -592,7 +593,7 @@ export class Store {
           creatorId: String(l.creatorId || l.creator_id || ''),
           hostBusinessId: String(l.organizationId || l.organization_id || l.hostBusinessId || ''),
           launchType: (l.launchType || l.launch_type || (l.status === 'PERMANENT' ? 'PERMANENT_MENU' : 'LIMITED_DROP')) as any,
-          title: String(l.title || 'إطلاق مجال'),
+          title: String(l.title || tr('إطلاق مجال')),
           sellingPriceKwd: Number(l.sellingPriceFils ?? l.selling_price_fils ?? 0) / 1000,
           quantityCapUnits: l.quantityCap ?? l.quantity_cap ?? undefined,
           unitsSold: Number(l.unitsSold ?? l.units_sold ?? 0),
@@ -626,7 +627,7 @@ export class Store {
       this.settlements = Array.isArray(snap.settlements) ? snap.settlements.map((b: any): SettlementBatch => ({
         id: String(b.id),
         creatorId: String(b.creatorId),
-        creatorName: String(b.creatorName || 'المبدع'),
+        creatorName: String(b.creatorName || tr('المبدع')),
         totalAmountKwd: Number(b.totalFils || 0) / 1000,
         periodStart: String(b.createdAt),
         periodEnd: String(b.updatedAt || b.createdAt),
@@ -656,7 +657,7 @@ export class Store {
           creatorType: cr.creatorType || cr.creator_type || 'CREATOR',
           specialty: String(cr.specialty || ''),
           bio: String(cr.bio || ''),
-          region: String(cr.region || 'الكويت'),
+          region: String(cr.region || tr('الكويت')),
           completionScore: Number(cr.completionScore ?? cr.completion_score ?? 0),
           badges: Array.isArray(cr.badges) ? cr.badges : [],
           unitsSold: Number(cr.unitsSold ?? cr.units_sold ?? 0),
@@ -752,9 +753,9 @@ export class Store {
             action: row.action as AuditLog['action'],
             entityType: row.entityType,
             entityId: row.entityId,
-            details: [row.entityId, row.actorUserId ? `بواسطة ${row.actorUserId} (${row.actorRole})` : row.actorRole, row.organizationId ? `المنشأة ${row.organizationId}` : '']
+            details: [row.entityId, row.actorUserId ? tr('بواسطة {0} ({1})', row.actorUserId, row.actorRole) : row.actorRole, row.organizationId ? tr('المنشأة {0}', row.organizationId) : '']
               .filter(Boolean).join(' · '),
-            ipAddress: 'غير مسجّل'
+            ipAddress: tr('غير مسجّل')
           });
         }
         if (!result.nextBefore) break;
@@ -810,7 +811,7 @@ export class Store {
     if (extra.length) { this.users = [...this.users, ...extra]; this.notify(); }
   }
 
-  public changeUserRole(userId: string, role: User['role'], reason = 'تغيير دور إداري من لوحة السوبر أدمن.') {
+  public changeUserRole(userId: string, role: User['role'], reason = tr('تغيير دور إداري من لوحة السوبر أدمن.')) {
     // الدور صلاحية لا حالة عرض. المسار الإنتاجي خادمي: يتحقق من الصلاحية، يكتب السبب في
     // سجل التدقيق، ويبطل جلسات الحساب فوراً حتى لا يسري الدور القديم حتى انتهاء الجلسة.
     if (!IS_DEMO_MODE) {
@@ -826,12 +827,12 @@ export class Store {
     if (!target) return false;
     const oldRole = target.role;
     target.role = role;
-    this.addAuditLog('ROLE_CHANGED', 'USER', target.id, `تغيير الدور من ${oldRole} إلى ${role}`);
+    this.addAuditLog('ROLE_CHANGED', 'USER', target.id, tr('تغيير الدور من {0} إلى {1}', oldRole, role));
     this.notify();
     return true;
   }
 
-  public setUserStatus(userId: string, status: 'ACTIVE' | 'SUSPENDED' | 'INVITED', reason = 'تغيير حالة حساب من لوحة الإدارة.') {
+  public setUserStatus(userId: string, status: 'ACTIVE' | 'SUSPENDED' | 'INVITED', reason = tr('تغيير حالة حساب من لوحة الإدارة.')) {
     // إيقاف حساب إجراء أمني: الخادم هو من يعلّقه ويطرد جلساته القائمة.
     if (!IS_DEMO_MODE) {
       return this.serverMutation(async () => {
@@ -845,7 +846,7 @@ export class Store {
     const target = this.users.find(u => u.id === userId);
     if (!target) return false;
     target.status = status;
-    this.addAuditLog('USER_STATUS_CHANGED', 'USER', target.id, `تغيير حالة الحساب إلى ${status}`);
+    this.addAuditLog('USER_STATUS_CHANGED', 'USER', target.id, tr('تغيير حالة الحساب إلى {0}', status));
     this.notify();
     return true;
   }
@@ -891,7 +892,7 @@ export class Store {
     // إيقاف منتج حيّ يجب أن يوقف البيع فعلاً: الخادم يوقف إطلاقاته الحيّة معه.
     if (!IS_DEMO_MODE) {
       const trimmed = reason.trim();
-      if (trimmed.length < 3) return this.fail('سبب الإيقاف مطلوب ويجب أن يكون واضحًا.');
+      if (trimmed.length < 3) return this.fail(tr('سبب الإيقاف مطلوب ويجب أن يكون واضحًا.'));
       return this.serverMutation(async () => {
         const result = await moderationClient.pauseProduct(productId, trimmed);
         const product = this.products.find(p => p.id === productId);
@@ -902,9 +903,9 @@ export class Store {
       });
     }
     const cleanReason = reason.trim();
-    if (cleanReason.length < 2) return this.fail('سبب الإيقاف مطلوب ويجب أن يكون واضحًا.');
+    if (cleanReason.length < 2) return this.fail(tr('سبب الإيقاف مطلوب ويجب أن يكون واضحًا.'));
     const product = this.products.find(p => p.id === productId);
-    if (!product) return this.fail('المنتج غير موجود.');
+    if (!product) return this.fail(tr('المنتج غير موجود.'));
     product.status = 'PAUSED';
     this.launches.filter(l => l.productId === productId && l.status === 'LIVE').forEach(l => { l.status = 'PAUSED'; });
     this.addAuditLog('PRODUCT_PAUSED', 'PRODUCT', productId, cleanReason);
@@ -912,7 +913,7 @@ export class Store {
     return true;
   }
 
-  public resumeProduct(productId: string, reason = 'إعادة تشغيل بعد مراجعة إدارية.') {
+  public resumeProduct(productId: string, reason = tr('إعادة تشغيل بعد مراجعة إدارية.')) {
     // الخادم لا يعيد الإطلاق إلى LIVE تلقائياً: بوابة الإطلاق قد تكون سقطت أثناء الإيقاف.
     if (!IS_DEMO_MODE) {
       return this.serverMutation(async () => {
@@ -924,29 +925,29 @@ export class Store {
       });
     }
     const product = this.products.find(p => p.id === productId);
-    if (!product) return this.fail('المنتج غير موجود.');
+    if (!product) return this.fail(tr('المنتج غير موجود.'));
     const launch = this.launches.find(l => l.productId === productId && l.status === 'PAUSED');
     if (!launch) {
       product.status = 'AVAILABLE_FOR_MATCHING';
-      this.addAuditLog('PRODUCT_RESUMED', 'PRODUCT', productId, 'إعادة المنتج إلى المطابقة بعد المراجعة؛ لا يوجد إطلاق موقوف مرتبط به.');
+      this.addAuditLog('PRODUCT_RESUMED', 'PRODUCT', productId, tr('إعادة المنتج إلى المطابقة بعد المراجعة؛ لا يوجد إطلاق موقوف مرتبط به.'));
       this.notify();
       return true;
     }
     const col = this.collaborations.find(c => c.id === launch.collaborationId);
-    if (!col) return this.fail('التعاون المرتبط بالإطلاق غير موجود.');
+    if (!col) return this.fail(tr('التعاون المرتبط بالإطلاق غير موجود.'));
     launch.gateChecklist = this.getLaunchGate(col.id)!;
     if (!launch.gateChecklist.allRequirementsPassed) {
       launch.status = 'SCHEDULED';
       col.stage = 'PRE_LAUNCH';
       product.status = 'LAUNCH_GATE';
-      this.addAuditLog('PRODUCT_RESUMED', 'PRODUCT', productId, 'انتهى الإيقاف الإداري لكن Launch Gate تحتاج إعادة استكمال قبل العودة LIVE.');
+      this.addAuditLog('PRODUCT_RESUMED', 'PRODUCT', productId, tr('انتهى الإيقاف الإداري لكن Launch Gate تحتاج إعادة استكمال قبل العودة LIVE.'));
       this.notify();
       return true;
     }
     launch.status = 'LIVE';
     col.stage = 'LIVE';
     product.status = launch.launchType === 'PERMANENT_MENU' ? 'LIVE_PERMANENT' : launch.launchType === 'LIMITED_DROP' ? 'LIVE_DROP' : 'LIVE_TRIAL';
-    this.addAuditLog('PRODUCT_RESUMED', 'PRODUCT', productId, 'إعادة المنتج إلى LIVE بعد إعادة فحص Launch Gate.');
+    this.addAuditLog('PRODUCT_RESUMED', 'PRODUCT', productId, tr('إعادة المنتج إلى LIVE بعد إعادة فحص Launch Gate.'));
     this.notify();
     return true;
   }
@@ -992,7 +993,7 @@ export class Store {
       this.guardNotice = null;
       return result;
     } catch (error) {
-      const message = error instanceof DomainApiError ? error.message : 'تعذّر إكمال العملية الإنتاجية على الخادم.';
+      const message = error instanceof DomainApiError ? error.message : tr('تعذّر إكمال العملية الإنتاجية على الخادم.');
       this.guardNotice = { message, occurredAt: new Date().toISOString() };
       this.listeners.forEach(listener => listener());
       return undefined;
@@ -1001,13 +1002,13 @@ export class Store {
 
   public async submitNewProduct(productData: Omit<CreatorProduct, 'id' | 'createdAt' | 'status' | 'currentRecipeVersion'>, initialRecipe: Omit<RecipeVersion, 'id' | 'productId' | 'versionNumber' | 'createdAt' | 'createdById'>) {
     if (this.activeUser.role !== 'CREATOR' || !this.activeUser.creatorId) {
-      return this.fail('حساب المبدع غير مربوط بملف مبدع صالح. أعد تسجيل الدخول ثم حاول مرة أخرى.');
+      return this.fail(tr('حساب المبدع غير مربوط بملف مبدع صالح. أعد تسجيل الدخول ثم حاول مرة أخرى.'));
     }
     if (productData.creatorId && productData.creatorId !== this.activeUser.creatorId) {
-      return this.fail('لا يمكن تسجيل منتج باسم مبدع آخر.');
+      return this.fail(tr('لا يمكن تسجيل منتج باسم مبدع آخر.'));
     }
-    if (productData.publicName.trim().length < 2) return this.fail('اسم المنتج يجب أن يتكون من حرفين على الأقل.');
-    if (productData.shortDescription.trim().length < 5) return this.fail('يرجى كتابة وصف أطول للمنتج.');
+    if (productData.publicName.trim().length < 2) return this.fail(tr('اسم المنتج يجب أن يتكون من حرفين على الأقل.'));
+    if (productData.shortDescription.trim().length < 5) return this.fail(tr('يرجى كتابة وصف أطول للمنتج.'));
 
     const creatorId = this.activeUser.creatorId;
     const createdAt = new Date().toISOString();
@@ -1091,7 +1092,7 @@ export class Store {
         createdAt
       });
     });
-    this.addAuditLog('LOGIN_SENSITIVE', 'PRODUCT', productId, `تم تقديم منتج جديد للمراجعة: ${newProduct.publicName}`);
+    this.addAuditLog('LOGIN_SENSITIVE', 'PRODUCT', productId, tr('تم تقديم منتج جديد للمراجعة: {0}', newProduct.publicName));
     this.notify();
     return newProduct;
   }
@@ -1132,15 +1133,15 @@ export class Store {
       brandFit,
       capacityFit,
       priceFit,
-      explanationAr: `مطابقة بنسبة ${overallScore}% مع ${host.commercialName} بناءً على التوافق التشغيلي، المعدات، والهوامش الربحية المتوقعة.`,
+      explanationAr: tr('مطابقة بنسبة {0}% مع {1} بناءً على التوافق التشغيلي، المعدات، والهوامش الربحية المتوقعة.', overallScore, host.commercialName),
       explanationEn: `${overallScore}% Match with ${host.commercialName} based on equipment alignment and profit margins.`
     };
   }
 
   public requestRecipeAccess(productId: string, hostBusinessId: string, disclosureLevel: 0 | 1 | 2 | 3, purpose: string) {
-    if (!this.isHostMemberFor(hostBusinessId)) return this.fail('طلب الوصول يجب أن يصدر من عضو في المنشأة نفسها.');
-    if (disclosureLevel === 3 && !['HOST_OWNER', 'HOST_CHEF'].includes(this.activeUser.role)) return this.fail('الوصول الكامل يمكن طلبه فقط من مالك المنشأة أو الشيف المخول.');
-    if (disclosureLevel < 1 || disclosureLevel > 3) return this.fail('مستوى الإفصاح غير صالح.');
+    if (!this.isHostMemberFor(hostBusinessId)) return this.fail(tr('طلب الوصول يجب أن يصدر من عضو في المنشأة نفسها.'));
+    if (disclosureLevel === 3 && !['HOST_OWNER', 'HOST_CHEF'].includes(this.activeUser.role)) return this.fail(tr('الوصول الكامل يمكن طلبه فقط من مالك المنشأة أو الشيف المخول.'));
+    if (disclosureLevel < 1 || disclosureLevel > 3) return this.fail(tr('مستوى الإفصاح غير صالح.'));
     if (!IS_DEMO_MODE) return this.serverMutation(async () => {
       const response = await domainClient.requestRecipeAccess({ productId, disclosureLevel, purpose });
       await this.hydrateFromServer();
@@ -1151,7 +1152,7 @@ export class Store {
       };
     });
     const product = this.products.find(p => p.id === productId);
-    if (!product) return this.fail('المنتج غير موجود.');
+    if (!product) return this.fail(tr('المنتج غير موجود.'));
     const existing = this.recipeGrants.find(g =>
       g.productId === productId &&
       g.hostBusinessId === hostBusinessId &&
@@ -1172,7 +1173,7 @@ export class Store {
     };
 
     this.recipeGrants.unshift(request);
-    this.addAuditLog('ACCESS_REQUESTED', 'RECIPE_ACCESS_REQUEST', request.id, `طلب وصول مستوى ${disclosureLevel} للوصفة من المنشأة ${hostBusinessId}`);
+    this.addAuditLog('ACCESS_REQUESTED', 'RECIPE_ACCESS_REQUEST', request.id, tr('طلب وصول مستوى {0} للوصفة من المنشأة {1}', disclosureLevel, hostBusinessId));
     this.notify();
     return request;
   }
@@ -1187,7 +1188,7 @@ export class Store {
     if (!grant) return;
 
     const isOwnerCreator = this.activeUser.role === 'CREATOR' && this.activeUser.creatorId === grant.creatorId;
-    if (!isOwnerCreator) return this.fail('منح الوصول للوصفة حق حصري للمبدع صاحب المنتج.');
+    if (!isOwnerCreator) return this.fail(tr('منح الوصول للوصفة حق حصري للمبدع صاحب المنتج.'));
 
     if (typeof disclosureLevel === 'number') grant.disclosureLevel = disclosureLevel;
     grant.status = 'APPROVED';
@@ -1195,7 +1196,7 @@ export class Store {
     grant.grantedAt = new Date().toISOString();
     grant.expiresAt = new Date(Date.now() + this.policy.recipeGrantDays * 86400000).toISOString();
 
-    this.addAuditLog('ACCESS_GRANTED', 'RECIPE_ACCESS_GRANT', grant.id, `اعتماد مستوى وصول ${grant.disclosureLevel} لمنشأة ${grant.hostBusinessId}`);
+    this.addAuditLog('ACCESS_GRANTED', 'RECIPE_ACCESS_GRANT', grant.id, tr('اعتماد مستوى وصول {0} لمنشأة {1}', grant.disclosureLevel, grant.hostBusinessId));
     this.notify();
     return grant;
   }
@@ -1213,14 +1214,14 @@ export class Store {
 
     grant.status = 'REVOKED';
     grant.revokedAt = new Date().toISOString();
-    this.addAuditLog('ACCESS_REVOKED', 'RECIPE_ACCESS_GRANT', grant.id, 'تم سحب إذن الوصول للوصفة');
+    this.addAuditLog('ACCESS_REVOKED', 'RECIPE_ACCESS_GRANT', grant.id, tr('تم سحب إذن الوصول للوصفة'));
     this.notify();
   }
 
   public publishChallenge(data: Omit<Challenge, 'id' | 'hostBusinessId' | 'status' | 'createdAt'>) {
     if (!IS_DEMO_MODE) {
-      if (!this.activeUser.hostBusinessId || !hasPermission(this.activeUser, 'MANAGE_CHALLENGES')) return this.fail('لا تملك صلاحية نشر تحدٍ لهذه المنشأة.');
-      if (data.targetPriceKwd <= 0 || data.costCeilingKwd < 0 || data.costCeilingKwd >= data.targetPriceKwd) return this.fail('سعر البيع وسقف التكلفة غير متوازنين.');
+      if (!this.activeUser.hostBusinessId || !hasPermission(this.activeUser, 'MANAGE_CHALLENGES')) return this.fail(tr('لا تملك صلاحية نشر تحدٍ لهذه المنشأة.'));
+      if (data.targetPriceKwd <= 0 || data.costCeilingKwd < 0 || data.costCeilingKwd >= data.targetPriceKwd) return this.fail(tr('سعر البيع وسقف التكلفة غير متوازنين.'));
       return this.serverMutation(async () => {
         const created = await workspaceClient.publishChallenge(data) as Challenge;
         this.challenges.unshift(created);
@@ -1229,11 +1230,11 @@ export class Store {
       });
     }
     const hostBusinessId = this.activeUser.hostBusinessId;
-    if (!hostBusinessId || !this.isHostMemberFor(hostBusinessId) || !hasPermission(this.activeUser, 'MANAGE_CHALLENGES')) return this.fail('لا تملك صلاحية نشر تحدٍ لهذه المنشأة.');
-    if (!data.title.trim() || data.title.trim().length < 4) return this.fail('عنوان التحدي مطلوب ويجب أن يكون واضحًا.');
-    if (!data.brief.trim() || data.brief.trim().length < 10) return this.fail('موجز التحدي يحتاج وصفًا أوضح.');
-    if (data.targetPriceKwd <= 0 || data.costCeilingKwd < 0 || data.costCeilingKwd >= data.targetPriceKwd) return this.fail('سعر البيع وسقف التكلفة غير متوازنين.');
-    if (new Date(data.deadline).getTime() <= Date.now()) return this.fail('الموعد النهائي يجب أن يكون في المستقبل.');
+    if (!hostBusinessId || !this.isHostMemberFor(hostBusinessId) || !hasPermission(this.activeUser, 'MANAGE_CHALLENGES')) return this.fail(tr('لا تملك صلاحية نشر تحدٍ لهذه المنشأة.'));
+    if (!data.title.trim() || data.title.trim().length < 4) return this.fail(tr('عنوان التحدي مطلوب ويجب أن يكون واضحًا.'));
+    if (!data.brief.trim() || data.brief.trim().length < 10) return this.fail(tr('موجز التحدي يحتاج وصفًا أوضح.'));
+    if (data.targetPriceKwd <= 0 || data.costCeilingKwd < 0 || data.costCeilingKwd >= data.targetPriceKwd) return this.fail(tr('سعر البيع وسقف التكلفة غير متوازنين.'));
+    if (new Date(data.deadline).getTime() <= Date.now()) return this.fail(tr('الموعد النهائي يجب أن يكون في المستقبل.'));
     const challenge: Challenge = {
       ...data,
       id: `ch_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
@@ -1242,7 +1243,7 @@ export class Store {
       createdAt: new Date().toISOString()
     };
     this.challenges.unshift(challenge);
-    this.addAuditLog('CHALLENGE_PUBLISHED', 'CHALLENGE', challenge.id, `نشر تحدٍ جديد: ${challenge.title}`);
+    this.addAuditLog('CHALLENGE_PUBLISHED', 'CHALLENGE', challenge.id, tr('نشر تحدٍ جديد: {0}', challenge.title));
     this.notify();
     return challenge;
   }
@@ -1259,9 +1260,9 @@ export class Store {
       });
     }
     const col = this.collaborations.find(c => c.id === collaborationId);
-    if (!col) return this.fail('التعاون غير موجود.');
-    if (!hasPermission(this.activeUser, 'MANAGE_LAB') || !this.isHostMemberFor(col.hostBusinessId)) return this.fail('لا تملك صلاحية تسجيل دفعة مختبر لهذا التعاون.');
-    if (data.yieldQuantity <= 0 || data.measuredCostKwd < 0 || data.prepTimeMinutes <= 0 || data.wastePercentage < 0 || data.wastePercentage > 100) return this.fail('قيم الدفعة التجريبية غير صالحة.');
+    if (!col) return this.fail(tr('التعاون غير موجود.'));
+    if (!hasPermission(this.activeUser, 'MANAGE_LAB') || !this.isHostMemberFor(col.hostBusinessId)) return this.fail(tr('لا تملك صلاحية تسجيل دفعة مختبر لهذا التعاون.'));
+    if (data.yieldQuantity <= 0 || data.measuredCostKwd < 0 || data.prepTimeMinutes <= 0 || data.wastePercentage < 0 || data.wastePercentage > 100) return this.fail(tr('قيم الدفعة التجريبية غير صالحة.'));
     const batch: LabBatch = {
       ...data,
       id: `btch_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
@@ -1271,7 +1272,7 @@ export class Store {
     this.labBatches.unshift(batch);
     col.stage = 'LAB_ACTIVE';
     col.updatedAt = new Date().toISOString();
-    this.addAuditLog('LAB_BATCH_RECORDED', 'LAB_BATCH', batch.id, `تسجيل دفعة مختبر ${batch.recipeVersion} بقرار ${batch.decision}`);
+    this.addAuditLog('LAB_BATCH_RECORDED', 'LAB_BATCH', batch.id, tr('تسجيل دفعة مختبر {0} بقرار {1}', batch.recipeVersion, batch.decision));
     this.notify();
     return batch;
   }
@@ -1279,7 +1280,7 @@ export class Store {
   public addDealDecision(collaborationId: string, text: string, category: DealDecision['category'] = 'DECISION') {
     if (!IS_DEMO_MODE) {
       const clean = text.trim();
-      if (clean.length < 3 || clean.length > 1000) return this.fail('نص القرار يجب أن يكون بين 3 و1000 حرف.');
+      if (clean.length < 3 || clean.length > 1000) return this.fail(tr('نص القرار يجب أن يكون بين 3 و1000 حرف.'));
       return this.serverMutation(async () => {
         const created = await workspaceClient.addDealDecision({ collaborationId, text: clean, category }) as DealDecision;
         this.dealDecisions.unshift(created);
@@ -1288,11 +1289,11 @@ export class Store {
       });
     }
     const col = this.collaborations.find(c => c.id === collaborationId);
-    if (!col) return this.fail('التعاون غير موجود.');
+    if (!col) return this.fail(tr('التعاون غير موجود.'));
     const allowed = this.isCreatorFor(col.creatorId) || this.isHostMemberFor(col.hostBusinessId) || ['ADMIN', 'SUPER_ADMIN'].includes(this.activeUser.role);
-    if (!allowed) return this.fail('لا تملك صلاحية الكتابة في غرفة هذه الصفقة.');
+    if (!allowed) return this.fail(tr('لا تملك صلاحية الكتابة في غرفة هذه الصفقة.'));
     const clean = text.trim();
-    if (clean.length < 3 || clean.length > 1000) return this.fail('نص القرار يجب أن يكون بين 3 و1000 حرف.');
+    if (clean.length < 3 || clean.length > 1000) return this.fail(tr('نص القرار يجب أن يكون بين 3 و1000 حرف.'));
     const decision: DealDecision = {
       id: `dec_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
       collaborationId,
@@ -1304,7 +1305,7 @@ export class Store {
       createdAt: new Date().toISOString()
     };
     this.dealDecisions.unshift(decision);
-    this.addAuditLog('DEAL_DECISION_ADDED', 'DEAL_DECISION', decision.id, `إضافة ${category} إلى غرفة الصفقة ${collaborationId}`);
+    this.addAuditLog('DEAL_DECISION_ADDED', 'DEAL_DECISION', decision.id, tr('إضافة {0} إلى غرفة الصفقة {1}', category, collaborationId));
     this.notify();
     return decision;
   }
@@ -1315,15 +1316,15 @@ export class Store {
       const offer: OfferTerms = { ...offerData, id: result.id, version: result.version, collaborationId, senderRole, status: 'PENDING', createdAt: new Date().toISOString() }; this.offers.unshift(offer); const col = this.collaborations.find(c => c.id === collaborationId); if (col) { col.offerHistory.push(offer); col.currentOffer = offer; col.stage = 'OFFER_SENT'; } this.notify(); return offer;
     });
     const col = this.collaborations.find(c => c.id === collaborationId);
-    if (!col) return this.fail('التعاون غير موجود.');
+    if (!col) return this.fail(tr('التعاون غير موجود.'));
     const creatorAllowed = senderRole === 'CREATOR' && this.isCreatorFor(col.creatorId);
     const hostAllowed = senderRole === 'HOST' && this.canManageHostCommercials(col.hostBusinessId);
-    if (!creatorAllowed && !hostAllowed) return this.fail('لا تملك صلاحية إرسال عرض لهذا التعاون.');
+    if (!creatorAllowed && !hostAllowed) return this.fail(tr('لا تملك صلاحية إرسال عرض لهذا التعاون.'));
     const negotiableStages = ['TASTING_COMPLETED', 'LAB_ACTIVE', 'OFFER_SENT', 'COUNTERED'];
-    if (!negotiableStages.includes(col.stage)) return this.fail('مرحلة التعاون الحالية لا تسمح بفتح تفاوض تجاري جديد.');
-    if (offerData.sellingPriceKwd <= 0 || offerData.creatorRoyaltyRatePercent < 0 || offerData.creatorRoyaltyRatePercent > 100) return this.fail('بيانات العرض التجاري غير صالحة.');
-    if (offerData.platformFeePercent < 0 || offerData.platformFeePercent > 100) return this.fail('عمولة المنصة غير صالحة.');
-    if (offerData.creatorRoyaltyRatePercent + offerData.platformFeePercent >= 100) return this.fail('مجموع النسب يترك صافيًا غير صالح للمنشأة.');
+    if (!negotiableStages.includes(col.stage)) return this.fail(tr('مرحلة التعاون الحالية لا تسمح بفتح تفاوض تجاري جديد.'));
+    if (offerData.sellingPriceKwd <= 0 || offerData.creatorRoyaltyRatePercent < 0 || offerData.creatorRoyaltyRatePercent > 100) return this.fail(tr('بيانات العرض التجاري غير صالحة.'));
+    if (offerData.platformFeePercent < 0 || offerData.platformFeePercent > 100) return this.fail(tr('عمولة المنصة غير صالحة.'));
+    if (offerData.creatorRoyaltyRatePercent + offerData.platformFeePercent >= 100) return this.fail(tr('مجموع النسب يترك صافيًا غير صالح للمنشأة.'));
 
     const nextVersion = col.offerHistory.length + 1;
     const newOffer: OfferTerms = {
@@ -1346,7 +1347,7 @@ export class Store {
     col.currentOffer = newOffer;
     col.stage = 'OFFER_SENT';
 
-    this.addAuditLog('OFFER_CHANGED', 'OFFER', newOffer.id, `تقديم عرض تجاري V${nextVersion} بنسبة royalties ${newOffer.creatorRoyaltyRatePercent}%`);
+    this.addAuditLog('OFFER_CHANGED', 'OFFER', newOffer.id, tr('تقديم عرض تجاري V{0} بنسبة royalties {1}%', nextVersion, newOffer.creatorRoyaltyRatePercent));
     this.notify();
     return newOffer;
   }
@@ -1355,11 +1356,11 @@ export class Store {
     if (!IS_DEMO_MODE) return this.serverMutation(async () => { const result = await domainClient.acceptOffer(collaborationId, offerId); const offer = this.offers.find(o => o.id === offerId); if (offer) offer.status = 'ACCEPTED'; const col = this.collaborations.find(c => c.id === collaborationId); if (col) col.stage = 'COMMERCIAL_AGREED'; this.notify(); return result; });
     const col = this.collaborations.find(c => c.id === collaborationId);
     const offer = this.offers.find(o => o.id === offerId);
-    if (!col || !offer || offer.collaborationId !== collaborationId) return this.fail('العرض أو التعاون غير صالح.');
-    if (offer.status !== 'PENDING') return this.fail('هذا العرض لم يعد قابلًا للقبول.');
+    if (!col || !offer || offer.collaborationId !== collaborationId) return this.fail(tr('العرض أو التعاون غير صالح.'));
+    if (offer.status !== 'PENDING') return this.fail(tr('هذا العرض لم يعد قابلًا للقبول.'));
     const creatorCanAccept = offer.senderRole === 'HOST' && this.isCreatorFor(col.creatorId);
     const hostCanAccept = offer.senderRole === 'CREATOR' && this.canManageHostCommercials(col.hostBusinessId);
-    if (!creatorCanAccept && !hostCanAccept) return this.fail('لا يمكن للطرف الذي أرسل العرض أن يقبله نيابة عن الطرف الآخر.');
+    if (!creatorCanAccept && !hostCanAccept) return this.fail(tr('لا يمكن للطرف الذي أرسل العرض أن يقبله نيابة عن الطرف الآخر.'));
 
     offer.status = 'ACCEPTED';
     col.stage = 'COMMERCIAL_AGREED';
@@ -1373,8 +1374,8 @@ export class Store {
       collaborationId,
       versionNumber: 'V1.0-FINAL',
       terms: offer,
-      creatorLegalName: creator?.legalName || creator?.displayName || 'المبدع',
-      hostCommercialName: host?.commercialName || 'المنشأة المرخّصة',
+      creatorLegalName: creator?.legalName || creator?.displayName || tr('المبدع'),
+      hostCommercialName: host?.commercialName || tr('المنشأة المرخّصة'),
       status: 'PENDING_CREATOR_SIGNATURE',
       createdAt: new Date().toISOString()
     };
@@ -1382,21 +1383,21 @@ export class Store {
     this.contracts.unshift(contract);
     col.contract = contract;
 
-    this.addAuditLog('OFFER_CHANGED', 'OFFER', offerId, 'تم قبول العرض التجاري وتوليد مسودة العقد الرقمي');
+    this.addAuditLog('OFFER_CHANGED', 'OFFER', offerId, tr('تم قبول العرض التجاري وتوليد مسودة العقد الرقمي'));
     this.notify();
   }
 
   public signContract(contractId: string, signatureName?: string) {
-    if (!IS_DEMO_MODE) return this.fail('ابدأ تحقق PACI لغرض CONTRACT_SIGNATURE ثم استخدم signContractWithPaci(contractId, paciRequestId).');
+    if (!IS_DEMO_MODE) return this.fail(tr('ابدأ تحقق PACI لغرض CONTRACT_SIGNATURE ثم استخدم signContractWithPaci(contractId, paciRequestId).'));
     const contract = this.contracts.find(c => c.id === contractId);
-    if (!contract) return this.fail('العقد غير موجود.');
-    if (contract.status === 'FULLY_SIGNED' || contract.status === 'EXPIRED') return this.fail('العقد غير قابل للتوقيع في حالته الحالية.');
+    if (!contract) return this.fail(tr('العقد غير موجود.'));
+    if (contract.status === 'FULLY_SIGNED' || contract.status === 'EXPIRED') return this.fail(tr('العقد غير قابل للتوقيع في حالته الحالية.'));
 
     const col = this.collaborations.find(c => c.id === contract.collaborationId);
-    if (!col) return this.fail('التعاون المرتبط بالعقد غير موجود.');
+    if (!col) return this.fail(tr('التعاون المرتبط بالعقد غير موجود.'));
     const isCreatorSigner = this.isCreatorFor(col.creatorId);
     const isHostSigner = this.activeUser.role === 'HOST_OWNER' && this.activeUser.hostBusinessId === col.hostBusinessId;
-    if (!isCreatorSigner && !isHostSigner) return this.fail('التوقيع محصور بالمبدع صاحب التعاون أو مالك المنشأة.');
+    if (!isCreatorSigner && !isHostSigner) return this.fail(tr('التوقيع محصور بالمبدع صاحب التعاون أو مالك المنشأة.'));
 
     if (isCreatorSigner) {
       contract.creatorSignedAt = new Date().toISOString();
@@ -1418,8 +1419,8 @@ export class Store {
       }
     }
 
-    const signerLabel = signatureName?.trim() ? ` — الاسم القانوني: ${signatureName.trim()}` : '';
-    this.addAuditLog('CONTRACT_SIGNED', 'CONTRACT', contractId, `محاكاة توقيع محلية غير ملزمة — حالة العقد: ${contract.status}${signerLabel}`);
+    const signerLabel = signatureName?.trim() ? tr(' — الاسم القانوني: {0}', signatureName.trim()) : '';
+    this.addAuditLog('CONTRACT_SIGNED', 'CONTRACT', contractId, tr('محاكاة توقيع محلية غير ملزمة — حالة العقد: {0}{1}', contract.status, signerLabel));
     this.notify();
     return contract;
   }
@@ -1463,14 +1464,14 @@ export class Store {
   public prepareLaunch(collaborationId: string) {
     if (!IS_DEMO_MODE) return this.serverMutation(() => domainClient.prepareLaunch(collaborationId));
     const col = this.collaborations.find(c => c.id === collaborationId);
-    if (!col) return this.fail('التعاون غير موجود.');
-    if (!this.canManageHostCommercials(col.hostBusinessId)) return this.fail('إعداد الإطلاق محصور بمالك المنشأة أو التشغيل.');
-    if (col.contract?.status !== 'FULLY_SIGNED') return this.fail('لا يمكن إعداد إطلاق قبل اكتمال توقيع العقد.');
+    if (!col) return this.fail(tr('التعاون غير موجود.'));
+    if (!this.canManageHostCommercials(col.hostBusinessId)) return this.fail(tr('إعداد الإطلاق محصور بمالك المنشأة أو التشغيل.'));
+    if (col.contract?.status !== 'FULLY_SIGNED') return this.fail(tr('لا يمكن إعداد إطلاق قبل اكتمال توقيع العقد.'));
     const existing = col.activeLaunch || this.launches.find(l => l.collaborationId === collaborationId);
     if (existing) return existing;
     const product = this.products.find(p => p.id === col.productId);
     const offer = col.currentOffer;
-    if (!product || !offer) return this.fail('بيانات المنتج أو العرض التجاري غير مكتملة.');
+    if (!product || !offer) return this.fail(tr('بيانات المنتج أو العرض التجاري غير مكتملة.'));
     const host = this.hosts.find(h => h.id === col.hostBusinessId);
     const defaultBranch = host?.branches.find(b => b.isActive)?.id;
     const launch: Launch = {
@@ -1480,7 +1481,7 @@ export class Store {
       creatorId: col.creatorId,
       hostBusinessId: col.hostBusinessId,
       launchType: 'TRIAL_PERIOD',
-      title: `إطلاق تجريبي — ${product.publicName}`,
+      title: tr('إطلاق تجريبي — {0}', product.publicName),
       sellingPriceKwd: offer.sellingPriceKwd,
       quantityCapUnits: 500,
       unitsSold: 0,
@@ -1505,7 +1506,7 @@ export class Store {
     };
     this.launches.unshift(launch);
     col.activeLaunch = launch;
-    this.addAuditLog('LAUNCH_PREPARED', 'LAUNCH', launch.id, `إنشاء سجل إطلاق للتعاون ${collaborationId}`);
+    this.addAuditLog('LAUNCH_PREPARED', 'LAUNCH', launch.id, tr('إنشاء سجل إطلاق للتعاون {0}', collaborationId));
     col.stage = 'PRE_LAUNCH';
     launch.gateChecklist = this.getLaunchGate(collaborationId)!;
     this.notify();
@@ -1515,18 +1516,18 @@ export class Store {
   public setLaunchGateItem(collaborationId: string, key: keyof Launch['gateChecklist'], value: boolean) {
     if (!IS_DEMO_MODE) return this.serverMutation(() => domainClient.setLaunchGate(collaborationId, key, value));
     const col = this.collaborations.find(c => c.id === collaborationId);
-    if (!col) return this.fail('التعاون غير موجود.');
-    if (!this.canManageHostCommercials(col.hostBusinessId)) return this.fail('لا تملك صلاحية تعديل جاهزية الإطلاق.');
+    if (!col) return this.fail(tr('التعاون غير موجود.'));
+    if (!this.canManageHostCommercials(col.hostBusinessId)) return this.fail(tr('لا تملك صلاحية تعديل جاهزية الإطلاق.'));
     const manualKeys: (keyof Launch['gateChecklist'])[] = [
       'productionRecipeApproved', 'productNamePriceApproved', 'packagingDataCompleted',
       'productionLocationSelected', 'settlementConfigApproved'
     ];
-    if (!manualKeys.includes(key)) return this.fail('هذا الشرط مشتق آليًا ولا يمكن تعديله يدويًا.');
+    if (!manualKeys.includes(key)) return this.fail(tr('هذا الشرط مشتق آليًا ولا يمكن تعديله يدويًا.'));
     const launch = col.activeLaunch || this.prepareLaunch(collaborationId);
     if (!launch) return undefined;
     launch.gateChecklist[key] = value;
     launch.gateChecklist = this.getLaunchGate(collaborationId)!;
-    this.addAuditLog('LAUNCH_GATE_UPDATED', 'LAUNCH', launch.id, `تحديث متطلب الإطلاق ${key} إلى ${value ? 'مكتمل' : 'غير مكتمل'}`);
+    this.addAuditLog('LAUNCH_GATE_UPDATED', 'LAUNCH', launch.id, tr('تحديث متطلب الإطلاق {0} إلى {1}', key, value ? tr('مكتمل') : tr('غير مكتمل')));
     this.notify();
     return launch.gateChecklist;
   }
@@ -1535,21 +1536,21 @@ export class Store {
   public activateLaunch(collaborationId: string, opensAt?: string) {
     if (!IS_DEMO_MODE) return this.serverMutation(() => domainClient.activateLaunch(collaborationId, opensAt));
     const col = this.collaborations.find(c => c.id === collaborationId);
-    if (!col) return this.fail('التعاون غير موجود.');
-    if (!this.canManageHostCommercials(col.hostBusinessId)) return this.fail('الإطلاق محصور بمالك المنشأة أو التشغيل.');
+    if (!col) return this.fail(tr('التعاون غير موجود.'));
+    if (!this.canManageHostCommercials(col.hostBusinessId)) return this.fail(tr('الإطلاق محصور بمالك المنشأة أو التشغيل.'));
     const launch = col.activeLaunch || this.prepareLaunch(collaborationId);
     if (!launch) return undefined;
     launch.gateChecklist = this.getLaunchGate(collaborationId)!;
-    if (!launch.gateChecklist.allRequirementsPassed) return this.fail('بوابة الإطلاق غير مكتملة.');
+    if (!launch.gateChecklist.allRequirementsPassed) return this.fail(tr('بوابة الإطلاق غير مكتملة.'));
     const scheduledAt = opensAt ? Date.parse(opensAt) : NaN;
-    if (opensAt && (!Number.isFinite(scheduledAt) || scheduledAt - Date.now() < 2 * 60_000 || scheduledAt - Date.now() > 60 * 86_400_000)) return this.fail('وقت الفتح يجب أن يكون بعد دقيقتين على الأقل وخلال 60 يومًا.');
+    if (opensAt && (!Number.isFinite(scheduledAt) || scheduledAt - Date.now() < 2 * 60_000 || scheduledAt - Date.now() > 60 * 86_400_000)) return this.fail(tr('وقت الفتح يجب أن يكون بعد دقيقتين على الأقل وخلال 60 يومًا.'));
     launch.status = 'LIVE';
     launch.startDate = opensAt ? new Date(scheduledAt).toISOString() : new Date().toISOString();
     col.stage = 'LIVE';
     col.updatedAt = new Date().toISOString();
     const product = this.products.find(p => p.id === col.productId);
     if (product) product.status = launch.launchType === 'LIMITED_DROP' ? 'LIVE_DROP' : 'LIVE_TRIAL';
-    this.addAuditLog('LAUNCH_ACTIVATED', 'LAUNCH', launch.id, 'اجتياز Launch Gate وتحويل الإطلاق إلى LIVE');
+    this.addAuditLog('LAUNCH_ACTIVATED', 'LAUNCH', launch.id, tr('اجتياز Launch Gate وتحويل الإطلاق إلى LIVE'));
     this.notify();
     return launch;
   }
@@ -1573,14 +1574,14 @@ export class Store {
       });
     }
     const launch = this.launches.find(l => l.id === launchId);
-    if (!launch) return this.fail('الإطلاق غير موجود.');
-    if (launch.status !== 'LIVE' && launch.status !== 'PERMANENT') return this.fail('هذا الإطلاق غير متاح للطلب حاليًا.');
-    if (Date.parse(launch.startDate) > Date.now()) return this.fail('لم يبدأ هذا الإطلاق بعد.');
-    if (!Number.isInteger(unitsCount) || unitsCount < 1 || unitsCount > this.policy.maxOrderUnits) return this.fail(`كمية الطلب يجب أن تكون بين 1 و${this.policy.maxOrderUnits} وحدة.`);
-    if (launch.quantityCapUnits && launch.unitsSold + unitsCount > launch.quantityCapUnits) return this.fail('الكمية المطلوبة تتجاوز المتاح في هذا الإصدار.');
-    if (!customerName.trim()) return this.fail('اسم العميل مطلوب.');
+    if (!launch) return this.fail(tr('الإطلاق غير موجود.'));
+    if (launch.status !== 'LIVE' && launch.status !== 'PERMANENT') return this.fail(tr('هذا الإطلاق غير متاح للطلب حاليًا.'));
+    if (Date.parse(launch.startDate) > Date.now()) return this.fail(tr('لم يبدأ هذا الإطلاق بعد.'));
+    if (!Number.isInteger(unitsCount) || unitsCount < 1 || unitsCount > this.policy.maxOrderUnits) return this.fail(tr('كمية الطلب يجب أن تكون بين 1 و{0} وحدة.', this.policy.maxOrderUnits));
+    if (launch.quantityCapUnits && launch.unitsSold + unitsCount > launch.quantityCapUnits) return this.fail(tr('الكمية المطلوبة تتجاوز المتاح في هذا الإصدار.'));
+    if (!customerName.trim()) return this.fail(tr('اسم العميل مطلوب.'));
     const phoneDigits = customerPhone.replace(/\D/g, '');
-    if (phoneDigits.length < 8 || phoneDigits.length > 12) return this.fail('رقم الهاتف غير صالح.');
+    if (phoneDigits.length < 8 || phoneDigits.length > 12) return this.fail(tr('رقم الهاتف غير صالح.'));
 
     const col = this.collaborations.find(c => c.id === launch.collaborationId);
     const royaltyPercent = col?.currentOffer?.creatorRoyaltyRatePercent || 13;
@@ -1610,7 +1611,7 @@ export class Store {
       createdAt: new Date().toISOString()
     };
     this.orders.unshift(order);
-    this.addAuditLog('ORDER_PLACED', 'ORDER', order.id, `حجز تجريبي معلق للدفع: ${unitsCount} وحدة — ${launch.title}`);
+    this.addAuditLog('ORDER_PLACED', 'ORDER', order.id, tr('حجز تجريبي معلق للدفع: {0} وحدة — {1}', unitsCount, launch.title));
 
     this.notify();
     return order;
@@ -1621,9 +1622,9 @@ export class Store {
    * becomes COMPLETED solely through the provider webhook; nothing here touches the network.
    */
   public simulateDemoPayment(orderId: string) {
-    if (!IS_DEMO_MODE) return this.fail('تأكيد الدفع التجريبي متاح في وضع العرض فقط.');
+    if (!IS_DEMO_MODE) return this.fail(tr('تأكيد الدفع التجريبي متاح في وضع العرض فقط.'));
     const order = this.orders.find(o => o.id === orderId);
-    if (!order) return this.fail('الطلب غير موجود.');
+    if (!order) return this.fail(tr('الطلب غير موجود.'));
     if (order.status !== 'PENDING_PAYMENT') return order;
     const launch = this.launches.find(l => l.id === order.launchId);
     order.status = 'COMPLETED';
@@ -1640,36 +1641,36 @@ export class Store {
       settlementStatus: 'ACCRUED',
       createdAt: new Date().toISOString()
     });
-    this.addAuditLog('ORDER_PAID_SIMULATED', 'ORDER', order.id, 'تأكيد دفع تجريبي (محاكاة بوابة الدفع) في وضع العرض');
+    this.addAuditLog('ORDER_PAID_SIMULATED', 'ORDER', order.id, tr('تأكيد دفع تجريبي (محاكاة بوابة الدفع) في وضع العرض'));
     this.notify();
     return order;
   }
 
   /** Demo only: the buyer abandons an order that is still waiting for payment. */
   public cancelDemoOrder(orderId: string) {
-    if (!IS_DEMO_MODE) return this.fail('إلغاء الطلب التجريبي متاح في وضع العرض فقط.');
+    if (!IS_DEMO_MODE) return this.fail(tr('إلغاء الطلب التجريبي متاح في وضع العرض فقط.'));
     const order = this.orders.find(o => o.id === orderId);
-    if (!order) return this.fail('الطلب غير موجود.');
-    if (order.status !== 'PENDING_PAYMENT') return this.fail('لا يمكن إلغاء طلب مدفوع؛ استخدم الاسترجاع.');
+    if (!order) return this.fail(tr('الطلب غير موجود.'));
+    if (order.status !== 'PENDING_PAYMENT') return this.fail(tr('لا يمكن إلغاء طلب مدفوع؛ استخدم الاسترجاع.'));
     this.orders = this.orders.filter(o => o.id !== orderId);
-    this.addAuditLog('ORDER_CANCELLED_SIMULATED', 'ORDER', orderId, 'إلغاء طلب غير مدفوع وتحرير الكمية المحجوزة (وضع العرض)');
+    this.addAuditLog('ORDER_CANCELLED_SIMULATED', 'ORDER', orderId, tr('إلغاء طلب غير مدفوع وتحرير الكمية المحجوزة (وضع العرض)'));
     this.notify();
     return true;
   }
 
   /** Demo only: refund a paid order. Reverses units sold and the creator accrual unless it already settled. */
   public refundDemoOrder(orderId: string) {
-    if (!IS_DEMO_MODE) return this.fail('الاسترجاع التجريبي متاح في وضع العرض فقط.');
+    if (!IS_DEMO_MODE) return this.fail(tr('الاسترجاع التجريبي متاح في وضع العرض فقط.'));
     const order = this.orders.find(o => o.id === orderId);
-    if (!order) return this.fail('الطلب غير موجود.');
-    if (order.status !== 'COMPLETED') return this.fail('الاسترجاع متاح للطلبات المدفوعة فقط.');
+    if (!order) return this.fail(tr('الطلب غير موجود.'));
+    if (order.status !== 'COMPLETED') return this.fail(tr('الاسترجاع متاح للطلبات المدفوعة فقط.'));
     const accrual = this.accruals.find(a => a.orderId === orderId);
-    if (accrual && ['SETTLEMENT_LOCKED', 'PAID'].includes(accrual.settlementStatus)) return this.fail('المستحق ضمن تسوية معتمدة؛ يُعالج الاسترجاع عبر الأدمن.');
+    if (accrual && ['SETTLEMENT_LOCKED', 'PAID'].includes(accrual.settlementStatus)) return this.fail(tr('المستحق ضمن تسوية معتمدة؛ يُعالج الاسترجاع عبر الأدمن.'));
     order.status = 'REFUNDED';
     const launch = this.launches.find(l => l.id === order.launchId);
     if (launch) launch.unitsSold = Math.max(0, launch.unitsSold - order.unitsCount);
     this.accruals = this.accruals.filter(a => a.orderId !== orderId);
-    this.addAuditLog('ORDER_REFUNDED_SIMULATED', 'ORDER', orderId, `استرجاع ${order.grossAmountKwd.toFixed(3)} د.ك وإلغاء مستحق المبدع (وضع العرض)`);
+    this.addAuditLog('ORDER_REFUNDED_SIMULATED', 'ORDER', orderId, tr('استرجاع {0} د.ك وإلغاء مستحق المبدع (وضع العرض)', order.grossAmountKwd.toFixed(3)));
     this.notify();
     return order;
   }
@@ -1681,7 +1682,7 @@ export class Store {
      */
     if (!IS_DEMO_MODE) {
       void customerName;
-      if (!orderId) return this.fail('التقييم متاح من صفحة طلب مدفوع يخصّك.');
+      if (!orderId) return this.fail(tr('التقييم متاح من صفحة طلب مدفوع يخصّك.'));
       return this.serverMutation(async () => {
         const result = await domainClient.submitReview(orderId, { tasteRating, valueRating, portionRating, comment, keepItVote });
         this.notify();
@@ -1689,12 +1690,12 @@ export class Store {
       });
     }
     const launch = this.launches.find(l => l.id === launchId);
-    if (!launch) return this.fail('الإطلاق غير موجود.');
+    if (!launch) return this.fail(tr('الإطلاق غير موجود.'));
     const ratings = [tasteRating, valueRating, portionRating];
-    if (ratings.some(r => r < 1 || r > 5)) return this.fail('التقييم يجب أن يكون بين 1 و5.');
-    if (!customerName.trim()) return this.fail('اسم العميل مطلوب.');
+    if (ratings.some(r => r < 1 || r > 5)) return this.fail(tr('التقييم يجب أن يكون بين 1 و5.'));
+    if (!customerName.trim()) return this.fail(tr('اسم العميل مطلوب.'));
     const normalizedCustomer = customerName.trim().toLowerCase();
-    if (this.reviews.some(r => r.launchId === launchId && r.customerName.trim().toLowerCase() === normalizedCustomer)) return this.fail('تم تسجيل تقييم لهذا العميل على هذا الإطلاق مسبقًا.');
+    if (this.reviews.some(r => r.launchId === launchId && r.customerName.trim().toLowerCase() === normalizedCustomer)) return this.fail(tr('تم تسجيل تقييم لهذا العميل على هذا الإطلاق مسبقًا.'));
     // Verified purchase must eventually come from the authenticated owner of a
     // completed server order; a matching display name is never evidence.
     const verifiedPurchase = false;
@@ -1716,7 +1717,7 @@ export class Store {
     };
 
     this.reviews.unshift(review);
-    this.addAuditLog('REVIEW_SUBMITTED', 'REVIEW', review.id, `تسجيل تقييم للإطلاق ${launchId}`);
+    this.addAuditLog('REVIEW_SUBMITTED', 'REVIEW', review.id, tr('تسجيل تقييم للإطلاق {0}', launchId));
     this.notify();
     return review;
   }
@@ -1731,7 +1732,7 @@ export class Store {
         return result;
       });
     }
-    if (!hasPermission(this.activeUser, 'RUN_SETTLEMENTS')) return this.fail('لا تملك صلاحية تشغيل التسويات.');
+    if (!hasPermission(this.activeUser, 'RUN_SETTLEMENTS')) return this.fail(tr('لا تملك صلاحية تشغيل التسويات.'));
     const eligibleAccruals = this.accruals.filter(a => a.creatorId === creatorId && a.settlementStatus === 'SETTLEMENT_ELIGIBLE');
     if (eligibleAccruals.length === 0) return;
 
@@ -1741,7 +1742,7 @@ export class Store {
     const batch: SettlementBatch = {
       id: `stl_${Date.now()}`,
       creatorId,
-      creatorName: creator?.displayName || 'المبدع',
+      creatorName: creator?.displayName || tr('المبدع'),
       totalAmountKwd: Math.round(totalKwd * 1000) / 1000,
       periodStart: new Date(Date.now() - this.policy.settlementCycleDays * 86400000).toISOString(),
       periodEnd: new Date().toISOString(),
@@ -1757,32 +1758,32 @@ export class Store {
     });
 
     this.settlements.unshift(batch);
-    this.addAuditLog('SETTLEMENT_APPROVED', 'SETTLEMENT_BATCH', batch.id, `اعتماد دفعة مستحقات بقيمة ${batch.totalAmountKwd} د.ك — بانتظار تأكيد الدفع الخارجي`);
+    this.addAuditLog('SETTLEMENT_APPROVED', 'SETTLEMENT_BATCH', batch.id, tr('اعتماد دفعة مستحقات بقيمة {0} د.ك — بانتظار تأكيد الدفع الخارجي', batch.totalAmountKwd));
     this.notify();
     return batch;
   }
 
   public updatePlatformPolicy(patch: Partial<Pick<PlatformPolicy, 'platformFeePercent' | 'recipeGrantDays' | 'maxOrderUnits' | 'complianceWarningDays' | 'strongMatchThreshold' | 'settlementCycleDays' | 'paymentHoldMinutes' | 'platformFeeCapPercent'>>) {
-    if (!IS_DEMO_MODE) return this.fail('سياسة المنصة الإنتاجية لا تتغير إلا عبر API السوبر أدمن مع سجل التدقيق.');
-    if (!hasPermission(this.activeUser, 'CHANGE_PLATFORM_POLICY')) return this.fail('تغيير سياسات المنصة محصور بالسوبر أدمن.');
+    if (!IS_DEMO_MODE) return this.fail(tr('سياسة المنصة الإنتاجية لا تتغير إلا عبر API السوبر أدمن مع سجل التدقيق.'));
+    if (!hasPermission(this.activeUser, 'CHANGE_PLATFORM_POLICY')) return this.fail(tr('تغيير سياسات المنصة محصور بالسوبر أدمن.'));
     const next = { ...this.policy, ...patch };
-    if (next.platformFeePercent < 0 || next.platformFeePercent > 30) return this.fail('عمولة المنصة يجب أن تكون بين 0% و30%.');
-    if (next.recipeGrantDays < 1 || next.recipeGrantDays > 365) return this.fail('مدة إذن الوصفة يجب أن تكون بين يوم و365 يومًا.');
-    if (next.maxOrderUnits < 1 || next.maxOrderUnits > 100) return this.fail('الحد الأعلى للطلب يجب أن يكون بين 1 و100.');
-    if (next.complianceWarningDays < 1 || next.complianceWarningDays > 120) return this.fail('نافذة تحذير الامتثال يجب أن تكون بين يوم و120 يومًا.');
-    if (next.strongMatchThreshold < 50 || next.strongMatchThreshold > 100) return this.fail('عتبة المطابقة القوية يجب أن تكون بين 50 و100.');
-    if (next.settlementCycleDays < 1 || next.settlementCycleDays > 90) return this.fail('دورة التسوية يجب أن تكون بين يوم و90 يومًا.');
-    if (next.paymentHoldMinutes < 5 || next.paymentHoldMinutes > 60) return this.fail('مدة حجز الدفع يجب أن تكون بين 5 و60 دقيقة.');
-    if (next.platformFeeCapPercent < 1 || next.platformFeeCapPercent > 30) return this.fail('سقف عمولة المنصة يجب أن يكون بين 1% و30%.');
+    if (next.platformFeePercent < 0 || next.platformFeePercent > 30) return this.fail(tr('عمولة المنصة يجب أن تكون بين 0% و30%.'));
+    if (next.recipeGrantDays < 1 || next.recipeGrantDays > 365) return this.fail(tr('مدة إذن الوصفة يجب أن تكون بين يوم و365 يومًا.'));
+    if (next.maxOrderUnits < 1 || next.maxOrderUnits > 100) return this.fail(tr('الحد الأعلى للطلب يجب أن يكون بين 1 و100.'));
+    if (next.complianceWarningDays < 1 || next.complianceWarningDays > 120) return this.fail(tr('نافذة تحذير الامتثال يجب أن تكون بين يوم و120 يومًا.'));
+    if (next.strongMatchThreshold < 50 || next.strongMatchThreshold > 100) return this.fail(tr('عتبة المطابقة القوية يجب أن تكون بين 50 و100.'));
+    if (next.settlementCycleDays < 1 || next.settlementCycleDays > 90) return this.fail(tr('دورة التسوية يجب أن تكون بين يوم و90 يومًا.'));
+    if (next.paymentHoldMinutes < 5 || next.paymentHoldMinutes > 60) return this.fail(tr('مدة حجز الدفع يجب أن تكون بين 5 و60 دقيقة.'));
+    if (next.platformFeeCapPercent < 1 || next.platformFeeCapPercent > 30) return this.fail(tr('سقف عمولة المنصة يجب أن يكون بين 1% و30%.'));
     this.policy = { ...next, updatedAt: new Date().toISOString(), updatedBy: this.activeUser.id };
-    this.addAuditLog('PLATFORM_POLICY_CHANGED', 'PLATFORM_POLICY', 'global', `تحديث سياسة المنصة بواسطة ${this.activeUser.name}`);
+    this.addAuditLog('PLATFORM_POLICY_CHANGED', 'PLATFORM_POLICY', 'global', tr('تحديث سياسة المنصة بواسطة {0}', this.activeUser.name));
     this.notify();
     return this.policy;
   }
 
   public markSettlementPaid(batchId: string) {
     void batchId;
-    return this.fail('تأكيد التسوية مقفول حتى يصل مرجع دفع موثّق من مزود الدفع إلى الخادم.');
+    return this.fail(tr('تأكيد التسوية مقفول حتى يصل مرجع دفع موثّق من مزود الدفع إلى الخادم.'));
   }
 }
 

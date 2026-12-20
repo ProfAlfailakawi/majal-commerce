@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { disableNativePush, enableNativePush, isNativePushAvailable, nativePushEnabledLocally, readNativePushPermission } from '../../lib/nativePush';
+import { tr } from '../../i18n';
 
 /** مفتاح «فعّل التنبيهات» داخل تطبيق iOS وحده؛ لا يظهر في المتصفح. */
 export function NativePushSwitch() {
@@ -26,10 +27,10 @@ export function NativePushSwitch() {
       } else {
         const result = await enableNativePush();
         setOn(result === 'granted');
-        if (result === 'denied') setNote('التنبيهات موقوفة لهذا التطبيق. فعّلها من الإعدادات ← مجال ← الإشعارات.');
+        if (result === 'denied') setNote(tr('التنبيهات موقوفة لهذا التطبيق. فعّلها من الإعدادات ← مجال ← الإشعارات.'));
       }
     } catch (error) {
-      setNote(error instanceof Error ? error.message : 'تعذّر تفعيل التنبيهات.');
+      setNote(error instanceof Error ? error.message : tr('تعذّر تفعيل التنبيهات.'));
     } finally {
       setBusy(false);
     }
@@ -39,14 +40,14 @@ export function NativePushSwitch() {
     <div className="mb-3 p-3 rounded-xl bg-white/[0.04] border border-white/10">
       <div className="flex items-center justify-between gap-3">
         <span>
-          <span className="block font-bold text-slate-100">فعّل التنبيهات</span>
-          <span className="block text-xs text-slate-400 leading-5">تصلك الطلبات وتحديثاتها على جهازك ولو كان التطبيق مغلقًا.</span>
+          <span className="block font-bold text-slate-100">{tr('فعّل التنبيهات')}</span>
+          <span className="block text-xs text-slate-400 leading-5">{tr('تصلك الطلبات وتحديثاتها على جهازك ولو كان التطبيق مغلقًا.')}</span>
         </span>
         <button
           type="button"
           role="switch"
           aria-checked={on}
-          aria-label="فعّل التنبيهات"
+          aria-label={tr('فعّل التنبيهات')}
           disabled={busy}
           onClick={toggle}
           className={`relative shrink-0 w-12 h-7 rounded-full transition-colors disabled:opacity-60 ${on ? 'bg-gold-500' : 'bg-white/15'}`}

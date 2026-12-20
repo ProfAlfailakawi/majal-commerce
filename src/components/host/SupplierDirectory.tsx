@@ -3,6 +3,7 @@ import { EmptyState } from '../common/EmptyState';
 import { Boxes, ChevronLeft, PackageCheck, Truck } from 'lucide-react';
 import { fetchPublicEcosystem } from '../../lib/ecosystemClient';
 import { SupplierOffering, SupplierProfile } from '../../types/majal';
+import { tr } from '../../i18n';
 
 /**
  * A quiet B2B surface: no new permanent navigation item. The section appears only
@@ -30,7 +31,7 @@ export const SupplierDirectory: React.FC = () => {
   const offeringCount = useMemo(() => offerings.filter(item => item.status === 'ACTIVE').length, [offerings]);
   if (suppliers.length === 0) {
     // Nothing to render until the first response lands; after that, say why it is empty.
-    return loaded ? <EmptyState variant="inline" icon={<Truck className="w-6 h-6" />} title="لا يوجد موردون معتمدون بعد" body="يظهر دليل الموردين هنا فور اعتماد أول مورد من الإدارة." /> : null;
+    return loaded ? <EmptyState variant="inline" icon={<Truck className="w-6 h-6" />} title={tr('لا يوجد موردون معتمدون بعد')} body={tr('يظهر دليل الموردين هنا فور اعتماد أول مورد من الإدارة.')} /> : null;
   }
 
   const visible = expanded ? suppliers : suppliers.slice(0, 3);
@@ -45,11 +46,11 @@ export const SupplierDirectory: React.FC = () => {
         <span className="flex items-center gap-3 min-w-0">
           <span className="w-11 h-11 rounded-2xl bg-sky-500/10 border border-sky-400/15 grid place-items-center shrink-0"><Truck className="w-5 h-5 text-sky-300" /></span>
           <span className="min-w-0">
-            <strong className="block text-sm text-slate-100">دليل الموردين المعتمدين</strong>
-            <span className="block text-xs text-slate-400 mt-1">{suppliers.length} مورد · {offeringCount} مادة/خدمة توريد نشطة</span>
+            <strong className="block text-sm text-slate-100">{tr('دليل الموردين المعتمدين')}</strong>
+            <span className="block text-xs text-slate-400 mt-1">{suppliers.length} {tr('مورد ·')} {offeringCount} {tr('مادة/خدمة توريد نشطة')}</span>
           </span>
         </span>
-        <span className="text-xs font-black text-sky-300 whitespace-nowrap flex items-center gap-1">{expanded ? 'إخفاء' : 'استعراض'} <ChevronLeft className={`w-4 h-4 transition ${expanded ? '-rotate-90' : ''}`} /></span>
+        <span className="text-xs font-black text-sky-300 whitespace-nowrap flex items-center gap-1">{expanded ? tr('إخفاء') : tr('استعراض')} <ChevronLeft className={`w-4 h-4 transition ${expanded ? '-rotate-90' : ''}`} /></span>
       </button>
 
       {expanded && (
@@ -60,7 +61,7 @@ export const SupplierDirectory: React.FC = () => {
               <article key={supplier.id} className="rounded-2xl p-4 bg-white/[0.025] border border-white/10 space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0"><h4 className="font-black text-sm text-slate-100 break-words sm:truncate" title={supplier.commercialName}>{supplier.commercialName}</h4><p className="text-xs text-slate-400 mt-1">{supplier.category} · {supplier.region}</p></div>
-                  <span className="shrink-0 inline-flex items-center gap-1 text-xs font-bold text-emerald-300"><PackageCheck className="w-3.5 h-3.5" /> معتمد</span>
+                  <span className="shrink-0 inline-flex items-center gap-1 text-xs font-bold text-emerald-300"><PackageCheck className="w-3.5 h-3.5" /> {tr('معتمد')}</span>
                 </div>
                 {supplier.description && <p className="text-xs text-slate-400 leading-6 line-clamp-2">{supplier.description}</p>}
                 {supplierOfferings.length > 0 && (

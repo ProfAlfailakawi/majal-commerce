@@ -14,6 +14,7 @@ import { LaunchCountdown, formatOpening } from './LaunchCountdown';
 import { clockOffsetMs } from '../../lib/countdown';
 import { PdfButton } from '../common/PdfButton';
 import { downloadDemoPdf, downloadOrderPdf } from '../../lib/pdfExport';
+import { tr, DIR } from '../../i18n';
 
 interface Props { launch: Launch; acquisitionSource: 'MAJAL' | 'CREATOR' | 'HOST' }
 
@@ -73,7 +74,7 @@ export const DropCheckout: React.FC<Props> = ({ launch, acquisitionSource }) => 
       setOptions(result);
       const firstOpen = result.branches.find(b => b.orderingOpen) || result.branches[0];
       if (firstOpen) setBranchId(firstOpen.id);
-    }).catch(() => { if (live) setLoadError('تعذّر تحميل خيارات الطلب. حاول مرة أخرى بعد لحظات.'); });
+    }).catch(() => { if (live) setLoadError(tr('تعذّر تحميل خيارات الطلب. حاول مرة أخرى بعد لحظات.')); });
     domainClient.launchReviews(launch.id).then(r => { if (live) setReviews({ count: r.summary.count, taste: r.summary.taste, keepItPercent: r.summary.keepItPercent }); }).catch(() => undefined);
     return () => { live = false; };
   }, [launch.id]);
@@ -108,14 +109,14 @@ export const DropCheckout: React.FC<Props> = ({ launch, acquisitionSource }) => 
     setError('');
     setPhoneError('');
     const contactPhone = normalizeKuwaitPhone(phone);
-    if (!contactPhone) { setPhoneError('اكتب رقمًا كويتيًا من 8 أرقام يبدأ بـ 2 أو 4 أو 5 أو 6 أو 9'); document.getElementById('drop-phone')?.focus(); return; }
-    if (options?.branches.length && !branchId) return setError('اختر الفرع.');
-    if (fulfillment === 'DELIVERY' && !zone) return setError('اختر منطقة التوصيل.');
+    if (!contactPhone) { setPhoneError(tr('اكتب رقمًا كويتيًا من 8 أرقام يبدأ بـ 2 أو 4 أو 5 أو 6 أو 9')); document.getElementById('drop-phone')?.focus(); return; }
+    if (options?.branches.length && !branchId) return setError(tr('اختر الفرع.'));
+    if (fulfillment === 'DELIVERY' && !zone) return setError(tr('اختر منطقة التوصيل.'));
     setBusy(true);
     try {
       if (IS_DEMO_MODE) {
-        const order = store.placeOrder(launch.id, units, name || 'عميل مجال', contactPhone, acquisitionSource, branchId || undefined) as { id?: string } | undefined;
-        if (!order || !order.id) { setError(store.lastGuardMessage || 'تعذر تسجيل الطلب.'); return; }
+        const order = store.placeOrder(launch.id, units, name || tr('عميل مجال'), contactPhone, acquisitionSource, branchId || undefined) as { id?: string } | undefined;
+        if (!order || !order.id) { setError(store.lastGuardMessage || tr('تعذر تسجيل الطلب.')); return; }
         setPlaced({ orderId: order.id, totalFils, holdExpiresAt: new Date(Date.now() + 15 * 60_000).toISOString(), checkoutUrl: null });
         return;
       }
@@ -125,7 +126,7 @@ export const DropCheckout: React.FC<Props> = ({ launch, acquisitionSource }) => 
       }, checkoutKey.current);
       setPlaced({ orderId: result.order.id, totalFils: result.order.totalFils, holdExpiresAt: result.holdExpiresAt, checkoutUrl: result.checkoutUrl });
     } catch (err) {
-      setError(err instanceof DomainApiError ? err.message : 'تعذّر إنشاء الطلب.');
+      setError(err instanceof DomainApiError ? err.message : tr('تعذّر إنشاء الطلب.'));
       // A definitive refusal ends this attempt; the next submit is a new order.
       if (err instanceof DomainApiError && err.status && err.status < 500) checkoutKey.current = newCheckoutKey();
     } finally { setBusy(false); }
@@ -133,32 +134,32 @@ export const DropCheckout: React.FC<Props> = ({ launch, acquisitionSource }) => 
 
   const joinWaitlist = async () => {
     const contactPhone = normalizeKuwaitPhone(phone);
-    if (!contactPhone) { setWaitlistMsg('أدخل رقمك الكويتي أولًا لنبلغك عبر واتساب.'); return; }
-    if (IS_DEMO_MODE) { setWaitlistMsg('تم! (عرض تجريبي) بنذكّرك قبل الفتح وعند الفتح.'); return; }
+    if (!contactPhone) { setWaitlistMsg(tr('أدخل رقمك الكويتي أولًا لنبلغك عبر واتساب.')); return; }
+    if (IS_DEMO_MODE) { setWaitlistMsg(tr('تم! (عرض تجريبي) بنذكّرك قبل الفتح وعند الفتح.')); return; }
     try {
       const r = await commerceClient.joinWaitlist(launch.id, contactPhone);
-      setWaitlistMsg(`تم! بنذكّرك ${upcoming ? 'قبل الفتح بساعة وعند الفتح' : 'أول ما يتوفر'}. عدد المنتظرين: ${r.waiting}`);
-    } catch (err) { setWaitlistMsg(err instanceof DomainApiError ? err.message : 'تعذّر التسجيل في قائمة الانتظار. سجّل دخولك ثم حاول.'); }
+      setWaitlistMsg(tr('تم! بنذكّرك {0}. عدد المنتظرين: {1}', upcoming ? tr('قبل الفتح بساعة وعند الفتح') : tr('أول ما يتوفر'), r.waiting));
+    } catch (err) { setWaitlistMsg(err instanceof DomainApiError ? err.message : tr('تعذّر التسجيل في قائمة الانتظار. سجّل دخولك ثم حاول.')); }
   };
 
   if (placed) {
     const expired = countdown ? countdown.left === 0 : false;
     return (
       <div role="status" className="dna-surface p-5 text-center space-y-4">
-        <div className="font-black text-slate-100">تم حجز طلبك — رقم <span className="font-mono" title={placed.orderId}>{shortRef(placed.orderId, 'ط')}</span></div>
+        <div className="font-black text-slate-100">{tr('تم حجز طلبك — رقم')} <span className="font-mono" title={placed.orderId}>{shortRef(placed.orderId, tr('ط'))}</span></div>
         <DnaStepper
           size="sm"
           className="dna-calm"
           flashChange
-          ariaLabel="حالة الطلب"
+          ariaLabel={tr('حالة الطلب')}
           steps={[
-            { key: 'hold', label: 'حجز', state: 'done', icon: <CheckCircle2 /> },
-            { key: 'pay', label: 'دفع', state: demoState === 'PENDING' ? (expired ? 'blocked' : 'current') : demoState === 'CANCELLED' ? 'blocked' : 'done', icon: <CreditCard /> },
-            { key: 'prep', label: 'تجهيز', state: demoState === 'PAID' ? 'current' : 'pending', icon: <ShoppingBag /> },
-            { key: 'pickup', label: 'استلام', state: 'pending', icon: <Store /> }
+            { key: 'hold', label: tr('حجز'), state: 'done', icon: <CheckCircle2 /> },
+            { key: 'pay', label: tr('دفع'), state: demoState === 'PENDING' ? (expired ? 'blocked' : 'current') : demoState === 'CANCELLED' ? 'blocked' : 'done', icon: <CreditCard /> },
+            { key: 'prep', label: tr('تجهيز'), state: demoState === 'PAID' ? 'current' : 'pending', icon: <ShoppingBag /> },
+            { key: 'pickup', label: tr('استلام'), state: 'pending', icon: <Store /> }
           ]}
         />
-        <div className="text-sm text-slate-100 pt-2">الإجمالي: <strong className="text-gold-300">{formatFils(placed.totalFils)}</strong></div>
+        <div className="text-sm text-slate-100 pt-2">{tr('الإجمالي:')} <strong className="text-gold-300">{formatFils(placed.totalFils)}</strong></div>
         {countdown && demoState === 'PENDING' && (
           <div className="flex items-center justify-center gap-3" aria-live="polite">
             <DnaRing
@@ -167,44 +168,44 @@ export const DropCheckout: React.FC<Props> = ({ launch, acquisitionSource }) => 
               size={60}
               tone={expired ? 'danger' : 'accent'}
               label={<span dir="ltr">{countdown.label}</span>}
-              ariaLabel={expired ? 'انتهت مهلة الحجز' : `الوقت المتبقي للحجز ${countdown.label}`}
+              ariaLabel={expired ? tr('انتهت مهلة الحجز') : tr('الوقت المتبقي للحجز {0}', countdown.label)}
             />
             <span className={`text-sm font-black text-start ${expired ? 'text-rose-300' : 'text-slate-200'}`}>
-              {expired ? 'انتهت مهلة الحجز وتحررت الكمية.' : 'الحجز محفوظ لك'}
+              {expired ? tr('انتهت مهلة الحجز وتحررت الكمية.') : tr('الحجز محفوظ لك')}
             </span>
           </div>
         )}
         {placed.checkoutUrl && !expired && (
           <a href={placed.checkoutUrl} className="dna-btnp w-full min-h-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300">
-            <CreditCard className="w-4 h-4" aria-hidden="true" /> أكمل الدفع
+            <CreditCard className="w-4 h-4" aria-hidden="true" /> {tr('أكمل الدفع')}
           </a>
         )}
         {IS_DEMO_MODE && demoState === 'PENDING' && !expired && (
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => { store.simulateDemoPayment(placed.orderId); setDemoState('PAID'); }} className="dna-btnp min-h-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300">
-              <CreditCard className="w-4 h-4" aria-hidden="true" /> ادفع الآن (محاكاة)
+              <CreditCard className="w-4 h-4" aria-hidden="true" /> {tr('ادفع الآن (محاكاة)')}
             </button>
-            <button type="button" onClick={() => { if (store.cancelDemoOrder(placed.orderId)) setDemoState('CANCELLED'); }} className="min-h-12 rounded-xl bg-white/5 border border-white/10 text-slate-200 font-bold text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300">إلغاء الطلب</button>
+            <button type="button" onClick={() => { if (store.cancelDemoOrder(placed.orderId)) setDemoState('CANCELLED'); }} className="min-h-12 rounded-xl bg-white/5 border border-white/10 text-slate-200 font-bold text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300">{tr('إلغاء الطلب')}</button>
           </div>
         )}
         {IS_DEMO_MODE && demoState === 'PAID' && (
           <div className="space-y-2">
-            <div role="status" className="text-emerald-300 font-black text-sm">تم الدفع (محاكاة) — الطلب مؤكد</div>
-            <button type="button" onClick={() => { if (store.refundDemoOrder(placed.orderId)) setDemoState('REFUNDED'); }} className="w-full min-h-11 rounded-xl bg-white/5 border border-white/10 text-rose-200 font-bold text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300">طلب استرجاع (محاكاة)</button>
+            <div role="status" className="text-emerald-300 font-black text-sm">{tr('تم الدفع (محاكاة) — الطلب مؤكد')}</div>
+            <button type="button" onClick={() => { if (store.refundDemoOrder(placed.orderId)) setDemoState('REFUNDED'); }} className="w-full min-h-11 rounded-xl bg-white/5 border border-white/10 text-rose-200 font-bold text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300">{tr('طلب استرجاع (محاكاة)')}</button>
           </div>
         )}
-        {IS_DEMO_MODE && demoState === 'CANCELLED' && <div role="status" className="text-slate-300 font-black text-sm">أُلغي الطلب وتحررت الكمية المحجوزة.</div>}
-        {IS_DEMO_MODE && demoState === 'REFUNDED' && <div role="status" className="text-amber-200 font-black text-sm">تم استرجاع المبلغ (محاكاة) وأُلغي مستحق المبدع.</div>}
+        {IS_DEMO_MODE && demoState === 'CANCELLED' && <div role="status" className="text-slate-300 font-black text-sm">{tr('أُلغي الطلب وتحررت الكمية المحجوزة.')}</div>}
+        {IS_DEMO_MODE && demoState === 'REFUNDED' && <div role="status" className="text-amber-200 font-black text-sm">{tr('تم استرجاع المبلغ (محاكاة) وأُلغي مستحق المبدع.')}</div>}
         {demoState !== 'CANCELLED' && (
           <div className="flex justify-center">
-            <PdfButton label="تنزيل إيصال الطلب PDF" onDownload={() => IS_DEMO_MODE ? downloadDemoPdf('order', {
+            <PdfButton label={tr('تنزيل إيصال الطلب PDF')} onDownload={() => IS_DEMO_MODE ? downloadDemoPdf('order', {
               id: placed.orderId, createdAt: new Date().toISOString(), status: demoState === 'PAID' ? 'PAID' : demoState === 'REFUNDED' ? 'REFUNDED' : 'PENDING_PAYMENT',
               productName: launch.title, hostName: store.hosts.find(h => h.id === launch.hostBusinessId)?.commercialName ?? '', units, unitPriceFils, deliveryFeeFils: feeFils,
               totalFils: placed.totalFils, fulfillmentType: fulfillment, branchName: branch?.name
             }) : downloadOrderPdf(placed.orderId)} />
           </div>
         )}
-        {demoState === 'PENDING' && <p className="text-xs text-slate-400">يتأكد الطلب فقط بعد تأكيد الدفع من البوابة. لم تُخصم أي أموال قبل ذلك.</p>}
+        {demoState === 'PENDING' && <p className="text-xs text-slate-400">{tr('يتأكد الطلب فقط بعد تأكيد الدفع من البوابة. لم تُخصم أي أموال قبل ذلك.')}</p>}
       </div>
     );
   }
@@ -213,25 +214,25 @@ export const DropCheckout: React.FC<Props> = ({ launch, acquisitionSource }) => 
     <div className="space-y-4">
       {reviews && reviews.count > 0 && (
         <div className="flex items-center gap-4 rounded-2xl p-3 bg-white/5 border border-white/10 text-xs text-slate-200">
-          <DnaRing value={reviews.keepItPercent} size={56} stroke={5} tone="info" label={`${reviews.keepItPercent}%`} ariaLabel={`خلّوه ${reviews.keepItPercent}%`} />
+          <DnaRing value={reviews.keepItPercent} size={56} stroke={5} tone="info" label={`${reviews.keepItPercent}%`} ariaLabel={tr('خلّوه {0}%', reviews.keepItPercent)} />
           <div className="space-y-1.5 min-w-0">
-            <div className="flex items-center gap-1 font-black text-sm"><Star className="w-4 h-4 text-gold-300" aria-hidden="true" />{reviews.taste.toFixed(1)} <span className="font-medium text-slate-300 text-xs">للطعم</span></div>
-            <div className="flex items-center gap-1"><BadgeCheck className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />{arCount(reviews.count, AR.review)} من مشترين موثّقين</div>
-            <div className="text-slate-300"><bdi dir="ltr">{reviews.keepItPercent}%</bdi> يبونه يستمر</div>
+            <div className="flex items-center gap-1 font-black text-sm"><Star className="w-4 h-4 text-gold-300" aria-hidden="true" />{reviews.taste.toFixed(1)} <span className="font-medium text-slate-300 text-xs">{tr('للطعم')}</span></div>
+            <div className="flex items-center gap-1"><BadgeCheck className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />{arCount(reviews.count, AR.review)} {tr('من مشترين موثّقين')}</div>
+            <div className="text-slate-300"><bdi dir="ltr">{reviews.keepItPercent}%</bdi> {tr('يبونه يستمر')}</div>
           </div>
         </div>
       )}
       {upcoming && opensAtIso && (
         <div className="rounded-2xl p-4 border border-gold-300/30 bg-gold-500/10 space-y-3 text-center">
-          <div className="text-xs font-black text-gold-300">ينفتح {formatOpening(opensAtIso)}</div>
+          <div className="text-xs font-black text-gold-300">{tr('ينفتح')} {formatOpening(opensAtIso)}</div>
           <LaunchCountdown opensAt={opensAtIso} offsetMs={offsetMs} onOpen={() => setOpenedNow(true)} />
-          {cap ? <div className="text-xs text-slate-300">{cap} وحدة فقط — وما تتكرر.</div> : null}
+          {cap ? <div className="text-xs text-slate-300">{cap} {tr('وحدة فقط — وما تتكرر.')}</div> : null}
         </div>
       )}
       {remaining !== null && !upcoming && (
         <div className={`rounded-xl px-3 py-2 text-xs font-black flex items-center gap-2 ${soldOut ? 'py-3 bg-rose-500/10 text-rose-300 border border-dashed border-rose-400/40' : remaining <= 5 ? 'bg-rose-500/10 text-rose-300 border border-rose-400/20' : 'bg-white/5 text-slate-200 border border-white/10'}`} aria-live="polite">
           {soldOut && <PackageX className="w-5 h-5 shrink-0" aria-hidden="true" />}
-          {soldOut ? 'نفدت الكمية المتاحة حاليًا' : `متبقي ${remaining} ${branch?.remainingUnits != null ? 'في هذا الفرع' : 'في هذا الإصدار'}`}
+          {soldOut ? tr('نفدت الكمية المتاحة حاليًا') : tr('متبقي {0} {1}', remaining, branch?.remainingUnits != null ? tr('في هذا الفرع') : tr('في هذا الإصدار'))}
         </div>
       )}
       <DropTrustChecklist launchId={launch.id} />
@@ -240,26 +241,26 @@ export const DropCheckout: React.FC<Props> = ({ launch, acquisitionSource }) => 
       <form onSubmit={submit} className="space-y-4" noValidate>
         {error && <div role="alert" className="p-3 rounded-xl bg-rose-500/10 border border-rose-400/20 text-xs text-rose-300 font-bold leading-6">{error}</div>}
         <div>
-          <label htmlFor="drop-name" className="text-xs text-slate-300 block mb-1.5">الاسم</label>
+          <label htmlFor="drop-name" className="text-xs text-slate-300 block mb-1.5">{tr('الاسم')}</label>
           <input id="drop-name" value={name} onChange={e => setName(e.target.value)} maxLength={80} autoComplete="name" className={inputClass} />
         </div>
         <div>
-          <label htmlFor="drop-phone" className="text-xs text-slate-300 block mb-1.5">رقم الهاتف (الكويت ‎+965)</label>
-          <input id="drop-phone" dir="ltr" value={phone} onChange={e => { setPhone(e.target.value); if (phoneError) setPhoneError(''); }} aria-invalid={phoneError ? true : undefined} inputMode="tel" autoComplete="tel" maxLength={18} placeholder="+965 5XXX XXXX" aria-describedby="drop-phone-hint" className={`${inputClass} text-end ${phoneError ? 'border-rose-400/60' : ''}`} required />
-          {phoneError ? <p id="drop-phone-hint" role="alert" className="text-xs text-rose-300 font-bold mt-1">{phoneError}</p> : <p id="drop-phone-hint" className="text-xs text-slate-300 mt-1">8 أرقام، يُستخدم للتواصل بشأن الطلب فقط.</p>}
+          <label htmlFor="drop-phone" className="text-xs text-slate-300 block mb-1.5">{tr('رقم الهاتف (الكويت ‎+965)')}</label>
+          <input id="drop-phone" dir="ltr" value={phone} onChange={e => { setPhone(e.target.value); if (phoneError) setPhoneError(''); }} aria-invalid={phoneError ? true : undefined} inputMode="tel" autoComplete="tel" maxLength={18} placeholder="+965 5XXX XXXX" aria-describedby="drop-phone-hint" className={`${inputClass} ${DIR === 'rtl' ? 'text-end' : 'text-start'} ${phoneError ? 'border-rose-400/60' : ''}`} required />
+          {phoneError ? <p id="drop-phone-hint" role="alert" className="text-xs text-rose-300 font-bold mt-1">{phoneError}</p> : <p id="drop-phone-hint" className="text-xs text-slate-300 mt-1">{tr('8 أرقام، يُستخدم للتواصل بشأن الطلب فقط.')}</p>}
         </div>
         {options && options.branches.length > 0 && (
           <div>
-            <label htmlFor="drop-branch" className="text-xs text-slate-300 block mb-1.5">الفرع</label>
+            <label htmlFor="drop-branch" className="text-xs text-slate-300 block mb-1.5">{tr('الفرع')}</label>
             <span className="mj-select"><select id="drop-branch" value={branchId} onChange={e => setBranchId(e.target.value)} className={inputClass}>
-              {options.branches.map(b => <option key={b.id} value={b.id} disabled={!b.orderingOpen}>{b.name}{b.area ? ` — ${b.area}` : ''}{b.orderingOpen ? '' : ' (مكتمل)'}</option>)}
+              {options.branches.map(b => <option key={b.id} value={b.id} disabled={!b.orderingOpen}>{b.name}{b.area ? ` — ${b.area}` : ''}{b.orderingOpen ? '' : tr(' (مكتمل)')}</option>)}
             </select><ChevronDown aria-hidden="true" /></span>
           </div>
         )}
         <fieldset>
-          <legend className="text-xs text-slate-300 mb-1.5">طريقة الاستلام</legend>
+          <legend className="text-xs text-slate-300 mb-1.5">{tr('طريقة الاستلام')}</legend>
           <div className="grid grid-cols-2 gap-2">
-            {([['PICKUP', 'استلام من الفرع', Store, 'جاهز لك في الفرع'], ['DELIVERY', 'توصيل', Truck, 'يصلك لمنطقتك']] as const).map(([value, label, Icon, hint]) => {
+            {([['PICKUP', tr('استلام من الفرع'), Store, tr('جاهز لك في الفرع')], ['DELIVERY', tr('توصيل'), Truck, tr('يصلك لمنطقتك')]] as const).map(([value, label, Icon, hint]) => {
               const disabled = value === 'DELIVERY' && !branch?.deliveryZones.length;
               return (
                 <label key={value} className={`relative flex flex-col items-center justify-center gap-1.5 rounded-2xl p-4 min-h-24 border text-xs font-black cursor-pointer text-center transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold-300 ${fulfillment === value ? 'bg-gold-500/15 border-gold-300/50 text-gold-300 shadow-[inset_0_0_0_1px_rgba(199,165,91,0.35)]' : 'bg-white/5 border-white/10 text-slate-200'} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}>
@@ -275,49 +276,49 @@ export const DropCheckout: React.FC<Props> = ({ launch, acquisitionSource }) => 
         </fieldset>
         {fulfillment === 'DELIVERY' && branch && (
           <div>
-            <label htmlFor="drop-zone" className="text-xs text-slate-300 block mb-1.5">منطقة التوصيل</label>
+            <label htmlFor="drop-zone" className="text-xs text-slate-300 block mb-1.5">{tr('منطقة التوصيل')}</label>
             <span className="mj-select"><select id="drop-zone" value={zoneId} onChange={e => setZoneId(e.target.value)} className={inputClass} required>
-              <option value="">اختر المنطقة</option>
-              {branch.deliveryZones.map(z => <option key={z.id} value={z.id}>{z.nameAr} — {formatFils(z.feeFils)} — خلال {z.etaMinutes} دقيقة</option>)}
+              <option value="">{tr('اختر المنطقة')}</option>
+              {branch.deliveryZones.map(z => <option key={z.id} value={z.id}>{z.nameAr} — {formatFils(z.feeFils)} {tr('— خلال')} {z.etaMinutes} {tr('دقيقة')}</option>)}
             </select><ChevronDown aria-hidden="true" /></span>
           </div>
         )}
         {fulfillment === 'PICKUP' && branch && branch.pickupSlots.length > 0 && (
           <div>
-            <label htmlFor="drop-slot" className="text-xs text-slate-300 block mb-1.5">موعد الاستلام</label>
+            <label htmlFor="drop-slot" className="text-xs text-slate-300 block mb-1.5">{tr('موعد الاستلام')}</label>
             <span className="mj-select"><select id="drop-slot" value={slotId} onChange={e => setSlotId(e.target.value)} className={inputClass}>
-              <option value="">أقرب وقت متاح</option>
-              {branch.pickupSlots.map(s => <option key={s.id} value={s.id} disabled={!s.available}>{s.label}{s.available ? '' : ' (ممتلئ)'}</option>)}
+              <option value="">{tr('أقرب وقت متاح')}</option>
+              {branch.pickupSlots.map(s => <option key={s.id} value={s.id} disabled={!s.available}>{s.label}{s.available ? '' : tr(' (ممتلئ)')}</option>)}
             </select><ChevronDown aria-hidden="true" /></span>
           </div>
         )}
         <div className="flex items-center justify-between rounded-xl p-3 bg-white/5 border border-white/10">
-          <span className="text-xs text-slate-300" id="drop-qty-label">الكمية</span>
+          <span className="text-xs text-slate-300" id="drop-qty-label">{tr('الكمية')}</span>
           <div className="flex items-center gap-3" role="group" aria-labelledby="drop-qty-label">
-            <button type="button" aria-label="تقليل الكمية" onClick={() => setUnits(Math.max(1, units - 1))} className="w-9 h-9 rounded-lg bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300">−</button>
+            <button type="button" aria-label={tr('تقليل الكمية')} onClick={() => setUnits(Math.max(1, units - 1))} className="w-9 h-9 rounded-lg bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300">−</button>
             <strong aria-live="polite">{units}</strong>
-            <button type="button" aria-label="زيادة الكمية" onClick={() => setUnits(Math.min(maxUnits, units + 1))} className="w-9 h-9 rounded-lg bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300">+</button>
+            <button type="button" aria-label={tr('زيادة الكمية')} onClick={() => setUnits(Math.min(maxUnits, units + 1))} className="w-9 h-9 rounded-lg bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300">+</button>
           </div>
         </div>
         <div className="max-sm:sticky max-sm:-bottom-6 max-sm:z-10 max-sm:-mx-6 max-sm:px-6 max-sm:pt-3 max-sm:pb-9 max-sm:bg-[var(--majal-bg)] max-sm:border-t max-sm:border-white/10 space-y-4">
         <dl className="rounded-xl p-4 bg-slate-950/40 border border-white/10 space-y-1.5 text-xs">
           <div className="flex justify-between"><dt className="text-slate-300">{units} × {formatFils(unitPriceFils)}</dt><dd>{formatFils(unitPriceFils * units)}</dd></div>
-          {fulfillment === 'DELIVERY' && <div className="flex justify-between"><dt className="text-slate-300">رسوم التوصيل</dt><dd>{zone ? formatFils(zone.feeFils) : '—'}</dd></div>}
-          <div className="flex justify-between text-sm pt-1.5 border-t border-white/10"><dt className="text-slate-200 font-bold">الإجمالي</dt><dd className="font-black text-gold-300">{formatFils(totalFils)}</dd></div>
+          {fulfillment === 'DELIVERY' && <div className="flex justify-between"><dt className="text-slate-300">{tr('رسوم التوصيل')}</dt><dd>{zone ? formatFils(zone.feeFils) : '—'}</dd></div>}
+          <div className="flex justify-between text-sm pt-1.5 border-t border-white/10"><dt className="text-slate-200 font-bold">{tr('الإجمالي')}</dt><dd className="font-black text-gold-300">{formatFils(totalFils)}</dd></div>
         </dl>
         {soldOut || upcoming ? (
           <div className="space-y-2">
-            <button type="button" onClick={joinWaitlist} className="w-full py-3.5 rounded-xl bg-white/10 border border-white/15 text-slate-100 font-black text-sm flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"><Bell className="w-4 h-4" aria-hidden="true" /> {upcoming ? 'ذكّرني قبل الفتح' : 'نبّهني عبر واتساب عند التوفر'}</button>
-            <p className="text-xs text-slate-300">{upcoming ? 'نذكّرك داخل مجال قبل الفتح بساعة وعند الفتح. وبالضغط توافق أن تراسلك المنشأة عبر واتساب مرة واحدة. يمكنك الإلغاء في أي وقت.' : 'بالضغط توافق على استلام رسالة واتساب واحدة عند توفر هذا الإطلاق. يمكنك الإلغاء في أي وقت.'}</p>
+            <button type="button" onClick={joinWaitlist} className="w-full py-3.5 rounded-xl bg-white/10 border border-white/15 text-slate-100 font-black text-sm flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"><Bell className="w-4 h-4" aria-hidden="true" /> {upcoming ? tr('ذكّرني قبل الفتح') : tr('نبّهني عبر واتساب عند التوفر')}</button>
+            <p className="text-xs text-slate-300">{upcoming ? tr('نذكّرك داخل مجال قبل الفتح بساعة وعند الفتح. وبالضغط توافق أن تراسلك المنشأة عبر واتساب مرة واحدة. يمكنك الإلغاء في أي وقت.') : tr('بالضغط توافق على استلام رسالة واتساب واحدة عند توفر هذا الإطلاق. يمكنك الإلغاء في أي وقت.')}</p>
             {waitlistMsg && <div role="status" className="text-xs text-emerald-300 font-bold">{waitlistMsg}</div>}
           </div>
         ) : (
           <button type="submit" disabled={busy || (!IS_DEMO_MODE && !options)} className="w-full py-3.5 rounded-xl bg-gold-500 text-slate-950 font-black text-sm flex items-center justify-center gap-2 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950">
-            <ShoppingBag className="w-4 h-4" aria-hidden="true" /> {busy ? 'جارٍ الحجز…' : `احجز وادفع — ${formatFils(totalFils)}`}
+            <ShoppingBag className="w-4 h-4" aria-hidden="true" /> {busy ? tr('جارٍ الحجز…') : tr('احجز وادفع — {0}', formatFils(totalFils))}
           </button>
         )}
         </div>
-        <p className="text-xs text-slate-300 text-center">يُحجز طلبك {options?.holdMinutes ?? 15} دقيقة بانتظار الدفع، ثم تتحرر الكمية تلقائيًا.</p>
+        <p className="text-xs text-slate-300 text-center">{tr('يُحجز طلبك')} {options?.holdMinutes ?? 15} {tr('دقيقة بانتظار الدفع، ثم تتحرر الكمية تلقائيًا.')}</p>
       </form>
     </div>
   );

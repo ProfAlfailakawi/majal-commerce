@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * «حسابٌ واحد»: الدخول بحساب Apple أو Google المربوط بحساب مجال.
  *
@@ -40,30 +41,30 @@ export const isIdentityOutcome = (value: unknown): value is IdentityOutcome =>
 
 /** الرسالة التي يقرؤها صاحب الحساب. لا تكشف إن كان حسابٌ آخر موجوداً ولا لمن هو. */
 export function identityMessage(outcome: IdentityOutcome, provider?: IdentityProvider | null): string {
-  const name = provider ? `حساب ${PROVIDER_NAME[provider]}` : 'حساب Apple أو Google';
+  const name = provider ? tr('حساب {0}', PROVIDER_NAME[provider]) : tr('حساب Apple أو Google');
   switch (outcome) {
-    case 'continue': return 'جارٍ إكمال الدخول…';
-    case 'signed-in': return `تم الدخول عبر ${name}.`;
-    case 'linked': return `رُبط ${name} بحسابك في مجال، ويمكنك الدخول به من نافذة الدخول.`;
-    case 'unlinked': return `أُلغي ربط ${name}، ولن يُستعمل للدخول إلى حسابك بعد الآن.`;
-    case 'already-linked': return `${name} هذا مربوط بحسابك من قبل.`;
-    case 'not-linked': return `${name} هذا غير مربوط بأي حساب في مجال. سجّل الدخول بالبريد الإلكتروني وكلمة المرور، ثم اربطه من «أمان الحساب».`;
-    case 'linked-elsewhere': return `${name} هذا مربوط بحساب آخر في مجال، ولا يُربط بحسابين. ألغِ ربطه من ذلك الحساب أولاً.`;
-    case 'provider-taken': return `في حسابك ${name} آخر مربوط من قبل. ألغِ ربطه أولاً لتربط غيره.`;
-    case 'inactive': return 'هذا الحساب موقوف. تواصل مع دعم مجال لمعرفة السبب.';
-    case 'locked': return 'الحساب مقفل مؤقتاً بسبب محاولات دخول خاطئة متكررة. حاول مجدداً بعد قليل.';
-    case 'mfa-required': return 'أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة لإكمال الدخول.';
-    case 'mfa-wrong': return 'رمز التحقق غير صحيح. أعد الدخول من البداية.';
-    case 'password-required': return `أكّد كلمة المرور لربط ${name}.`;
-    case 'password-wrong': return 'كلمة المرور غير صحيحة.';
-    case 'session-ended': return 'انتهت جلستك قبل إتمام الربط. سجّل الدخول من جديد ثم أعد الربط.';
-    case 'role-excluded': return 'هذا النوع من الحسابات يدخل بكلمة المرور فقط، ولا يُربط بحساب Apple أو Google.';
-    case 'cancelled': return 'أُلغيت العملية قبل إتمامها، ولم يتغيّر شيء.';
-    case 'expired': return 'انتهت مهلة الطلب. أعد المحاولة.';
-    case 'unavailable': return `الدخول عبر ${name} غير متاح هنا حالياً.`;
-    case 'too-many': return 'محاولات كثيرة خلال وقت قصير. انتظر قليلاً ثم حاول مجدداً.';
+    case 'continue': return tr('جارٍ إكمال الدخول…');
+    case 'signed-in': return tr('تم الدخول عبر {0}.', name);
+    case 'linked': return tr('رُبط {0} بحسابك في مجال، ويمكنك الدخول به من نافذة الدخول.', name);
+    case 'unlinked': return tr('أُلغي ربط {0}، ولن يُستعمل للدخول إلى حسابك بعد الآن.', name);
+    case 'already-linked': return tr('{0} هذا مربوط بحسابك من قبل.', name);
+    case 'not-linked': return tr('{0} هذا غير مربوط بأي حساب في مجال. سجّل الدخول بالبريد الإلكتروني وكلمة المرور، ثم اربطه من «أمان الحساب».', name);
+    case 'linked-elsewhere': return tr('{0} هذا مربوط بحساب آخر في مجال، ولا يُربط بحسابين. ألغِ ربطه من ذلك الحساب أولاً.', name);
+    case 'provider-taken': return tr('في حسابك {0} آخر مربوط من قبل. ألغِ ربطه أولاً لتربط غيره.', name);
+    case 'inactive': return tr('هذا الحساب موقوف. تواصل مع دعم مجال لمعرفة السبب.');
+    case 'locked': return tr('الحساب مقفل مؤقتاً بسبب محاولات دخول خاطئة متكررة. حاول مجدداً بعد قليل.');
+    case 'mfa-required': return tr('أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة لإكمال الدخول.');
+    case 'mfa-wrong': return tr('رمز التحقق غير صحيح. أعد الدخول من البداية.');
+    case 'password-required': return tr('أكّد كلمة المرور لربط {0}.', name);
+    case 'password-wrong': return tr('كلمة المرور غير صحيحة.');
+    case 'session-ended': return tr('انتهت جلستك قبل إتمام الربط. سجّل الدخول من جديد ثم أعد الربط.');
+    case 'role-excluded': return tr('هذا النوع من الحسابات يدخل بكلمة المرور فقط، ولا يُربط بحساب Apple أو Google.');
+    case 'cancelled': return tr('أُلغيت العملية قبل إتمامها، ولم يتغيّر شيء.');
+    case 'expired': return tr('انتهت مهلة الطلب. أعد المحاولة.');
+    case 'unavailable': return tr('الدخول عبر {0} غير متاح هنا حالياً.', name);
+    case 'too-many': return tr('محاولات كثيرة خلال وقت قصير. انتظر قليلاً ثم حاول مجدداً.');
     case 'failed':
-    default: return `تعذّر التحقق عبر ${name}. أعد المحاولة، أو سجّل الدخول بكلمة المرور.`;
+    default: return tr('تعذّر التحقق عبر {0}. أعد المحاولة، أو سجّل الدخول بكلمة المرور.', name);
   }
 }
 

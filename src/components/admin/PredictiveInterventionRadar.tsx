@@ -10,6 +10,7 @@ import {
   WalletCards
 } from 'lucide-react';
 import { store } from '../../lib/store';
+import { tr } from '../../i18n';
 
 type RadarTarget = 'LIQUIDITY' | 'TRUST' | 'AUDIT';
 
@@ -24,9 +25,9 @@ type RadarSignal = {
 };
 
 const severityMeta = {
-  CRITICAL: { label: 'حرج', tone: 'border-rose-400/25 bg-rose-500/8 text-rose-200' },
-  HIGH: { label: 'عالٍ', tone: 'border-amber-300/25 bg-amber-400/8 text-amber-100' },
-  WATCH: { label: 'راقب', tone: 'border-sky-300/20 bg-sky-400/8 text-sky-100' }
+  CRITICAL: { label: tr('حرج'), tone: 'border-rose-400/25 bg-rose-500/8 text-rose-200' },
+  HIGH: { label: tr('عالٍ'), tone: 'border-amber-300/25 bg-amber-400/8 text-amber-100' },
+  WATCH: { label: tr('راقب'), tone: 'border-sky-300/20 bg-sky-400/8 text-sky-100' }
 } as const;
 
 export const PredictiveInterventionRadar: React.FC<{ onNavigate: (target: RadarTarget) => void }> = ({ onNavigate }) => {
@@ -48,33 +49,33 @@ export const PredictiveInterventionRadar: React.FC<{ onNavigate: (target: RadarT
 
   const signals: RadarSignal[] = [
     ...(openDisputes.length ? [{
-      id: 'disputes', severity: 'CRITICAL' as const, title: `${openDisputes.length} نزاع مفتوح قبل أن يتحول إلى ضرر ثقة`,
-      evidence: `الأولوية الأعلى: ${openDisputes.some(dispute => dispute.priority === 'CRITICAL') ? 'يوجد نزاع حرج' : 'تحقيقات نشطة'}.`,
-      nextAction: 'افتح الثقة والمخاطر وعيّن مالك قرار وموعد حسم.', target: 'TRUST' as const,
+      id: 'disputes', severity: 'CRITICAL' as const, title: tr('{0} نزاع مفتوح قبل أن يتحول إلى ضرر ثقة', openDisputes.length),
+      evidence: tr('الأولوية الأعلى: {0}.', openDisputes.some(dispute => dispute.priority === 'CRITICAL') ? tr('يوجد نزاع حرج') : tr('تحقيقات نشطة')),
+      nextAction: tr('افتح الثقة والمخاطر وعيّن مالك قرار وموعد حسم.'), target: 'TRUST' as const,
       icon: <ShieldAlert className="w-5 h-5" />
     }] : []),
     ...(complianceRisk.length ? [{
-      id: 'compliance', severity: 'HIGH' as const, title: `${complianceRisk.length} مستند امتثال قد يعطل إطلاقًا قريبًا`,
-      evidence: 'الرادار يقرأ حالة المستند الحالية قبل أن تصل المشكلة إلى بوابة الإطلاق.',
-      nextAction: 'رتّب التجديد حسب أقرب إطلاق متأثر.', target: 'TRUST' as const,
+      id: 'compliance', severity: 'HIGH' as const, title: tr('{0} مستند امتثال قد يعطل إطلاقًا قريبًا', complianceRisk.length),
+      evidence: tr('الرادار يقرأ حالة المستند الحالية قبل أن تصل المشكلة إلى بوابة الإطلاق.'),
+      nextAction: tr('رتّب التجديد حسب أقرب إطلاق متأثر.'), target: 'TRUST' as const,
       icon: <FileWarning className="w-5 h-5" />
     }] : []),
     ...(blockedLaunches.length ? [{
-      id: 'launches', severity: 'HIGH' as const, title: `${blockedLaunches.length} إطلاق مجدول أو متوقف بحاجز ناقص`,
-      evidence: 'موعد التشغيل موجود بينما شرط واحد أو أكثر لم يجتز بوابة الإطلاق.',
-      nextAction: 'راجع عناصر البوابة قبل الالتزام التسويقي أو التشغيلي.', target: 'AUDIT' as const,
+      id: 'launches', severity: 'HIGH' as const, title: tr('{0} إطلاق مجدول أو متوقف بحاجز ناقص', blockedLaunches.length),
+      evidence: tr('موعد التشغيل موجود بينما شرط واحد أو أكثر لم يجتز بوابة الإطلاق.'),
+      nextAction: tr('راجع عناصر البوابة قبل الالتزام التسويقي أو التشغيلي.'), target: 'AUDIT' as const,
       icon: <Rocket className="w-5 h-5" />
     }] : []),
     ...(staleCollaborations.length ? [{
-      id: 'stale-deals', severity: 'WATCH' as const, title: `${staleCollaborations.length} تعاون بلا حركة منذ أكثر من 14 يومًا`,
-      evidence: 'الصفقات الصامتة تتنبأ بالتسرب أكثر من الصفقات المرفوضة بوضوح.',
-      nextAction: 'قسّمها إلى: قرار، معلومة ناقصة، أو إغلاق صريح.', target: 'LIQUIDITY' as const,
+      id: 'stale-deals', severity: 'WATCH' as const, title: tr('{0} تعاون بلا حركة منذ أكثر من 14 يومًا', staleCollaborations.length),
+      evidence: tr('الصفقات الصامتة تتنبأ بالتسرب أكثر من الصفقات المرفوضة بوضوح.'),
+      nextAction: tr('قسّمها إلى: قرار، معلومة ناقصة، أو إغلاق صريح.'), target: 'LIQUIDITY' as const,
       icon: <TimerReset className="w-5 h-5" />
     }] : []),
     ...(unsettledAccruals.length ? [{
-      id: 'settlements', severity: 'WATCH' as const, title: `${unsettledValue.toFixed(3)} د.ك حقوق متراكمة بانتظار دورة التسوية`,
-      evidence: `${unsettledAccruals.length} قيد استحقاق لم يصل بعد إلى حالة «مدفوع».`,
-      nextAction: 'راجع العمر والاستثناءات قبل أن تتحول إلى تذكرة دعم.', target: 'AUDIT' as const,
+      id: 'settlements', severity: 'WATCH' as const, title: tr('{0} د.ك حقوق متراكمة بانتظار دورة التسوية', unsettledValue.toFixed(3)),
+      evidence: tr('{0} قيد استحقاق لم يصل بعد إلى حالة «مدفوع».', unsettledAccruals.length),
+      nextAction: tr('راجع العمر والاستثناءات قبل أن تتحول إلى تذكرة دعم.'), target: 'AUDIT' as const,
       icon: <WalletCards className="w-5 h-5" />
     }] : [])
   ];
@@ -85,11 +86,11 @@ export const PredictiveInterventionRadar: React.FC<{ onNavigate: (target: RadarT
       <div className="relative z-10 space-y-5">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-2 text-sky-300 text-xs font-black"><Radar className="w-4 h-4" /> رادار الاستباق</div>
-            <h2 className="text-xl md:text-2xl font-black mt-2">مؤشرات التعثر المبكر</h2>
-            <p className="text-xs text-slate-400 mt-2 leading-6">لا ينتظر التنبيه بعد وقوع المشكلة؛ يجمع الإشارات التي قد توقف صفقة أو إطلاقًا أو تسوية، ويشرح سببها والخطوة التالية.</p>
+            <div className="inline-flex items-center gap-2 text-sky-300 text-xs font-black"><Radar className="w-4 h-4" /> {tr('رادار الاستباق')}</div>
+            <h2 className="text-xl md:text-2xl font-black mt-2">{tr('مؤشرات التعثر المبكر')}</h2>
+            <p className="text-xs text-slate-400 mt-2 leading-6">{tr('لا ينتظر التنبيه بعد وقوع المشكلة؛ يجمع الإشارات التي قد توقف صفقة أو إطلاقًا أو تسوية، ويشرح سببها والخطوة التالية.')}</p>
           </div>
-          <div className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-400">مبنية على قواعد واضحة، لا على تخمين</div>
+          <div className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-400">{tr('مبنية على قواعد واضحة، لا على تخمين')}</div>
         </div>
 
         {signals.length ? (
@@ -118,7 +119,7 @@ export const PredictiveInterventionRadar: React.FC<{ onNavigate: (target: RadarT
         ) : (
           <div className="rounded-2xl p-5 bg-emerald-500/8 border border-emerald-400/20 flex items-start gap-3 text-emerald-100">
             <BadgeCheck className="w-5 h-5 shrink-0 mt-0.5" />
-            <div><div className="font-black">لا توجد إشارة اختناق من البيانات المتاحة</div><p className="text-xs text-emerald-100/65 leading-6 mt-1">النتيجة تعني أن القواعد الحالية لم تجد خطرًا؛ لا تعني غياب المخاطر خارج البيانات الموصولة.</p></div>
+            <div><div className="font-black">{tr('لا توجد إشارة اختناق من البيانات المتاحة')}</div><p className="text-xs text-emerald-100/65 leading-6 mt-1">{tr('النتيجة تعني أن القواعد الحالية لم تجد خطرًا؛ لا تعني غياب المخاطر خارج البيانات الموصولة.')}</p></div>
           </div>
         )}
       </div>

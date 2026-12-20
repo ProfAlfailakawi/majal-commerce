@@ -5,8 +5,9 @@
  * any HTTP status exists — and every client wrapper would otherwise show that raw text.
  */
 import { isPlatformUpdating, showUpdatingNotice, updatingJsonResponse } from './updatingNotice';
+import { tr, IS_EN, localizeServer } from '../i18n';
 
-export const NETWORK_ERROR_MESSAGE = 'تعذّر الاتصال بالخادم. تحقق من اتصالك بالإنترنت ثم حاول مجددًا.';
+export const NETWORK_ERROR_MESSAGE = tr('تعذّر الاتصال بالخادم. تحقق من اتصالك بالإنترنت ثم حاول مجددًا.');
 
 export class NetworkError extends Error {
   readonly code = 'NETWORK_ERROR';
@@ -32,6 +33,14 @@ export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Pr
       if (typeof window !== 'undefined') showUpdatingNotice();
       const method = String(init?.method || (typeof input === 'object' && 'method' in input ? input.method : 'GET')).toUpperCase();
       return updatingJsonResponse(!['GET', 'HEAD'].includes(method));
+    }
+    if (IS_EN && /\/api\//.test(url) && (response.headers.get('content-type') || '').includes('json')) {
+      // The server writes its messages in Arabic: translate them for the English interface at the one place every call passes.
+      try {
+        const body = localizeServer(await response.clone().json());
+        const headers = new Headers(response.headers); headers.delete('content-length');
+        return new Response(JSON.stringify(body), { status: response.status, statusText: response.statusText, headers });
+      } catch { return response; }
     }
     return response;
   } catch (error) {

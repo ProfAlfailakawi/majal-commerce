@@ -22,6 +22,7 @@ import { OnboardingIntent, intentSurface } from '../../lib/onboarding';
 import { SurfaceType, User } from '../../types/majal';
 import { canAccessSurface } from '../../lib/permissions';
 import { useDialogBehavior } from '../../hooks/useDialogBehavior';
+import { tr } from '../../i18n';
 
 /**
  * MAJAL — first-run introduction.
@@ -64,29 +65,29 @@ const intents: {
 }[] = [
   {
     id: 'CREATOR',
-    title: 'عندي فكرة أو وصفة',
-    body: 'أبي أوصلها للسوق عبر منشأة مرخّصة، بدون ما أسلّم سرّي لأحد قبل الاتفاق.',
+    title: tr('عندي فكرة أو وصفة'),
+    body: tr('أبي أوصلها للسوق عبر منشأة مرخّصة، بدون ما أسلّم سرّي لأحد قبل الاتفاق.'),
     icon: <Sparkles className="w-6 h-6" />,
     accent: { text: 'text-gold-300', ring: 'border-gold-300/35', fill: 'bg-gold-500/10' }
   },
   {
     id: 'HOST',
-    title: 'عندي منشأة مرخّصة',
-    body: 'عندي مطبخ أو خط إنتاج، وأدوّر منتجات جاهزة تناسب قدرتي وهامشي.',
+    title: tr('عندي منشأة مرخّصة'),
+    body: tr('عندي مطبخ أو خط إنتاج، وأدوّر منتجات جاهزة تناسب قدرتي وهامشي.'),
     icon: <Building2 className="w-6 h-6" />,
     accent: { text: 'text-sky-300', ring: 'border-sky-400/35', fill: 'bg-sky-500/10' }
   },
   {
     id: 'CONSUMER',
-    title: 'أتابع السوق',
-    body: 'يهمني أشوف الإطلاقات الحيّة والمنتجات الجديدة أول ما تنزل.',
+    title: tr('أتابع السوق'),
+    body: tr('يهمني أشوف الإطلاقات الحيّة والمنتجات الجديدة أول ما تنزل.'),
     icon: <Store className="w-6 h-6" />,
     accent: { text: 'text-emerald-300', ring: 'border-emerald-400/35', fill: 'bg-emerald-500/10' }
   },
   {
     id: 'ADMIN',
-    title: 'أدير التشغيل',
-    body: 'أتابع الامتثال والنزاعات والتسويات وسياسة المنصة من مكان واحد.',
+    title: tr('أدير التشغيل'),
+    body: tr('أتابع الامتثال والنزاعات والتسويات وسياسة المنصة من مكان واحد.'),
     icon: <ShieldCheck className="w-6 h-6" />,
     accent: { text: 'text-violet-300', ring: 'border-violet-400/35', fill: 'bg-violet-500/10' }
   }
@@ -95,23 +96,23 @@ const intents: {
 /** The disclosure ladder — the single mechanic that makes the rest of the model safe. */
 const disclosureLevels = [
   {
-    level: 'الدرجة الأولى',
-    title: 'البطاقة العامة',
-    body: 'الاسم والفئة والقصة وصورة المنتج. مفتوحة للاستكشاف، ولا تكشف أي سر.',
+    level: tr('الدرجة الأولى'),
+    title: tr('البطاقة العامة'),
+    body: tr('الاسم والفئة والقصة وصورة المنتج. مفتوحة للاستكشاف، ولا تكشف أي سر.'),
     icon: <Eye className="w-5 h-5" />,
     accent: { text: 'text-emerald-300', ring: 'border-emerald-400/30', fill: 'bg-emerald-500/10' }
   },
   {
-    level: 'الدرجة الثانية',
-    title: 'الملف التشغيلي',
-    body: 'المكوّنات العامة والحساسيات ومتطلبات الإنتاج. تُفتح بمنحة زمنية محدودة للمنشأة المرشّحة.',
+    level: tr('الدرجة الثانية'),
+    title: tr('الملف التشغيلي'),
+    body: tr('المكوّنات العامة والحساسيات ومتطلبات الإنتاج. تُفتح بمنحة زمنية محدودة للمنشأة المرشّحة.'),
     icon: <KeyRound className="w-5 h-5" />,
     accent: { text: 'text-sky-300', ring: 'border-sky-400/30', fill: 'bg-sky-500/10' }
   },
   {
-    level: 'الدرجة الثالثة',
-    title: 'الوصفة الكاملة',
-    body: 'النسب وطريقة التنفيذ. لا تُفتح إلا بعد عقد موقّع وبموافقة صريحة من المبدع.',
+    level: tr('الدرجة الثالثة'),
+    title: tr('الوصفة الكاملة'),
+    body: tr('النسب وطريقة التنفيذ. لا تُفتح إلا بعد عقد موقّع وبموافقة صريحة من المبدع.'),
     icon: <FileLock2 className="w-5 h-5" />,
     accent: { text: 'text-fuchsia-300', ring: 'border-fuchsia-400/30', fill: 'bg-fuchsia-500/10' }
   }
@@ -225,14 +226,14 @@ export const OnboardingExperience: React.FC<OnboardingExperienceProps> = ({
         <div className="flex items-center justify-between gap-4 shrink-0">
           <span className="flex items-center gap-3">
             <MajalMark size={34} />
-            <span className="text-lg font-black majal-wordmark leading-none">مجال</span>
+            <span className="text-lg font-black majal-wordmark leading-none">{tr('مجال')}</span>
           </span>
 
           <button
             onClick={() => onDismiss(intent, true)}
             className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-100 hover:bg-white/5 border border-white/10 transition-colors"
           >
-            <span>تخطّي التعريف</span>
+            <span>{tr('تخطّي التعريف')}</span>
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -265,19 +266,16 @@ export const OnboardingExperience: React.FC<OnboardingExperienceProps> = ({
                   data-focus-silent
                   style={rise(2)}
                   className="text-3xl sm:text-5xl font-black text-slate-100 leading-tight outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
-                >
-                  الفكرة ما تحتاج مصنعًا.
+                >{tr('الفكرة ما تحتاج مصنعًا.')}
                   <br />
-                  <span className="majal-wordmark">تحتاج مجالًا.</span>
+                  <span className="majal-wordmark">{tr('تحتاج مجالًا.')}</span>
                 </h2>
-                <p style={rise(3)} className="text-sm sm:text-base text-slate-400 leading-8 max-w-xl mx-auto">
-                  مجال منصة كويتية تنقل ابتكار المبدع إلى منتج تجاري حقيقي عبر منشأة مرخّصة — بمسار
-                  واحد واضح، وصلاحيات محدّدة لكل طرف، وسر محفوظ حتى لحظة الاتفاق.
+                <p style={rise(3)} className="text-sm sm:text-base text-slate-400 leading-8 max-w-xl mx-auto">{tr('مجال منصة كويتية تنقل ابتكار المبدع إلى منتج تجاري حقيقي عبر منشأة مرخّصة — بمسار واحد واضح، وصلاحيات محدّدة لكل طرف، وسر محفوظ حتى لحظة الاتفاق.')}
                 </p>
               </div>
 
               <ul style={rise(4)} className="flex flex-wrap items-center justify-center gap-2.5 text-xs">
-                {['سرّك يفتح بإذنك فقط', 'إنتاج عبر منشأة مرخّصة', 'مستحقات تتابعها بنفسك'].map(item => (
+                {[tr('سرّك يفتح بإذنك فقط'), tr('إنتاج عبر منشأة مرخّصة'), tr('مستحقات تتابعها بنفسك')].map(item => (
                   <li
                     key={item}
                     className="px-3 py-1.5 rounded-full glass-card border border-white/10 text-slate-300 flex items-center gap-2"
@@ -293,8 +291,7 @@ export const OnboardingExperience: React.FC<OnboardingExperienceProps> = ({
           {step === 'INTENT' && (
             <div className="space-y-8">
               <div className="text-center space-y-3">
-                <span style={rise(0)} className="block text-xs font-black text-gold-300">
-                  سؤال واحد فقط
+                <span style={rise(0)} className="block text-xs font-black text-gold-300">{tr('سؤال واحد فقط')}
                 </span>
                 <h2
                   id={headingId}
@@ -303,15 +300,13 @@ export const OnboardingExperience: React.FC<OnboardingExperienceProps> = ({
                   data-focus-silent
                   style={rise(1)}
                   className="text-2xl sm:text-4xl font-black text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
-                >
-                  ما الذي أتى بك إلى مجال؟
+                >{tr('ما الذي أتى بك إلى مجال؟')}
                 </h2>
-                <p style={rise(2)} className="text-xs sm:text-sm text-slate-400 leading-7 max-w-lg mx-auto">
-                  نستخدم إجابتك لنبدأ من المكان الصحيح. تقدر تغيّرها في أي وقت من شريط التنقل.
+                <p style={rise(2)} className="text-xs sm:text-sm text-slate-400 leading-7 max-w-lg mx-auto">{tr('نستخدم إجابتك لنبدأ من المكان الصحيح. تقدر تغيّرها في أي وقت من شريط التنقل.')}
                 </p>
               </div>
 
-              <div role="radiogroup" aria-label="سبب زيارتك" className="grid sm:grid-cols-2 gap-4">
+              <div role="radiogroup" aria-label={tr('سبب زيارتك')} className="grid sm:grid-cols-2 gap-4">
                 {intents.map((item, index) => {
                   const selected = intent === item.id;
                   return (
@@ -351,8 +346,7 @@ export const OnboardingExperience: React.FC<OnboardingExperienceProps> = ({
           {step === 'JOURNEY' && (
             <div className="space-y-8">
               <div className="text-center space-y-3">
-                <span style={rise(0)} className="block text-xs font-black text-gold-300">
-                  رحلة مجال
+                <span style={rise(0)} className="block text-xs font-black text-gold-300">{tr('رحلة مجال')}
                 </span>
                 <h2
                   id={headingId}
@@ -361,11 +355,9 @@ export const OnboardingExperience: React.FC<OnboardingExperienceProps> = ({
                   data-focus-silent
                   style={rise(1)}
                   className="text-2xl sm:text-4xl font-black text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
-                >
-                  ست محطات، بالترتيب
+                >{tr('ست محطات، بالترتيب')}
                 </h2>
-                <p style={rise(2)} className="text-xs sm:text-sm text-slate-400 leading-7 max-w-xl mx-auto">
-                  ما تُفتح محطة قبل اكتمال اللي قبلها. لذلك ما فيه «إطلاق سريع» يتخطى الحماية أو العقد.
+                <p style={rise(2)} className="text-xs sm:text-sm text-slate-400 leading-7 max-w-xl mx-auto">{tr('ما تُفتح محطة قبل اكتمال اللي قبلها. لذلك ما فيه «إطلاق سريع» يتخطى الحماية أو العقد.')}
                 </p>
               </div>
 
@@ -378,8 +370,7 @@ export const OnboardingExperience: React.FC<OnboardingExperienceProps> = ({
           {step === 'PROTECTION' && (
             <div className="space-y-8">
               <div className="text-center space-y-3">
-                <span style={rise(0)} className="block text-xs font-black text-gold-300">
-                  خزنة الوصفات
+                <span style={rise(0)} className="block text-xs font-black text-gold-300">{tr('خزنة الوصفات')}
                 </span>
                 <h2
                   id={headingId}
@@ -388,12 +379,9 @@ export const OnboardingExperience: React.FC<OnboardingExperienceProps> = ({
                   data-focus-silent
                   style={rise(1)}
                   className="text-2xl sm:text-4xl font-black text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
-                >
-                  سرّك ينفتح على درجات، لا مرّة وحدة
+                >{tr('سرّك ينفتح على درجات، لا مرّة وحدة')}
                 </h2>
-                <p style={rise(2)} className="text-xs sm:text-sm text-slate-400 leading-7 max-w-xl mx-auto">
-                  المنشأة ما تحتاج وصفتك كاملة عشان تقيّم إذا تقدر تنتجها. لذلك الإفصاح مقسوم ثلاث
-                  درجات، وكل فتح يدخل سجل التدقيق باسم ووقت.
+                <p style={rise(2)} className="text-xs sm:text-sm text-slate-400 leading-7 max-w-xl mx-auto">{tr('المنشأة ما تحتاج وصفتك كاملة عشان تقيّم إذا تقدر تنتجها. لذلك الإفصاح مقسوم ثلاث درجات، وكل فتح يدخل سجل التدقيق باسم ووقت.')}
                 </p>
               </div>
 
@@ -421,7 +409,7 @@ export const OnboardingExperience: React.FC<OnboardingExperienceProps> = ({
                 className="flex items-center justify-center gap-2 text-xs text-emerald-200/80 text-center"
               >
                 <ShieldCheck className="w-4 h-4 shrink-0" />
-                <span>المنح زمنية وتنتهي وحدها — الوصول ما يصير دائم بمجرد ما يُمنح مرة.</span>
+                <span>{tr('المنح زمنية وتنتهي وحدها — الوصول ما يصير دائم بمجرد ما يُمنح مرة.')}</span>
               </p>
             </div>
           )}
@@ -441,14 +429,14 @@ export const OnboardingExperience: React.FC<OnboardingExperienceProps> = ({
                   style={rise(1)}
                   className="text-2xl sm:text-4xl font-black text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
                 >
-                  {chosen ? 'جاهز نبدأ' : 'ابدأ من وين ما تحب'}
+                  {chosen ? tr('جاهز نبدأ') : tr('ابدأ من وين ما تحب')}
                 </h2>
                 <p style={rise(2)} className="text-xs sm:text-sm text-slate-400 leading-7 max-w-lg mx-auto">
                   {chosen
                     ? needsAuth
-                      ? `اخترت «${chosen.title}». هذي المساحة تحتاج حساب موثّق، فنوديك لتسجيل الدخول أول.`
-                      : `اخترت «${chosen.title}». نوديك مباشرة للمساحة اللي تخصك.`
-                    : 'ما اخترت مسارًا، فنبدأ من السوق — أوضح مكان تشوف فيه مجال وهي تشتغل.'}
+                      ? tr('اخترت «{0}». هذي المساحة تحتاج حساب موثّق، فنوديك لتسجيل الدخول أول.', chosen.title)
+                      : tr('اخترت «{0}». نوديك مباشرة للمساحة اللي تخصك.', chosen.title)
+                    : tr('ما اخترت مسارًا، فنبدأ من السوق — أوضح مكان تشوف فيه مجال وهي تشتغل.')}
                 </p>
               </div>
 
@@ -458,10 +446,8 @@ export const OnboardingExperience: React.FC<OnboardingExperienceProps> = ({
                     <Command className="w-4 h-4" />
                   </span>
                   <span>
-                    <span className="block text-xs font-black text-slate-100">لوحة الأوامر</span>
-                    <span className="block mt-1 text-xs text-slate-400 leading-6">
-                      اضغط <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-xs font-bold" dir="ltr">{SHORTCUT_HINT}</kbd> في أي
-                      وقت للتنقل بين المساحات بالبحث.
+                    <span className="block text-xs font-black text-slate-100">{tr('لوحة الأوامر')}</span>
+                    <span className="block mt-1 text-xs text-slate-400 leading-6">{tr('اضغط')} <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-xs font-bold" dir="ltr">{SHORTCUT_HINT}</kbd> {tr('في أي وقت للتنقل بين المساحات بالبحث.')}
                     </span>
                   </span>
                 </div>
@@ -471,9 +457,8 @@ export const OnboardingExperience: React.FC<OnboardingExperienceProps> = ({
                     <Compass className="w-4 h-4" />
                   </span>
                   <span>
-                    <span className="block text-xs font-black text-slate-100">شريط الخطوة التالية</span>
-                    <span className="block mt-1 text-xs text-slate-400 leading-6">
-                      أعلى كل صفحة، يقترح عليك أهم إجراء الآن ويشرح سببه.
+                    <span className="block text-xs font-black text-slate-100">{tr('شريط الخطوة التالية')}</span>
+                    <span className="block mt-1 text-xs text-slate-400 leading-6">{tr('أعلى كل صفحة، يقترح عليك أهم إجراء الآن ويشرح سببه.')}
                     </span>
                   </span>
                 </div>
@@ -508,7 +493,7 @@ export const OnboardingExperience: React.FC<OnboardingExperienceProps> = ({
                 className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-300 border border-white/10 hover:bg-white/5 disabled:opacity-30 disabled:hover:bg-transparent transition-colors flex items-center gap-2"
               >
                 <ArrowRight className="w-4 h-4" />
-                <span>السابق</span>
+                <span>{tr('السابق')}</span>
               </button>
 
               {isLast ? (
@@ -517,7 +502,7 @@ export const OnboardingExperience: React.FC<OnboardingExperienceProps> = ({
                   className="px-6 py-2.5 rounded-xl bg-gradient-to-l from-gold-500 to-gold-300 text-slate-950 text-xs font-black flex items-center gap-2 hover:brightness-110 transition-all shadow-[0_12px_36px_rgba(199,165,91,0.22)]"
                 >
                   {needsAuth ? <LogIn className="w-4 h-4" /> : null}
-                  <span>{needsAuth ? 'سجّل الدخول وابدأ' : 'ادخل المنصة'}</span>
+                  <span>{needsAuth ? tr('سجّل الدخول وابدأ') : tr('ادخل المنصة')}</span>
                   {!needsAuth && <ArrowLeft className="w-4 h-4" />}
                 </button>
               ) : (
@@ -525,7 +510,7 @@ export const OnboardingExperience: React.FC<OnboardingExperienceProps> = ({
                   onClick={() => setStepIndex(current => Math.min(STEPS.length - 1, current + 1))}
                   className="px-6 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-slate-950 text-xs font-black flex items-center gap-2 transition-colors"
                 >
-                  <span>{step === 'INTENT' && !intent ? 'تخطّ السؤال' : 'التالي'}</span>
+                  <span>{step === 'INTENT' && !intent ? tr('تخطّ السؤال') : tr('التالي')}</span>
                   <ArrowLeft className="w-4 h-4" />
                 </button>
               )}

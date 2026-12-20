@@ -2,6 +2,7 @@ import { authCsrfToken } from './authClient';
 import { IS_DEMO_MODE } from './runtime';
 import type { UserRole } from '../types/majal';
 import { apiFetch } from './apiFetch';
+import { tr } from '../i18n';
 
 export const TEAM_ROLES = ['HOST_OPERATIONS', 'HOST_CHEF', 'HOST_FINANCE', 'HOST_MARKETING', 'HOST_SUPPORT'] as const satisfies readonly UserRole[];
 export type TeamRole = (typeof TEAM_ROLES)[number];
@@ -18,7 +19,7 @@ async function request<T>(path: string, init: RequestInit = {}) {
     headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...(method !== 'GET' ? { 'X-CSRF-Token': authCsrfToken() } : {}), ...init.headers }
   });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new TeamApiError(payload.error || 'تعذّر إكمال الطلب.', payload.code);
+  if (!response.ok) throw new TeamApiError(payload.error || tr('تعذّر إكمال الطلب.'), payload.code);
   return payload as T;
 }
 
@@ -70,20 +71,20 @@ const demoInviteOf = (token: string) => demoLoad().invites.find(i => `demo-${i.i
 export const previewInvite = async (token: string): Promise<{ organizationName: string; role: string; email: string }> => {
   if (IS_DEMO_MODE) {
     const invite = demoInviteOf(token);
-    if (!invite) throw new TeamApiError('الدعوة غير صالحة أو انتهت.', 'INVITE_INVALID');
+    if (!invite) throw new TeamApiError(tr('الدعوة غير صالحة أو انتهت.'), 'INVITE_INVALID');
     const { store } = await import('./store');
-    return { organizationName: store.hosts.find(h => h.id === store.activeUser.hostBusinessId)?.commercialName || 'منشأة تجريبية', role: invite.role, email: invite.email };
+    return { organizationName: store.hosts.find(h => h.id === store.activeUser.hostBusinessId)?.commercialName || tr('منشأة تجريبية'), role: invite.role, email: invite.email };
   }
   return request(`/invites/${encodeURIComponent(token)}`);
 };
 export const acceptInvite = async (input: { token: string; name: string; password: string; phone?: string }): Promise<{ message: string }> => {
   if (IS_DEMO_MODE) {
     const s = demoLoad(); const invite = demoInviteOf(input.token);
-    if (!invite) throw new TeamApiError('الدعوة غير صالحة أو انتهت.', 'INVITE_INVALID');
+    if (!invite) throw new TeamApiError(tr('الدعوة غير صالحة أو انتهت.'), 'INVITE_INVALID');
     s.invites = s.invites.filter(i => i.id !== invite.id);
     s.members.push({ userId: `usr_demo_${Date.now()}`, name: input.name, email: invite.email, role: invite.role, status: 'ACTIVE', self: false });
     demoSave(s);
-    return { message: 'تم تفعيل الحساب (بيئة العرض).' };
+    return { message: tr('تم تفعيل الحساب (بيئة العرض).') };
   }
   return request('/invites/accept', { method: 'POST', body: JSON.stringify(input) });
 };

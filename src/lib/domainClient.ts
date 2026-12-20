@@ -1,5 +1,6 @@
 import { authCsrfToken } from './authClient';
 import { apiFetch } from './apiFetch';
+import { tr } from '../i18n';
 
 export class DomainApiError extends Error {
   constructor(message: string, public readonly code?: string, public readonly status?: number) { super(message); }
@@ -24,7 +25,7 @@ export async function request<T>(url: string, init: RequestInit = {}, idempotenc
   });
   if (response.status === 204) return undefined as T;
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new DomainApiError(payload.error || 'تعذّر إكمال العملية على الخادم.', payload.code, response.status);
+  if (!response.ok) throw new DomainApiError(payload.error || tr('تعذّر إكمال العملية على الخادم.'), payload.code, response.status);
   return payload as T;
 }
 

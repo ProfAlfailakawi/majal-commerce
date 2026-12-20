@@ -11,6 +11,8 @@
  * text field.
  */
 
+import { tr } from '../i18n';
+
 export interface ProductCategory {
   /** Stored on the product. Kept short because it is also a filter value. */
   id: string;
@@ -19,12 +21,12 @@ export interface ProductCategory {
 }
 
 export const PRODUCT_CATEGORIES: ProductCategory[] = [
-  { id: 'حلويات', label: 'حلويات وكيك' },
-  { id: 'مخبوزات', label: 'مخبوزات وفطائر' },
-  { id: 'وجبات', label: 'وجبات ومأكولات رئيسية' },
-  { id: 'مقبلات', label: 'مقبلات ومازة' },
-  { id: 'صلصات', label: 'صلصات ومخللات' },
-  { id: 'مشروبات', label: 'مشروبات' }
+  { id: 'حلويات', label: tr('حلويات وكيك') },
+  { id: 'مخبوزات', label: tr('مخبوزات وفطائر') },
+  { id: 'وجبات', label: tr('وجبات ومأكولات رئيسية') },
+  { id: 'مقبلات', label: tr('مقبلات ومازة') },
+  { id: 'صلصات', label: tr('صلصات ومخللات') },
+  { id: 'مشروبات', label: tr('مشروبات') }
 ];
 
 /** The six governorates of the State of Kuwait. */

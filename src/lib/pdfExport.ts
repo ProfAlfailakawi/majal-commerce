@@ -1,5 +1,6 @@
 import { apiFetch } from './apiFetch';
 import { isNativeApp } from './nativeShell';
+import { tr } from '../i18n';
 
 /*
  * Download a contract or an order as an Arabic PDF made by the server. Real accounts fetch the document the
@@ -12,7 +13,7 @@ export class PdfExportError extends Error {}
 async function saveBlob(response: Response, filename: string) {
   if (!response.ok) {
     const payload = await response.json().catch(() => ({})) as { error?: string };
-    throw new PdfExportError(payload.error || 'تعذّر إنشاء ملف PDF الآن. حاول مرة أخرى بعد لحظات.');
+    throw new PdfExportError(payload.error || tr('تعذّر إنشاء ملف PDF الآن. حاول مرة أخرى بعد لحظات.'));
   }
   const blob = await response.blob();
   // Inside the Apple/Google app shells a blob download is not reliable: hand the file to the system share sheet

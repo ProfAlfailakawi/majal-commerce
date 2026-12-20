@@ -3,6 +3,7 @@ import { IS_DEMO_MODE } from './runtime';
 import { demoShowcase } from '../data/demoShowcase';
 import type { AdCampaign, AdSlot, BusinessListing, DirectorySupplier, PublicAd } from '../types/majal';
 import { apiFetch } from './apiFetch';
+import { tr } from '../i18n';
 
 export class ShowcaseApiError extends Error {
   constructor(message: string, public readonly code?: string, public readonly status?: number) { super(message); }
@@ -20,7 +21,7 @@ async function request<T>(path: string, init: RequestInit = {}) {
     }
   });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new ShowcaseApiError(payload.error || 'تعذّر إكمال الطلب.', payload.code, response.status);
+  if (!response.ok) throw new ShowcaseApiError(payload.error || tr('تعذّر إكمال الطلب.'), payload.code, response.status);
   return payload as T;
 }
 
@@ -62,13 +63,13 @@ export const createCampaign = (input: { company: string; headline: string; tagli
 
 /** Image creative: PNG/JPEG/WebP, ≤ 300 KB. The server sniffs the real type and size. */
 export const uploadCampaignImage = async (id: string, file: File): Promise<{ width: number; height: number }> => {
-  if (IS_DEMO_MODE) throw new ShowcaseApiError('رفع الصور غير متاح في العرض التجريبي.');
+  if (IS_DEMO_MODE) throw new ShowcaseApiError(tr('رفع الصور غير متاح في العرض التجريبي.'));
   const response = await apiFetch(`/api/v1/showcase/admin/campaigns/${encodeURIComponent(id)}/image`, {
     method: 'POST', credentials: 'same-origin', body: file,
     headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-CSRF-Token': authCsrfToken() }
   });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new ShowcaseApiError(payload.error || 'تعذّر رفع الصورة.', payload.code, response.status);
+  if (!response.ok) throw new ShowcaseApiError(payload.error || tr('تعذّر رفع الصورة.'), payload.code, response.status);
   return payload;
 };
 export const removeCampaignImage = (id: string) => IS_DEMO_MODE ? Promise.resolve({ ok: true }) : request<{ ok: boolean }>(`/admin/campaigns/${encodeURIComponent(id)}/image/remove`, { method: 'POST' });

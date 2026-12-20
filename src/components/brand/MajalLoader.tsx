@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { tr } from '../../i18n';
 
 /**
  * Shows `true` only after `delayMs` — used so loaders never flash for
@@ -32,7 +33,7 @@ interface MajalLoaderProps {
  */
 export const MajalLoader: React.FC<MajalLoaderProps> = ({
   size = 24,
-  label = 'جاري المعالجة…',
+  label = tr('جاري المعالجة…'),
   delayMs = 250,
   className = ''
 }) => {

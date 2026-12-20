@@ -2,6 +2,7 @@ import React from 'react';
 import { ChevronDown } from 'lucide-react';
 import { DnaStepper } from '../dna/DnaKit';
 import { journeyStages } from '../../data/journey';
+import { tr } from '../../i18n';
 
 /* The landing keeps its slower, deliberate pace and waits for the boot splash to clear. */
 const STEP_MS = 750;
@@ -42,8 +43,8 @@ export const JourneyStepper: React.FC<{
   <div className={`journey-dna space-y-5 ${className ?? ''}`}>
     <DnaStepper
       size="lg"
-      ariaLabel="محطات رحلة مجال"
-      stateText={{ done: 'محطة من الرحلة' }}
+      ariaLabel={tr('محطات رحلة مجال')}
+      stateText={{ done: tr('محطة من الرحلة') }}
       reveal={animate}
       playKey={playKey}
       persist={false}
@@ -65,8 +66,7 @@ export const JourneyStepper: React.FC<{
       }))}
     />
     <details className="journey-dna-more group max-w-2xl mx-auto">
-      <summary className="list-none mx-auto w-fit flex min-h-11 items-center gap-1.5 px-3 text-xs font-bold text-slate-400 hover:text-gold-300 cursor-pointer rounded-xl">
-        تفاصيل المحطات
+      <summary className="list-none mx-auto w-fit flex min-h-11 items-center gap-1.5 px-3 text-xs font-bold text-slate-400 hover:text-gold-300 cursor-pointer rounded-xl">{tr('تفاصيل المحطات')}
         <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" aria-hidden="true" />
       </summary>
       <ol className="mt-3 divide-y divide-dashed divide-slate-700/60 text-start">

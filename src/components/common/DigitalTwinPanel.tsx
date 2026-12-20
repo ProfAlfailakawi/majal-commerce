@@ -21,6 +21,7 @@ import { CreatorProduct } from '../../types/majal';
 import { hasPermission } from '../../lib/permissions';
 import { StatusPill } from './StatusPill';
 import { statusLabel } from '../../lib/statusLabels';
+import { tr } from '../../i18n';
 
 /** Direction of change between the two shown values. Icon + hidden text; no new numbers. */
 const Delta: React.FC<{ now?: number; before?: number; goodWhen: 'up' | 'down' }> = ({ now, before, goodWhen }) => {
@@ -28,7 +29,7 @@ const Delta: React.FC<{ now?: number; before?: number; goodWhen: 'up' | 'down' }
   const dir = now > before ? 'up' : now < before ? 'down' : 'same';
   const cls = dir === 'same' ? 'text-slate-400' : dir === goodWhen ? 'text-emerald-300' : 'text-amber-300';
   const Icon = dir === 'up' ? ArrowUp : dir === 'down' ? ArrowDown : Minus;
-  const text = dir === 'up' ? 'أعلى من السابقة' : dir === 'down' ? 'أقل من السابقة' : 'دون تغيير عن السابقة';
+  const text = dir === 'up' ? tr('أعلى من السابقة') : dir === 'down' ? tr('أقل من السابقة') : tr('دون تغيير عن السابقة');
   return <span className={`inline-flex items-center ms-1 align-middle ${cls}`} title={text}><Icon className="w-3.5 h-3.5" aria-hidden="true" /><span className="sr-only">{text}</span></span>;
 };
 
@@ -105,10 +106,10 @@ export const DigitalTwinPanel: React.FC<DigitalTwinPanelProps> = ({ product, hos
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="font-black text-lg text-slate-100">التوأم الرقمي للمنتج</h3>
-              <StatusPill status="LIVE" prefix="السجل" />
+              <h3 className="font-black text-lg text-slate-100">{tr('التوأم الرقمي للمنتج')}</h3>
+              <StatusPill status="LIVE" prefix={tr('السجل')} />
             </div>
-            <p className="text-xs text-slate-400 mt-1">كل حياة المنتج في سجل واحد: الوصفة، العقد، الإطلاق، المبيعات، الأذونات والتاريخ.</p>
+            <p className="text-xs text-slate-400 mt-1">{tr('كل حياة المنتج في سجل واحد: الوصفة، العقد، الإطلاق، المبيعات، الأذونات والتاريخ.')}</p>
           </div>
         </div>
         {expanded ? <ChevronUp className="w-5 h-5 text-slate-400" /> : <ChevronDown className="w-5 h-5 text-slate-400" />}
@@ -118,10 +119,10 @@ export const DigitalTwinPanel: React.FC<DigitalTwinPanelProps> = ({ product, hos
         <div className="p-5 md:p-6 pt-0 space-y-5">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {[
-              { label: 'نسخة الوصفة', value: product.currentRecipeVersion, icon: <History className="w-4 h-4" /> },
-              { label: 'حالة العقد', value: twin.contract?.status ? statusLabel(twin.contract.status) : 'لا يوجد', icon: <ScrollText className="w-4 h-4" /> },
-              { label: 'المبيعات المسجلة', value: canSeeFinancials ? `${twin.revenue.toFixed(3)} د.ك` : 'محجوب حسب الدور', icon: <Store className="w-4 h-4" /> },
-              { label: 'مستحقات المبدع', value: canSeeFinancials ? `${twin.creatorRoyalty.toFixed(3)} د.ك` : 'محجوب حسب الدور', icon: <Wallet className="w-4 h-4" /> }
+              { label: tr('نسخة الوصفة'), value: product.currentRecipeVersion, icon: <History className="w-4 h-4" /> },
+              { label: tr('حالة العقد'), value: twin.contract?.status ? statusLabel(twin.contract.status) : tr('لا يوجد'), icon: <ScrollText className="w-4 h-4" /> },
+              { label: tr('المبيعات المسجلة'), value: canSeeFinancials ? tr('{0} د.ك', twin.revenue.toFixed(3)) : tr('محجوب حسب الدور'), icon: <Store className="w-4 h-4" /> },
+              { label: tr('مستحقات المبدع'), value: canSeeFinancials ? tr('{0} د.ك', twin.creatorRoyalty.toFixed(3)) : tr('محجوب حسب الدور'), icon: <Wallet className="w-4 h-4" /> }
             ].map((item, idx) => (
               <div key={idx} className="rounded-2xl p-4 bg-white/5 border border-white/10">
                 <div className="flex items-center gap-2 text-gold-300">{item.icon}<span className="text-xs text-slate-400">{item.label}</span></div>
@@ -135,56 +136,54 @@ export const DigitalTwinPanel: React.FC<DigitalTwinPanelProps> = ({ product, hos
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 font-bold text-slate-100">
                   <GitCompareArrows className="w-5 h-5 text-sky-300" />
-                  <span>مقارنة بين إصدارين</span>
+                  <span>{tr('مقارنة بين إصدارين')}</span>
                 </div>
                 <button
                   onClick={() => setCompareMode(v => !v)}
                   className={`shrink-0 whitespace-nowrap px-3 py-2 rounded-xl text-xs font-bold ${compareMode ? 'bg-sky-400 text-slate-950' : 'bg-white/5 text-slate-300 border border-white/10'}`}
                 >
-                  {compareMode ? 'إغلاق المقارنة' : 'قارن نسختين'}
+                  {compareMode ? tr('إغلاق المقارنة') : tr('قارن نسختين')}
                 </button>
               </div>
 
               {!canSeeRecipeDerived ? (
                 <div className="rounded-xl p-4 bg-fuchsia-500/5 border border-fuchsia-400/15 text-xs text-slate-300 leading-6 flex gap-2">
-                  <LockKeyhole className="w-4 h-4 text-fuchsia-300 shrink-0 mt-1" />
-                  تفاصيل التكلفة والعائد وسجل تغييرات الوصفة محجوبة حتى يمنح المبدع إذن اطلاع صالحًا لهذه المنشأة (الدرجة 2 على الأقل).
+                  <LockKeyhole className="w-4 h-4 text-fuchsia-300 shrink-0 mt-1" />{tr('تفاصيل التكلفة والعائد وسجل تغييرات الوصفة محجوبة حتى يمنح المبدع إذن اطلاع صالحًا لهذه المنشأة (الدرجة 2 على الأقل).')}
                 </div>
               ) : compareMode ? (
                 <div className="grid sm:grid-cols-2 md:grid-cols-2 gap-3 text-xs">
                   <div className="rounded-xl p-4 bg-slate-950/60 border border-white/10">
-                    <div className="font-black text-sky-300">الحالية — {currentRecipe?.versionNumber || product.currentRecipeVersion}</div>
+                    <div className="font-black text-sky-300">{tr('الحالية —')} {currentRecipe?.versionNumber || product.currentRecipeVersion}</div>
                     <div className="mt-3 space-y-2 text-slate-400">
-                      <div>تكلفة المكونات/حصة من هذه النسخة: <strong className="text-slate-100">{currentRecipeUnitCost !== undefined ? `${currentRecipeUnitCost.toFixed(3)} د.ك` : 'غير مسجل'}</strong><Delta now={currentRecipeUnitCost} before={previousRecipeUnitCost} goodWhen="down" /></div>
-                      <div>حجم الدفعة: <strong className="text-slate-100">{currentRecipe?.batchSize || 'غير مسجل'}</strong></div>
-                      <div>العائد المعياري: <strong className="text-slate-100">{currentRecipe?.yield ?? 'غير مسجل'} حصة</strong><Delta now={currentRecipe?.yield} before={previousRecipe?.yield} goodWhen="up" /></div>
-                      <div>ملاحظة النسخة: <strong className="text-slate-100">{currentRecipe?.changeLogNote || 'لا توجد ملاحظة'}</strong></div>
+                      <div>{tr('تكلفة المكونات/حصة من هذه النسخة:')} <strong className="text-slate-100">{currentRecipeUnitCost !== undefined ? tr('{0} د.ك', currentRecipeUnitCost.toFixed(3)) : tr('غير مسجل')}</strong><Delta now={currentRecipeUnitCost} before={previousRecipeUnitCost} goodWhen="down" /></div>
+                      <div>{tr('حجم الدفعة:')} <strong className="text-slate-100">{currentRecipe?.batchSize || tr('غير مسجل')}</strong></div>
+                      <div>{tr('العائد المعياري:')} <strong className="text-slate-100">{currentRecipe?.yield ?? tr('غير مسجل')} {tr('حصة')}</strong><Delta now={currentRecipe?.yield} before={previousRecipe?.yield} goodWhen="up" /></div>
+                      <div>{tr('ملاحظة النسخة:')} <strong className="text-slate-100">{currentRecipe?.changeLogNote || tr('لا توجد ملاحظة')}</strong></div>
                     </div>
                   </div>
                   <div className="rounded-xl p-4 bg-slate-950/60 border border-white/10">
-                    <div className="font-black text-slate-300">السابقة — {previousRecipe?.versionNumber || 'V0.9'}</div>
+                    <div className="font-black text-slate-300">{tr('السابقة —')} {previousRecipe?.versionNumber || 'V0.9'}</div>
                     <div className="mt-3 space-y-2 text-slate-400">
-                      <div>تكلفة المكونات/حصة: <strong className="text-slate-100">{previousRecipeUnitCost !== undefined ? `${previousRecipeUnitCost.toFixed(3)} د.ك` : 'غير مسجل'}</strong></div>
-                      <div>حجم الدفعة: <strong className="text-slate-100">{previousRecipe?.batchSize || 'غير مسجل'}</strong></div>
-                      <div>العائد المعياري: <strong className="text-slate-100">{previousRecipe?.yield ?? 'غير مسجل'} حصة</strong></div>
-                      <div>ملاحظة النسخة: <strong className="text-slate-100">{previousRecipe?.changeLogNote || 'لا توجد نسخة سابقة قابلة للمقارنة'}</strong></div>
+                      <div>{tr('تكلفة المكونات/حصة:')} <strong className="text-slate-100">{previousRecipeUnitCost !== undefined ? tr('{0} د.ك', previousRecipeUnitCost.toFixed(3)) : tr('غير مسجل')}</strong></div>
+                      <div>{tr('حجم الدفعة:')} <strong className="text-slate-100">{previousRecipe?.batchSize || tr('غير مسجل')}</strong></div>
+                      <div>{tr('العائد المعياري:')} <strong className="text-slate-100">{previousRecipe?.yield ?? tr('غير مسجل')} {tr('حصة')}</strong></div>
+                      <div>{tr('ملاحظة النسخة:')} <strong className="text-slate-100">{previousRecipe?.changeLogNote || tr('لا توجد نسخة سابقة قابلة للمقارنة')}</strong></div>
                     </div>
                   </div>
                 </div>
               ) : (
-                <div className="text-xs text-slate-400 leading-6">
-                  فعّل المقارنة لترى كيف تطورت تكلفة المنتج، نسخة الوصفة، وقت التحضير والسعر التجاري من إصدار سابق إلى الإصدار الحالي.
+                <div className="text-xs text-slate-400 leading-6">{tr('فعّل المقارنة لترى كيف تطورت تكلفة المنتج، نسخة الوصفة، وقت التحضير والسعر التجاري من إصدار سابق إلى الإصدار الحالي.')}
                 </div>
               )}
             </div>
 
             <div className="rounded-2xl p-4 bg-white/5 border border-white/10 space-y-3 text-xs">
-              <div className="font-bold text-slate-100 flex items-center gap-2"><Activity className="w-4 h-4 text-emerald-300" /> صحة التوأم الرقمي</div>
+              <div className="font-bold text-slate-100 flex items-center gap-2"><Activity className="w-4 h-4 text-emerald-300" /> {tr('صحة التوأم الرقمي')}</div>
               {[
-                [<LockKeyhole className="w-4 h-4 text-fuchsia-300" />, 'أذونات الوصفة', `${twin.grants.length} إذن`],
-                [<PackageCheck className="w-4 h-4 text-sky-300" />, 'الإطلاق', twin.launch?.status ? statusLabel(twin.launch.status) : 'غير مباشر'],
-                [<ShieldCheck className="w-4 h-4 text-emerald-300" />, 'بوابة الإطلاق', twin.launch?.gateChecklist.allRequirementsPassed ? 'مكتمل' : 'يحتاج مراجعة'],
-                [<Store className="w-4 h-4 text-gold-300" />, 'خلّوه — يبقى في المنيو', `${twin.keepVotes}%`]
+                [<LockKeyhole className="w-4 h-4 text-fuchsia-300" />, tr('أذونات الوصفة'), tr('{0} إذن', twin.grants.length)],
+                [<PackageCheck className="w-4 h-4 text-sky-300" />, tr('الإطلاق'), twin.launch?.status ? statusLabel(twin.launch.status) : tr('غير مباشر')],
+                [<ShieldCheck className="w-4 h-4 text-emerald-300" />, tr('بوابة الإطلاق'), twin.launch?.gateChecklist.allRequirementsPassed ? tr('مكتمل') : tr('يحتاج مراجعة')],
+                [<Store className="w-4 h-4 text-gold-300" />, tr('خلّوه — يبقى في المنيو'), `${twin.keepVotes}%`]
               ].map(([icon, label, value], idx) => (
                 <div key={idx} className="flex items-center justify-between p-3 rounded-xl bg-slate-950/50 border border-white/10">
                   <div className="flex items-center gap-2">{icon as React.ReactNode}<span className="text-slate-400">{label as string}</span></div>

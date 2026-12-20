@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { tr } from '../../i18n';
 
 interface AvatarProps {
   name: string;
@@ -24,7 +25,7 @@ interface AvatarProps {
 export const Avatar: React.FC<AvatarProps> = ({ name, src, size = 40, shape = 'circle', className = '' }) => {
   const [failed, setFailed] = useState(false);
   const radius = shape === 'circle' ? '9999px' : `${Math.round(size * 0.3)}px`;
-  const initial = name?.trim().charAt(0) || '؟';
+  const initial = name?.trim().charAt(0) || tr('؟');
 
   if (src && !failed) {
     return (

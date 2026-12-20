@@ -1,6 +1,7 @@
 import { SurfaceType } from '../types/majal';
 import { authCsrfToken } from './authClient';
 import { apiFetch } from './apiFetch';
+import { tr } from '../i18n';
 
 export interface NotificationItem {
   id: string;
@@ -31,7 +32,7 @@ async function request<T>(url: string, init: RequestInit = {}) {
     }
   });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.error || 'تعذّر تحميل مركز القرار.');
+  if (!response.ok) throw new Error(payload.error || tr('تعذّر تحميل مركز القرار.'));
   return payload as T;
 }
 

@@ -4,6 +4,7 @@ import { IS_DEMO_MODE } from './runtime';
 import { store } from './store';
 import { completedOrderTotals } from './money';
 import { REFRESH_MS, useAutoRefresh } from './autoRefresh';
+import { tr } from '../i18n';
 
 /** Platform figures for the admin dashboards. Real mode reads them from the server; demo derives them from its local data. */
 export interface AdminMetrics {
@@ -49,7 +50,7 @@ export function useAdminMetrics() {
   const [error, setError] = useState('');
   const load = useCallback(() => {
     if (IS_DEMO_MODE) return;
-    fetchAdminMetrics().then(m => { setData(m); setError(''); }).catch(e => setError(e instanceof Error ? e.message : 'تعذّر تحميل أرقام المنصة.'));
+    fetchAdminMetrics().then(m => { setData(m); setError(''); }).catch(e => setError(e instanceof Error ? e.message : tr('تعذّر تحميل أرقام المنصة.')));
   }, []);
   useEffect(load, [load]);
   useAutoRefresh(load, REFRESH_MS, !IS_DEMO_MODE);

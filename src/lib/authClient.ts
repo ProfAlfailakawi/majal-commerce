@@ -1,5 +1,6 @@
 import { User } from '../types/majal';
 import { setSessionEnd } from './sessionEnd';
+import { tr } from '../i18n';
 
 export interface AuthSession {
   user: User & { mfaEnabled?: boolean };
@@ -42,15 +43,15 @@ async function request<T>(url: string, init: RequestInit = {}) {
   });
   } catch {
     // The browser's own text ("Failed to fetch") is English and means nothing to the user.
-    throw new AuthApiError('تعذّر الاتصال بالخادم. تحقق من اتصالك بالإنترنت ثم حاول مجددًا.', 'NETWORK_ERROR');
+    throw new AuthApiError(tr('تعذّر الاتصال بالخادم. تحقق من اتصالك بالإنترنت ثم حاول مجددًا.'), 'NETWORK_ERROR');
   }
   if (response.status === 204) return undefined as T;
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     // Gateways/proxies answer overload and outages with HTML or empty bodies, not our JSON.
-    const fallback = response.status === 429 ? 'محاولات كثيرة خلال وقت قصير. انتظر قليلًا ثم حاول مجددًا.'
-      : response.status >= 500 ? 'الخدمة غير متاحة مؤقتًا. حاول مرة أخرى بعد قليل.'
-      : 'تعذّر إكمال الطلب.';
+    const fallback = response.status === 429 ? tr('محاولات كثيرة خلال وقت قصير. انتظر قليلًا ثم حاول مجددًا.')
+      : response.status >= 500 ? tr('الخدمة غير متاحة مؤقتًا. حاول مرة أخرى بعد قليل.')
+      : tr('تعذّر إكمال الطلب.');
     throw new AuthApiError(payload.error || fallback, payload.code, response.status);
   }
   return payload as T;

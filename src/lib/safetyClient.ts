@@ -1,9 +1,10 @@
 import { request } from './domainClient';
+import { tr } from '../i18n';
 
 /** App Store 1.2: التواصل مع الإشراف بشأن المحتوى المخالف. */
 export const MODERATION_EMAIL = 'info@skygateeducation.com';
 
-export const DELETION_NOTICE = 'سنحذف حسابك خلال 30 يومًا؛ السجلات التي يُلزمنا القانون بالاحتفاظ بها تبقى بصيغة مجهّلة.';
+export const DELETION_NOTICE = tr('سنحذف حسابك خلال 30 يومًا؛ السجلات التي يُلزمنا القانون بالاحتفاظ بها تبقى بصيغة مجهّلة.');
 export const DELETION_NOTICE_EN = 'We will delete your account within 30 days; records we are legally required to keep are retained in de-identified form.';
 
 export type ReportReason = 'SPAM' | 'ABUSE' | 'INAPPROPRIATE' | 'OTHER';

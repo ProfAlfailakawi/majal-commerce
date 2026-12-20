@@ -11,6 +11,7 @@ import { ScoreRing, MicroBars, FoldedNote } from '../common/MatchMeter';
 import { store } from '../../lib/store';
 import { marketQueryForProduct } from '../../lib/intelligence';
 import { intelligenceClient, type GroundedMarketSignal } from '../../lib/intelligenceClient';
+import { tr } from '../../i18n';
 
 interface OpportunityRadarProps {
   creatorId: string;
@@ -95,12 +96,12 @@ export const OpportunityRadar: React.FC<OpportunityRadarProps> = ({ creatorId, o
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-gold-500/10 border border-gold-300/25 flex items-center justify-center text-gold-300"><Radar className="w-6 h-6" /></div>
           <div>
-            <h3 className="text-lg font-black text-slate-100">رادار الفرص</h3>
-            <p className="text-xs text-slate-400 mt-1">أفضل فرص التعاون الآن بناءً على المعدات، الهامش، الفئة، السعر والقدرة التشغيلية.</p>
+            <h3 className="text-lg font-black text-slate-100">{tr('رادار الفرص')}</h3>
+            <p className="text-xs text-slate-400 mt-1">{tr('أفضل فرص التعاون الآن بناءً على المعدات، الهامش، الفئة، السعر والقدرة التشغيلية.')}</p>
           </div>
         </div>
         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-400/20 text-xs font-bold">
-          <Zap className="w-4 h-4" /> تحديث حي للفرص
+          <Zap className="w-4 h-4" /> {tr('تحديث حي للفرص')}
         </div>
       </div>
 
@@ -111,18 +112,18 @@ export const OpportunityRadar: React.FC<OpportunityRadarProps> = ({ creatorId, o
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="text-xs text-slate-400">{product.publicName}</div>
-                  <h4 className="font-black text-slate-100 mt-1">{host?.commercialName || 'منشأة مرخّصة'}</h4>
+                  <h4 className="font-black text-slate-100 mt-1">{host?.commercialName || tr('منشأة مرخّصة')}</h4>
                 </div>
-                <ScoreRing value={matchScore.overallScore} caption="تطابق" draw={`opp-ring:${key}`} />
+                <ScoreRing value={matchScore.overallScore} caption={tr('تطابق')} draw={`opp-ring:${key}`} />
               </div>
 
               <MicroBars draw={`opp-bars:${key}`} bars={[
-                { label: 'توافق التشغيل', value: matchScore.equipmentFit },
-                { label: 'توافق الهامش', value: matchScore.marginFit },
-                { label: 'توافق العلامة', value: matchScore.brandFit }
+                { label: tr('توافق التشغيل'), value: matchScore.equipmentFit },
+                { label: tr('توافق الهامش'), value: matchScore.marginFit },
+                { label: tr('توافق العلامة'), value: matchScore.brandFit }
               ]} />
 
-              <FoldedNote summary="تحليل التوافق التشغيلي المفسَّر">{matchScore.explanationAr}</FoldedNote>
+              <FoldedNote summary={tr('تحليل التوافق التشغيلي المفسَّر')}>{matchScore.explanationAr}</FoldedNote>
 
               <button
                 type="button"
@@ -130,7 +131,7 @@ export const OpportunityRadar: React.FC<OpportunityRadarProps> = ({ creatorId, o
                 disabled={!onOpenProduct}
                 className="w-full py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 text-xs font-black flex items-center justify-center gap-2"
               >
-                <Sparkles className="w-4 h-4" /> ابدأ فرصة التعاون <ChevronLeft className="w-4 h-4" />
+                <Sparkles className="w-4 h-4" /> {tr('ابدأ فرصة التعاون')} <ChevronLeft className="w-4 h-4" />
               </button>
             </div>
           ))}
@@ -140,22 +141,20 @@ export const OpportunityRadar: React.FC<OpportunityRadarProps> = ({ creatorId, o
           <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/10 border border-emerald-400/20 flex items-center justify-center text-emerald-300">
             <Radar className="w-7 h-7" />
           </div>
-          <h4 className="font-black text-slate-100">لا توجد فرص مطابقة الآن</h4>
-          <p className="text-xs text-slate-400 leading-6 max-w-md mx-auto">
-            سجّل منتجًا متاحًا للمطابقة، أو انتظر انضمام منشأة مرخّصة جديدة. الرادار يحسب الفرص حيًّا فور توفر منتج متاح ومنشأة متحققة، ولا يعرض بطاقات وهمية.
+          <h4 className="font-black text-slate-100">{tr('لا توجد فرص مطابقة الآن')}</h4>
+          <p className="text-xs text-slate-400 leading-6 max-w-md mx-auto">{tr('سجّل منتجًا متاحًا للمطابقة، أو انتظر انضمام منشأة مرخّصة جديدة. الرادار يحسب الفرص حيًّا فور توفر منتج متاح ومنشأة متحققة، ولا يعرض بطاقات وهمية.')}
           </p>
         </div>
       )}
 
       {compact && opportunities.length > 3 && onOpenAll && (
-        <button type="button" onClick={onOpenAll} className="w-full py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-black text-gold-300 flex items-center justify-center gap-2 hover:bg-white/10">
-          عرض كل الفرص ({opportunities.length}) في تبويب الرادار <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+        <button type="button" onClick={onOpenAll} className="w-full py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-black text-gold-300 flex items-center justify-center gap-2 hover:bg-white/10">{tr('عرض كل الفرص (')}{opportunities.length}{tr(') في تبويب الرادار')} <ChevronLeft className="w-4 h-4" aria-hidden="true" />
         </button>
       )}
 
       {(signals.length > 0 || signalNote) && (
         <div className="rounded-2xl p-4 bg-emerald-500/5 border border-emerald-400/15 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-black text-emerald-300"><Globe className="w-4 h-4" /> إشارات سوق مرتبطة بمصدر (Google Search)</div>
+          <div className="flex items-center gap-2 text-xs font-black text-emerald-300"><Globe className="w-4 h-4" /> {tr('إشارات سوق مرتبطة بمصدر (Google Search)')}</div>
           {signalNote && <div className="text-xs text-slate-400 leading-6">{signalNote}</div>}
           {signals.map((signal, idx) => (
             <div key={idx} className="rounded-xl p-3 bg-slate-950/45 border border-white/10 text-xs leading-6 text-slate-300 space-y-2">
@@ -181,7 +180,7 @@ export const OpportunityRadar: React.FC<OpportunityRadarProps> = ({ creatorId, o
         </div>
       )}
 
-      <FoldedNote summary="تنبيه: سرية الوصفة في الرادار">رادار الفرص لا يكشف الوصفة السرية. المطابقة تعتمد على البيانات التجارية والتشغيلية المتاحة فقط، ويظل كشف التفاصيل الحساسة خاضعًا لأذونات خزنة الوصفات.</FoldedNote>
+      <FoldedNote summary={tr('تنبيه: سرية الوصفة في الرادار')}>{tr('رادار الفرص لا يكشف الوصفة السرية. المطابقة تعتمد على البيانات التجارية والتشغيلية المتاحة فقط، ويظل كشف التفاصيل الحساسة خاضعًا لأذونات خزنة الوصفات.')}</FoldedNote>
     </section>
   );
 };
