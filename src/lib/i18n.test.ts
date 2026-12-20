@@ -24,3 +24,14 @@ test('server messages translate exactly and by template; unknown text passes thr
   assert.equal(trServer('غير مصرح'), 'غير مصرح');
   assert.deepEqual(localizeServer({ error: 'x', n: 1 }), { error: 'x', n: 1 });
 });
+
+test('every tr() key in the source has an English entry', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const out = join(tmpdir(), `majal-i18n-keys-${process.pid}.json`);
+  execFileSync(process.execPath, ['scripts/i18n/keys.mjs', out, 'src'], { stdio: 'pipe' });
+  const keys = JSON.parse(readFileSync(out, 'utf8')) as string[];
+  const missing = keys.filter(key => !(key in en));
+  assert.deepEqual(missing, [], `add these to src/i18n/en.json: ${missing.slice(0, 5).join(' | ')}`);
+});
