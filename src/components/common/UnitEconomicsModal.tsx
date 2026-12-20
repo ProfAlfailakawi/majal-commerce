@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Calculator, DollarSign, TrendingUp, PieChart, ShieldAlert } from 'lucide-react';
 import { useDialogBehavior } from '../../hooks/useDialogBehavior';
+import { tr } from '../../i18n';
 
 interface UnitEconomicsModalProps {
   isOpen: boolean;
@@ -52,15 +53,13 @@ export const UnitEconomicsModal: React.FC<UnitEconomicsModalProps> = ({
               <Calculator className="w-5 h-5" />
             </div>
             <div>
-              <h3 id="unit-economics-title" className="font-bold text-base text-slate-100">
-                حاسبة الجدوى والاقتصاديات التجارية
+              <h3 id="unit-economics-title" className="font-bold text-base text-slate-100">{tr('حاسبة الجدوى والاقتصاديات التجارية')}
               </h3>
-              <p className="text-xs text-slate-400">
-                حساب تكلفة البضاعة المباشرة، نسبة المبدع، عمولة المنصة، وصافي هامش المنشأة (د.ك)
+              <p className="text-xs text-slate-400">{tr('حساب تكلفة البضاعة المباشرة، نسبة المبدع، عمولة المنصة، وصافي هامش المنشأة (د.ك)')}
               </p>
             </div>
           </div>
-          <button onClick={onClose} aria-label="إغلاق حاسبة الاقتصاديات" className="p-1.5 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-slate-700">
+          <button onClick={onClose} aria-label={tr('إغلاق حاسبة الاقتصاديات')} className="p-1.5 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-slate-700">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -71,8 +70,7 @@ export const UnitEconomicsModal: React.FC<UnitEconomicsModalProps> = ({
           {/* Inputs Section */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 gap-4 bg-slate-950/60 p-4 rounded-xl border border-slate-800">
             <div>
-              <label className="block text-slate-300 font-bold mb-1">
-                سعر البيع الافتراضي للجمهور (د.ك)
+              <label className="block text-slate-300 font-bold mb-1">{tr('سعر البيع الافتراضي للجمهور (د.ك)')}
               </label>
               <input
                 type="number"
@@ -84,8 +82,7 @@ export const UnitEconomicsModal: React.FC<UnitEconomicsModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-slate-300 font-bold mb-1">
-                نسبة حقوق المبدع (%)
+              <label className="block text-slate-300 font-bold mb-1">{tr('نسبة حقوق المبدع (%)')}
               </label>
               <input
                 type="number"
@@ -97,8 +94,7 @@ export const UnitEconomicsModal: React.FC<UnitEconomicsModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-slate-400 font-medium mb-1">
-                تكلفة المكونات الأولية (د.ك)
+              <label className="block text-slate-400 font-medium mb-1">{tr('تكلفة المكونات الأولية (د.ك)')}
               </label>
               <input
                 type="number"
@@ -110,8 +106,7 @@ export const UnitEconomicsModal: React.FC<UnitEconomicsModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-slate-400 font-medium mb-1">
-                تكلفة التغليف والعلبة (د.ك)
+              <label className="block text-slate-400 font-medium mb-1">{tr('تكلفة التغليف والعلبة (د.ك)')}
               </label>
               <input
                 type="number"
@@ -123,8 +118,7 @@ export const UnitEconomicsModal: React.FC<UnitEconomicsModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-slate-400 font-medium mb-1">
-                تقدير العمالة المباشرة (د.ك)
+              <label className="block text-slate-400 font-medium mb-1">{tr('تقدير العمالة المباشرة (د.ك)')}
               </label>
               <input
                 type="number"
@@ -136,11 +130,10 @@ export const UnitEconomicsModal: React.FC<UnitEconomicsModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-slate-400 font-medium mb-1">
-                عمولة التشغيل والمنصة (ثابتة 5%)
+              <label className="block text-slate-400 font-medium mb-1">{tr('عمولة التشغيل والمنصة (ثابتة 5%)')}
               </label>
               <div className="w-full bg-slate-800/50 border border-slate-800 rounded-lg p-2 text-slate-400 font-mono">
-                {platformFeeKwd.toFixed(3)} د.ك (5.0%)
+                {platformFeeKwd.toFixed(3)}{tr('د.ك (5.0%)')}
               </div>
             </div>
           </div>
@@ -149,7 +142,7 @@ export const UnitEconomicsModal: React.FC<UnitEconomicsModalProps> = ({
           <div className="bg-slate-800/80 p-5 rounded-xl border border-slate-700 space-y-4">
             <h4 className="font-bold text-slate-200 flex items-center gap-2">
               <PieChart className="w-4 h-4 text-gold-400" />
-              <span>توزيع القيمة للقطعة الواحدة</span>
+              <span>{tr('توزيع القيمة للقطعة الواحدة')}</span>
             </h4>
 
             {/* Visual Bar */}
@@ -157,47 +150,45 @@ export const UnitEconomicsModal: React.FC<UnitEconomicsModalProps> = ({
               <div
                 style={{ width: `${barCogs}%` }}
                 className="bg-slate-600 h-full flex items-center justify-center text-xs font-bold text-slate-100"
-                title="إجمالي التكلفة"
-              >
-                التكلفة
+                title={tr('إجمالي التكلفة')}
+              >{tr('التكلفة')}
               </div>
               <div
                 style={{ width: `${barRoyalty}%` }}
                 className="bg-gold-500 h-full flex items-center justify-center text-xs font-bold text-slate-950"
-                title="حقوق المبدع"
+                title={tr('حقوق المبدع')}
               >
                 {royaltyRate}%
               </div>
               <div
                 style={{ width: `${barPlatform}%` }}
                 className="bg-slate-500 h-full"
-                title="عمولة المنصة"
+                title={tr('عمولة المنصة')}
               />
               <div
                 style={{ width: `${barHost}%` }}
                 className="bg-emerald-600 h-full flex items-center justify-center text-xs font-bold text-slate-100"
-                title="صافي المنشأة"
-              >
-                المنشأة
+                title={tr('صافي المنشأة')}
+              >{tr('المنشأة')}
               </div>
             </div>
 
             {/* Detailed KPI Table */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center pt-2">
               <div className="p-3 bg-slate-900/80 rounded-lg border border-slate-700/60">
-                <span className="block text-slate-400 text-xs">إجمالي التكلفة</span>
-                <span className="block font-bold text-slate-200 text-sm">{totalCOGS.toFixed(3)} د.ك</span>
+                <span className="block text-slate-400 text-xs">{tr('إجمالي التكلفة')}</span>
+                <span className="block font-bold text-slate-200 text-sm">{totalCOGS.toFixed(3)}{tr('د.ك')}</span>
               </div>
               <div className="p-3 bg-gold-500/10 rounded-lg border border-gold-500/30">
-                <span className="block text-gold-400 text-xs">مستحق المبدع للقطعة</span>
-                <span className="block font-bold text-gold-300 text-sm">{creatorRoyaltyKwd.toFixed(3)} د.ك</span>
+                <span className="block text-gold-400 text-xs">{tr('مستحق المبدع للقطعة')}</span>
+                <span className="block font-bold text-gold-300 text-sm">{creatorRoyaltyKwd.toFixed(3)}{tr('د.ك')}</span>
               </div>
               <div className="p-3 bg-emerald-500/10 rounded-lg border border-emerald-500/30">
-                <span className="block text-emerald-400 text-xs">صافي المنشأة</span>
-                <span className="block font-bold text-emerald-300 text-sm">{hostNetContribution.toFixed(3)} د.ك</span>
+                <span className="block text-emerald-400 text-xs">{tr('صافي المنشأة')}</span>
+                <span className="block font-bold text-emerald-300 text-sm">{hostNetContribution.toFixed(3)}{tr('د.ك')}</span>
               </div>
               <div className="p-3 bg-slate-900/80 rounded-lg border border-slate-700/60">
-                <span className="block text-slate-400 text-xs">نسبة هامش المنشأة</span>
+                <span className="block text-slate-400 text-xs">{tr('نسبة هامش المنشأة')}</span>
                 <span className="block font-bold text-slate-200 text-sm">{hostNetMarginPercent.toFixed(1)}%</span>
               </div>
             </div>
@@ -205,8 +196,7 @@ export const UnitEconomicsModal: React.FC<UnitEconomicsModalProps> = ({
 
           <div className="p-3 rounded-lg bg-gold-500/10 border border-gold-500/20 text-xs text-gold-300 flex items-start gap-2">
             <ShieldAlert className="w-4 h-4 text-gold-400 shrink-0 mt-0.5" />
-            <p>
-              هذه الحسبة تقديرية محاكية لمرحلة التفاوض والتشغيل التجاري، وتستخدم لاحقاً كأساس محدد بدقة داخل عقد الشراكة النهائي.
+            <p>{tr('هذه الحسبة تقديرية محاكية لمرحلة التفاوض والتشغيل التجاري، وتستخدم لاحقاً كأساس محدد بدقة داخل عقد الشراكة النهائي.')}
             </p>
           </div>
 
@@ -217,8 +207,7 @@ export const UnitEconomicsModal: React.FC<UnitEconomicsModalProps> = ({
           <button
             onClick={onClose}
             className="px-5 py-2 bg-gold-500 hover:bg-gold-400 text-slate-950 font-bold rounded-xl transition-colors"
-          >
-            اعتماد الحسبة المبدئية
+          >{tr('اعتماد الحسبة المبدئية')}
           </button>
         </div>
 

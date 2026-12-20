@@ -1,4 +1,5 @@
 import type { Collaboration } from '../types/majal';
+import { tr } from '../i18n';
 
 type Stage = Collaboration['stage'];
 
@@ -7,12 +8,12 @@ export const STAGE_ORDER: Stage[] = ['INTEREST', 'ACCESS_REQUESTED', 'ACCESS_GRA
 
 /** The sixteen stages grouped into six phases for the compact ribbon. */
 export const STAGE_PHASES: { key: string; label: string; stages: Stage[] }[] = [
-  { key: 'access', label: 'الوصول', stages: ['INTEREST', 'ACCESS_REQUESTED', 'ACCESS_GRANTED'] },
-  { key: 'lab', label: 'التذوق والمختبر', stages: ['TASTING_PLANNED', 'TASTING_COMPLETED', 'LAB_ACTIVE'] },
-  { key: 'offer', label: 'العرض', stages: ['OFFER_SENT', 'COUNTERED', 'COMMERCIAL_AGREED'] },
-  { key: 'contract', label: 'العقد', stages: ['CONTRACT_DRAFTED', 'SIGNED'] },
-  { key: 'launch', label: 'الإطلاق', stages: ['PRE_LAUNCH', 'LIVE'] },
-  { key: 'review', label: 'المراجعة', stages: ['REVIEW', 'RENEWED', 'ENDED'] },
+  { key: 'access', label: tr('الوصول'), stages: ['INTEREST', 'ACCESS_REQUESTED', 'ACCESS_GRANTED'] },
+  { key: 'lab', label: tr('التذوق والمختبر'), stages: ['TASTING_PLANNED', 'TASTING_COMPLETED', 'LAB_ACTIVE'] },
+  { key: 'offer', label: tr('العرض'), stages: ['OFFER_SENT', 'COUNTERED', 'COMMERCIAL_AGREED'] },
+  { key: 'contract', label: tr('العقد'), stages: ['CONTRACT_DRAFTED', 'SIGNED'] },
+  { key: 'launch', label: tr('الإطلاق'), stages: ['PRE_LAUNCH', 'LIVE'] },
+  { key: 'review', label: tr('المراجعة'), stages: ['REVIEW', 'RENEWED', 'ENDED'] },
 ];
 
 export type PhaseState = 'done' | 'current' | 'pending';

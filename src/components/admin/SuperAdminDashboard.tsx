@@ -35,6 +35,7 @@ import { Avatar } from '../common/Avatar';
 import { DnaFlash } from '../dna/DnaKit';
 import { kwdFromFils, useAdminMetrics } from '../../lib/adminMetrics';
 import { MetricsStatus } from './MetricsStatus';
+import { tr } from '../../i18n';
 
 /** Icon + two-word label + optional state. The long sentence stays available as a tooltip. */
 const InfoChip: React.FC<{ icon: React.ReactNode; label: string; status?: string; hint?: string }> = ({ icon, label, status, hint }) => (
@@ -66,12 +67,12 @@ export const SuperAdminDashboard: React.FC = () => {
   const roleRows: UserRole[] = ['SUPER_ADMIN','ADMIN','HOST_OWNER','HOST_OPERATIONS','HOST_CHEF','HOST_FINANCE','HOST_MARKETING','HOST_SUPPORT','CREATOR','CONSUMER'];
 
   const tabs = [
-    ['COMMAND', 'مركز القيادة'],
-    ['PERMISSIONS', 'الصلاحيات'],
-    ['LIQUIDITY', 'سيولة السوق'],
-    ['TRUST', 'الثقة والمخاطر'],
-    ['SYSTEM', 'النظام'],
-    ['AUDIT', 'سجل التدقيق']
+    ['COMMAND', tr('مركز القيادة')],
+    ['PERMISSIONS', tr('الصلاحيات')],
+    ['LIQUIDITY', tr('سيولة السوق')],
+    ['TRUST', tr('الثقة والمخاطر')],
+    ['SYSTEM', tr('النظام')],
+    ['AUDIT', tr('سجل التدقيق')]
   ] as const;
 
   useEffect(() => {
@@ -91,16 +92,16 @@ export const SuperAdminDashboard: React.FC = () => {
         <div className="majal-glow -top-[19rem] -end-[17rem] w-[44rem] h-[44rem]" style={{ '--glow': 'rgba(232,121,249,0.10)' } as React.CSSProperties} />
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-3 max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-fuchsia-500/10 border border-fuchsia-400/20 text-fuchsia-200 text-xs font-black"><Crown className="w-4 h-4" /> سوبر أدمن مجال</div>
-            <h1 className="text-xl md:text-2xl font-black">مركز قيادة «مجال»</h1>
-            <p className="hidden md:block text-xs text-slate-400 leading-6">يدير السوق نفسه: الأدوار، السياسات، المخاطر، السيولة، سلامة الوصول والبيانات.</p>
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-fuchsia-500/10 border border-fuchsia-400/20 text-fuchsia-200 text-xs font-black"><Crown className="w-4 h-4" />{tr('سوبر أدمن مجال')}</div>
+            <h1 className="text-xl md:text-2xl font-black">{tr('مركز قيادة «مجال»')}</h1>
+            <p className="hidden md:block text-xs text-slate-400 leading-6">{tr('يدير السوق نفسه: الأدوار، السياسات، المخاطر، السيولة، سلامة الوصول والبيانات.')}</p>
           </div>
 
           <div className="grid grid-cols-2 gap-3 w-full lg:w-auto lg:min-w-[320px]">
-            <div className="majal-stat rounded-2xl p-4 bg-white/5 border border-white/10"><div className="text-xs text-slate-400">إجمالي المبيعات (د.ك، طلبات مكتملة)</div><div className="majal-numeral mt-2 text-2xl font-black text-gold-300 font-mono">{metrics.gmv}</div></div>
-            <div className="majal-stat rounded-2xl p-4 bg-white/5 border border-white/10"><div className="text-xs text-slate-400">رسوم مجال (د.ك)</div><div className="majal-numeral mt-2 text-2xl font-black text-emerald-300 font-mono">{metrics.platform}</div></div>
-            <div className="majal-stat rounded-2xl p-4 bg-white/5 border border-white/10"><div className="text-xs text-slate-400">إطلاقات حيّة</div><div className="majal-numeral mt-2 text-2xl font-black text-sky-300 font-mono">{metrics.live}</div></div>
-            <div className="majal-stat rounded-2xl p-4 bg-white/5 border border-white/10"><div className="text-xs text-slate-400">عقود موقعة</div><div className="majal-numeral mt-2 text-2xl font-black text-fuchsia-300 font-mono">{metrics.signed}</div></div>
+            <div className="majal-stat rounded-2xl p-4 bg-white/5 border border-white/10"><div className="text-xs text-slate-400">{tr('إجمالي المبيعات (د.ك، طلبات مكتملة)')}</div><div className="majal-numeral mt-2 text-2xl font-black text-gold-300 font-mono">{metrics.gmv}</div></div>
+            <div className="majal-stat rounded-2xl p-4 bg-white/5 border border-white/10"><div className="text-xs text-slate-400">{tr('رسوم مجال (د.ك)')}</div><div className="majal-numeral mt-2 text-2xl font-black text-emerald-300 font-mono">{metrics.platform}</div></div>
+            <div className="majal-stat rounded-2xl p-4 bg-white/5 border border-white/10"><div className="text-xs text-slate-400">{tr('إطلاقات حيّة')}</div><div className="majal-numeral mt-2 text-2xl font-black text-sky-300 font-mono">{metrics.live}</div></div>
+            <div className="majal-stat rounded-2xl p-4 bg-white/5 border border-white/10"><div className="text-xs text-slate-400">{tr('عقود موقعة')}</div><div className="majal-numeral mt-2 text-2xl font-black text-fuchsia-300 font-mono">{metrics.signed}</div></div>
           </div>
         </div>
       </section>
@@ -108,17 +109,17 @@ export const SuperAdminDashboard: React.FC = () => {
 
       <SurfaceTabs
         tabs={[
-          { id: 'COMMAND' as const, label: 'مركز القيادة', icon: <Crown className="w-4 h-4" /> },
-          { id: 'PERMISSIONS' as const, label: 'الصلاحيات', icon: <Users className="w-4 h-4" /> },
-          { id: 'LIQUIDITY' as const, label: 'سيولة السوق', icon: <Scale className="w-4 h-4" /> },
-          { id: 'TRUST' as const, label: 'الثقة والمخاطر', icon: <ShieldAlert className="w-4 h-4" /> },
-          { id: 'SYSTEM' as const, label: 'النظام', icon: <Settings2 className="w-4 h-4" /> },
-          { id: 'AUDIT' as const, label: 'سجل التدقيق', icon: <ScrollText className="w-4 h-4" /> }
+          { id: 'COMMAND' as const, label: tr('مركز القيادة'), icon: <Crown className="w-4 h-4" /> },
+          { id: 'PERMISSIONS' as const, label: tr('الصلاحيات'), icon: <Users className="w-4 h-4" /> },
+          { id: 'LIQUIDITY' as const, label: tr('سيولة السوق'), icon: <Scale className="w-4 h-4" /> },
+          { id: 'TRUST' as const, label: tr('الثقة والمخاطر'), icon: <ShieldAlert className="w-4 h-4" /> },
+          { id: 'SYSTEM' as const, label: tr('النظام'), icon: <Settings2 className="w-4 h-4" /> },
+          { id: 'AUDIT' as const, label: tr('سجل التدقيق'), icon: <ScrollText className="w-4 h-4" /> }
         ]}
         active={activeTab}
         onChange={setActiveTab}
         tone="fuchsia"
-        label="أقسام مركز القيادة" nativeSurface="SUPER_ADMIN" nativeGroup="مركز القيادة"
+        label={tr('أقسام مركز القيادة')} nativeSurface="SUPER_ADMIN" nativeGroup={tr('مركز القيادة')}
       />
 
       {activeTab === 'COMMAND' && (
@@ -127,10 +128,10 @@ export const SuperAdminDashboard: React.FC = () => {
           <PredictiveInterventionRadar onNavigate={target => setActiveTab(target)} />
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              { icon: <Users className="w-5 h-5 text-sky-300" />, label: 'الحسابات', value: platform?.users?.total ?? store.users.length },
-              { icon: <Sparkles className="w-5 h-5 text-emerald-300" />, label: 'المبدعون', value: store.creators.length },
-              { icon: <Building2 className="w-5 h-5 text-gold-300" />, label: 'المنشآت', value: store.hosts.length },
-              { icon: <Network className="w-5 h-5 text-fuchsia-300" />, label: 'إشارات المطابقة', value: store.matches.length }
+              { icon: <Users className="w-5 h-5 text-sky-300" />, label: tr('الحسابات'), value: platform?.users?.total ?? store.users.length },
+              { icon: <Sparkles className="w-5 h-5 text-emerald-300" />, label: tr('المبدعون'), value: store.creators.length },
+              { icon: <Building2 className="w-5 h-5 text-gold-300" />, label: tr('المنشآت'), value: store.hosts.length },
+              { icon: <Network className="w-5 h-5 text-fuchsia-300" />, label: tr('إشارات المطابقة'), value: store.matches.length }
             ].map((item, idx) => (
               <div key={idx} className="majal-rise glass-card rounded-2xl p-5 border border-white/10"><div>{item.icon}</div><div className="mt-4 text-xs text-slate-400">{item.label}</div><DnaFlash as="div" value={item.value} className="mt-1 text-3xl font-black font-mono">{item.value}</DnaFlash></div>
             ))}
@@ -138,24 +139,24 @@ export const SuperAdminDashboard: React.FC = () => {
 
           <div className="grid lg:grid-cols-[1.1fr_.9fr] gap-6">
             <section className="glass-panel rounded-3xl p-6 border border-white/10 space-y-4">
-              <div className="flex items-center gap-2"><Activity className="w-5 h-5 text-emerald-300" /><h2 className="text-lg font-black">النبض التنفيذي</h2></div>
+              <div className="flex items-center gap-2"><Activity className="w-5 h-5 text-emerald-300" /><h2 className="text-lg font-black">{tr('النبض التنفيذي')}</h2></div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
-                <InfoChip icon={<Network className="w-4 h-4 text-sky-300" />} label="حركة السوق" status={`${store.creators.length} مبدع / ${store.hosts.length} منشأة`} />
-                <InfoChip icon={<KeyRound className="w-4 h-4 text-gold-300" />} label="حماية الحقوق" status={`${store.recipeGrants.length} إذن وصفة`} />
-                <InfoChip icon={<Users className="w-4 h-4 text-fuchsia-300" />} label="الفصل التشغيلي" status={`${roleRows.length} أدوار`} />
-                <InfoChip icon={<Sparkles className="w-4 h-4 text-emerald-300" />} label="التوسع" />
+                <InfoChip icon={<Network className="w-4 h-4 text-sky-300" />} label={tr('حركة السوق')} status={tr('{0} مبدع / {1} منشأة', store.creators.length, store.hosts.length)} />
+                <InfoChip icon={<KeyRound className="w-4 h-4 text-gold-300" />} label={tr('حماية الحقوق')} status={tr('{0} إذن وصفة', store.recipeGrants.length)} />
+                <InfoChip icon={<Users className="w-4 h-4 text-fuchsia-300" />} label={tr('الفصل التشغيلي')} status={tr('{0} أدوار', roleRows.length)} />
+                <InfoChip icon={<Sparkles className="w-4 h-4 text-emerald-300" />} label={tr('التوسع')} />
               </div>
             </section>
 
             <section className="glass-panel rounded-3xl p-6 border border-white/10 space-y-4">
-              <div className="flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-gold-300" /><h2 className="text-lg font-black">حواجز الحوكمة</h2></div>
+              <div className="flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-gold-300" /><h2 className="text-lg font-black">{tr('حواجز الحوكمة')}</h2></div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
                 {[
-                  ['منع رفع الصلاحية', 'لا يمكن للأدمن منح نفسه صلاحية سوبر أدمن.'],
-                  ['حماية الوصفة', 'الوصفة الكاملة لا تُعرض للسوبر أدمن افتراضيًا لمجرد امتلاكه الإدارة.'],
-                  ['تدقيق السياسات', 'تغيير السياسات الحساسة يجب أن يسجل في سجل التدقيق.'],
-                  ['تعطيل موثّق', 'تعطيل منتج أو منشأة يحتاج سببًا موثقًا وقابلًا للمراجعة.'],
-                  ['فصل التسويات', 'التسويات المالية منفصلة عن حسابات التسويق والطبخ.']
+                  [tr('منع رفع الصلاحية'), tr('لا يمكن للأدمن منح نفسه صلاحية سوبر أدمن.')],
+                  [tr('حماية الوصفة'), tr('الوصفة الكاملة لا تُعرض للسوبر أدمن افتراضيًا لمجرد امتلاكه الإدارة.')],
+                  [tr('تدقيق السياسات'), tr('تغيير السياسات الحساسة يجب أن يسجل في سجل التدقيق.')],
+                  [tr('تعطيل موثّق'), tr('تعطيل منتج أو منشأة يحتاج سببًا موثقًا وقابلًا للمراجعة.')],
+                  [tr('فصل التسويات'), tr('التسويات المالية منفصلة عن حسابات التسويق والطبخ.')]
                 ].map(([label, rule]) => <InfoChip key={label} icon={<BadgeCheck className="w-4 h-4 text-emerald-300" />} label={label} hint={rule} />)}
               </div>
             </section>
@@ -165,10 +166,10 @@ export const SuperAdminDashboard: React.FC = () => {
 
       {activeTab === 'PERMISSIONS' && (
         <section className="glass-panel rounded-3xl p-5 md:p-6 border border-white/10 space-y-5">
-          <div className="flex items-center gap-3"><div className="w-12 h-12 rounded-2xl bg-fuchsia-500/10 border border-fuchsia-400/20 flex items-center justify-center text-fuchsia-300"><KeyRound className="w-6 h-6" /></div><div><h3 className="text-lg font-black">مصفوفة الصلاحيات</h3><p className="text-xs text-slate-400 mt-1">الصلاحيات العليا محسوبة حسب الدور والسياق، وليست قائمة واحدة مشتركة.</p></div></div>
+          <div className="flex items-center gap-3"><div className="w-12 h-12 rounded-2xl bg-fuchsia-500/10 border border-fuchsia-400/20 flex items-center justify-center text-fuchsia-300"><KeyRound className="w-6 h-6" /></div><div><h3 className="text-lg font-black">{tr('مصفوفة الصلاحيات')}</h3><p className="text-xs text-slate-400 mt-1">{tr('الصلاحيات العليا محسوبة حسب الدور والسياق، وليست قائمة واحدة مشتركة.')}</p></div></div>
           <PermissionMatrix roles={roleRows} />
           <details className="group rounded-2xl border border-white/10 bg-white/[0.03]">
-            <summary className="cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden max-sm:min-h-11 px-4 py-3 text-xs font-black text-slate-300 flex items-center justify-between">تفاصيل<ChevronDown className="w-4 h-4 text-slate-500 group-open:rotate-180 transition-transform" aria-hidden="true" /></summary>
+            <summary className="cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden max-sm:min-h-11 px-4 py-3 text-xs font-black text-slate-300 flex items-center justify-between">{tr('تفاصيل')}<ChevronDown className="w-4 h-4 text-slate-500 group-open:rotate-180 transition-transform" aria-hidden="true" /></summary>
             <div className="p-3 pt-0">
           <div className="space-y-3">
             {roleRows.map(role => (
@@ -186,13 +187,13 @@ export const SuperAdminDashboard: React.FC = () => {
           </details>
 
           <div className="pt-5 border-t border-white/10">
-            <div className="flex items-center gap-2 mb-4"><Users className="w-5 h-5 text-sky-300" /><h4 className="font-black text-slate-100">إدارة الحسابات الفعلية</h4></div>
+            <div className="flex items-center gap-2 mb-4"><Users className="w-5 h-5 text-sky-300" /><h4 className="font-black text-slate-100">{tr('إدارة الحسابات الفعلية')}</h4></div>
             <input
               type="search"
               value={userQuery}
               onChange={e => { setUserQuery(e.target.value); setUserLimit(24); }}
-              placeholder="ابحث بالاسم أو البريد…"
-              aria-label="بحث في الحسابات"
+              placeholder={tr('ابحث بالاسم أو البريد…')}
+              aria-label={tr('بحث في الحسابات')}
               className="glass-input w-full rounded-xl px-4 py-2.5 text-xs mb-3 outline-none"
             />
             <div className="grid sm:grid-cols-2 md:grid-cols-2 gap-3">
@@ -205,13 +206,13 @@ export const SuperAdminDashboard: React.FC = () => {
                   <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:flex-wrap">
                     <select
                       value={user.role}
-                      aria-label={`دور الحساب: ${user.name}`}
+                      aria-label={tr('دور الحساب: {0}', user.name)}
                       onChange={e => {
                         const next = e.target.value as UserRole;
                         if (next === user.role) return;
                         // Privileged mutation — confirm before applying. If declined, the
                         // controlled value reverts to user.role on the next render.
-                        if (!window.confirm(`تغيير دور «${user.name}» إلى «${roleLabel(next)}»؟ هذا يعدّل صلاحيات الوصول فورًا.`)) {
+                        if (!window.confirm(tr('تغيير دور «{0}» إلى «{1}»؟ هذا يعدّل صلاحيات الوصول فورًا.', user.name, roleLabel(next)))) {
                           setTick(t => t + 1);
                           return;
                         }
@@ -225,22 +226,21 @@ export const SuperAdminDashboard: React.FC = () => {
                       onClick={() => {
                         const suspending = user.status !== 'SUSPENDED';
                         if (!window.confirm(suspending
-                          ? `تعليق حساب «${user.name}»؟ سيُمنع من تسجيل الدخول فورًا.`
-                          : `إعادة تفعيل حساب «${user.name}»؟`)) return;
+                          ? tr('تعليق حساب «{0}»؟ سيُمنع من تسجيل الدخول فورًا.', user.name)
+                          : tr('إعادة تفعيل حساب «{0}»؟', user.name))) return;
                         store.setUserStatus(user.id, suspending ? 'SUSPENDED' : 'ACTIVE');
                       }}
                       className={`px-3 py-2 rounded-xl text-xs font-black border ${user.status === 'SUSPENDED' ? 'bg-emerald-500/10 text-emerald-300 border-emerald-400/20' : 'bg-rose-500/10 text-rose-300 border-rose-400/20'}`}
                     >
-                      {user.status === 'SUSPENDED' ? 'إعادة التفعيل' : 'تعليق الحساب'}
+                      {user.status === 'SUSPENDED' ? tr('إعادة التفعيل') : tr('تعليق الحساب')}
                     </button>
                   </div>
                 </div>
               ))}
             </div>
-            {visibleUsers.length === 0 && <p className="text-xs text-slate-400 py-4">لا توجد حسابات مطابقة للبحث.</p>}
+            {visibleUsers.length === 0 && <p className="text-xs text-slate-400 py-4">{tr('لا توجد حسابات مطابقة للبحث.')}</p>}
             {visibleUsers.length > userLimit && (
-              <button type="button" onClick={() => setUserLimit(v => v + 24)} className="mx-auto mt-4 flex min-h-11 items-center rounded-xl border border-white/10 bg-white/5 px-4 text-xs font-bold text-gold-300 hover:bg-white/10">
-                عرض المزيد ({visibleUsers.length - userLimit} متبقٍ)
+              <button type="button" onClick={() => setUserLimit(v => v + 24)} className="mx-auto mt-4 flex min-h-11 items-center rounded-xl border border-white/10 bg-white/5 px-4 text-xs font-bold text-gold-300 hover:bg-white/10">{tr('عرض المزيد (')}{visibleUsers.length - userLimit}{tr('متبقٍ)')}
               </button>
             )}
           </div>
@@ -254,12 +254,12 @@ export const SuperAdminDashboard: React.FC = () => {
         <div className="space-y-6">
           <PlatformPolicyCenter />
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            <InfoChip icon={<Server className="w-4 h-4 text-emerald-300" />} label="طبقة التطبيق" hint="واجهة معيارية تفصل تجارب الأطراف، مع حواجز حماية داخل طبقة الحالة وليس مجرد إخفاء أزرار." />
-            <InfoChip icon={<Database className="w-4 h-4 text-sky-300" />} label="مسار البيانات" status={IS_DEMO_MODE ? 'وضع تجريبي' : undefined} hint="المصادقة والجلسات وصندوق القرارات وسجلات التكامل أصبحت خادمية ودائمة. عمليات المجال الحساسة تبقى مقفلة إنتاجيًا حتى نقلها بالكامل إلى واجهة برمجية وقاعدة بيانات وتخزين مشفّر." />
-            <InfoChip icon={<FileKey2 className="w-4 h-4 text-fuchsia-300" />} label="النطاقات الحساسة" hint="الوصفات والعقود والأذونات تعامل كبيانات حساسة؛ الوصول الكامل سياقي ومؤقت، وليس نتيجة رتبة إدارية فقط." />
-            <InfoChip icon={<Settings2 className="w-4 h-4 text-gold-300" />} label="طبقة السياسات" hint="القيم التشغيلية العليا أصبحت سياسة فعلية قابلة للتحكم من السوبر أدمن وتنعكس مباشرة على منطق المتجر." />
-            <InfoChip icon={<ShieldCheck className="w-4 h-4 text-emerald-300" />} label="طبقة الامتثال" hint="بوابة الإطلاق وحالة المستندات والنزاعات وأذونات الوصفة سجلات صريحة ومشتقة من بيانات حقيقية." />
-            <InfoChip icon={<Activity className="w-4 h-4 text-rose-300" />} label="الرصد والمراقبة" hint="العمليات الحرجة—الوصول، التوقيع، المختبر، الإطلاق، الطلب، التقييم، السياسة والتسوية—تُصدر أحداث تدقيق واضحة." />
+            <InfoChip icon={<Server className="w-4 h-4 text-emerald-300" />} label={tr('طبقة التطبيق')} hint={tr('واجهة معيارية تفصل تجارب الأطراف، مع حواجز حماية داخل طبقة الحالة وليس مجرد إخفاء أزرار.')} />
+            <InfoChip icon={<Database className="w-4 h-4 text-sky-300" />} label={tr('مسار البيانات')} status={IS_DEMO_MODE ? tr('وضع تجريبي') : undefined} hint={tr('المصادقة والجلسات وصندوق القرارات وسجلات التكامل أصبحت خادمية ودائمة. عمليات المجال الحساسة تبقى مقفلة إنتاجيًا حتى نقلها بالكامل إلى واجهة برمجية وقاعدة بيانات وتخزين مشفّر.')} />
+            <InfoChip icon={<FileKey2 className="w-4 h-4 text-fuchsia-300" />} label={tr('النطاقات الحساسة')} hint={tr('الوصفات والعقود والأذونات تعامل كبيانات حساسة؛ الوصول الكامل سياقي ومؤقت، وليس نتيجة رتبة إدارية فقط.')} />
+            <InfoChip icon={<Settings2 className="w-4 h-4 text-gold-300" />} label={tr('طبقة السياسات')} hint={tr('القيم التشغيلية العليا أصبحت سياسة فعلية قابلة للتحكم من السوبر أدمن وتنعكس مباشرة على منطق المتجر.')} />
+            <InfoChip icon={<ShieldCheck className="w-4 h-4 text-emerald-300" />} label={tr('طبقة الامتثال')} hint={tr('بوابة الإطلاق وحالة المستندات والنزاعات وأذونات الوصفة سجلات صريحة ومشتقة من بيانات حقيقية.')} />
+            <InfoChip icon={<Activity className="w-4 h-4 text-rose-300" />} label={tr('الرصد والمراقبة')} hint={tr('العمليات الحرجة—الوصول، التوقيع، المختبر، الإطلاق، الطلب، التقييم، السياسة والتسوية—تُصدر أحداث تدقيق واضحة.')} />
           </div>
         </div>
       )}

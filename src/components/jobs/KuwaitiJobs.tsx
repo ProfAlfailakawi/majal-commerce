@@ -7,8 +7,9 @@ import { applyToKuwaitiJob, fetchPublicEcosystem } from '../../lib/ecosystemClie
 import { KuwaitiJobPost } from '../../types/majal';
 import { store } from '../../lib/store';
 import { useDialogBehavior } from '../../hooks/useDialogBehavior';
+import { tr } from '../../i18n';
 
-const employmentLabel: Record<string, string> = { FULL_TIME: 'دوام كامل', PART_TIME: 'دوام جزئي', CONTRACT: 'عقد', INTERNSHIP: 'تدريب' };
+const employmentLabel: Record<string, string> = { FULL_TIME: tr('دوام كامل'), PART_TIME: tr('دوام جزئي'), CONTRACT: tr('عقد'), INTERNSHIP: tr('تدريب') };
 
 const fieldClass = 'w-full glass-input rounded-xl px-4 py-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300';
 
@@ -45,16 +46,16 @@ export const KuwaitiJobs: React.FC = () => {
     if (!selected) return;
     const yearsExperience = Number(years);
     if (!Number.isInteger(yearsExperience) || yearsExperience < 0 || yearsExperience > 60) {
-      setError('سنوات الخبرة يجب أن تكون رقمًا صحيحًا بين 0 و60.');
+      setError(tr('سنوات الخبرة يجب أن تكون رقمًا صحيحًا بين 0 و60.'));
       return;
     }
     setBusy(true);
     setError('');
     try {
       const result = await applyToKuwaitiJob(selected.id, { summary, yearsExperience, kuwaitiDeclaration: true });
-      setMessage(`تم إرسال طلبك. ${result.note}`);
+      setMessage(tr('تم إرسال طلبك. {0}', result.note));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'تعذّر إرسال الطلب.');
+      setError(err instanceof Error ? err.message : tr('تعذّر إرسال الطلب.'));
     } finally {
       setBusy(false);
     }
@@ -71,17 +72,17 @@ export const KuwaitiJobs: React.FC = () => {
           </span>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 id="kuwaiti-jobs-title" className="text-lg font-black">فرص كويتية عبر مجال</h2>
-              <span className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-slate-300 max-sm:rounded-xl max-sm:leading-5">بوابة مضبوطة وليست سوق إعلانات مفتوح</span>
+              <h2 id="kuwaiti-jobs-title" className="text-lg font-black">{tr('فرص كويتية عبر مجال')}</h2>
+              <span className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-slate-300 max-sm:rounded-xl max-sm:leading-5">{tr('بوابة مضبوطة وليست سوق إعلانات مفتوح')}</span>
             </div>
-            <p className="text-xs text-slate-300 mt-1 leading-6">تظهر هنا فقط الوظائف التي وافقت عليها إدارة مجال. مخصصة لتوظيف الكويتيين لدى المنشآت والموردين في المنظومة.</p>
+            <p className="text-xs text-slate-300 mt-1 leading-6">{tr('تظهر هنا فقط الوظائف التي وافقت عليها إدارة مجال. مخصصة لتوظيف الكويتيين لدى المنشآت والموردين في المنظومة.')}</p>
           </div>
         </div>
         <span className="text-xs text-gold-300 font-black whitespace-nowrap">{arCount(jobs.length, AR.opportunity)}</span>
       </div>
 
       {loading ? (
-        <div role="status" className="text-xs text-slate-300 py-4">جارٍ تحميل الفرص…</div>
+        <div role="status" className="text-xs text-slate-300 py-4">{tr('جارٍ تحميل الفرص…')}</div>
       ) : (
         <div className="grid sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {jobs.slice(0, 6).map(job => (
@@ -106,15 +107,14 @@ export const KuwaitiJobs: React.FC = () => {
                 type="button"
                 onClick={() => setSelected(job)}
                 className="mt-auto w-full py-2.5 rounded-xl bg-gold-500/10 border border-gold-300/25 text-gold-300 text-xs font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
-              >
-                عرض والتقديم
+              >{tr('عرض والتقديم')}
               </button>
             </article>
           ))}
         </div>
       )}
 
-      <p className="text-xs text-slate-300 leading-5">اعتماد الإعلان من الإدارة لا يعني اعتماد المرشح أو التحقق من جنسيته. التحقق الرسمي من الهوية/الجنسية يحتاج تكاملًا حكوميًا معتمدًا.</p>
+      <p className="text-xs text-slate-300 leading-5">{tr('اعتماد الإعلان من الإدارة لا يعني اعتماد المرشح أو التحقق من جنسيته. التحقق الرسمي من الهوية/الجنسية يحتاج تكاملًا حكوميًا معتمدًا.')}</p>
 
       {selected && createPortal(
         <div
@@ -125,7 +125,7 @@ export const KuwaitiJobs: React.FC = () => {
             <button
               type="button"
               onClick={close}
-              aria-label="إغلاق"
+              aria-label={tr('إغلاق')}
               className="absolute top-4 end-4 p-2 rounded-full text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
             >
               <X className="w-4 h-4" aria-hidden="true" />
@@ -140,7 +140,7 @@ export const KuwaitiJobs: React.FC = () => {
 
             {selected.requirements.length > 0 && (
               <div className="mt-4">
-                <h4 className="text-xs font-black mb-2">المتطلبات</h4>
+                <h4 className="text-xs font-black mb-2">{tr('المتطلبات')}</h4>
                 <ul className="space-y-1 list-disc ps-5">
                   {selected.requirements.map((requirement, index) => <li key={index} className="text-xs text-slate-300">{requirement}</li>)}
                 </ul>
@@ -155,7 +155,7 @@ export const KuwaitiJobs: React.FC = () => {
             ) : isAuthenticated ? (
               <form onSubmit={submit} className="mt-6 space-y-4" aria-describedby={error ? 'job-apply-error' : undefined}>
                 <div>
-                  <label htmlFor="job-summary" className="block text-xs text-slate-300 mb-1.5">نبذة مختصرة عن خبرتك (اختياري)</label>
+                  <label htmlFor="job-summary" className="block text-xs text-slate-300 mb-1.5">{tr('نبذة مختصرة عن خبرتك (اختياري)')}</label>
                   <textarea
                     id="job-summary"
                     value={summary}
@@ -166,7 +166,7 @@ export const KuwaitiJobs: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label htmlFor="job-years" className="block text-xs text-slate-300 mb-1.5">سنوات الخبرة</label>
+                  <label htmlFor="job-years" className="block text-xs text-slate-300 mb-1.5">{tr('سنوات الخبرة')}</label>
                   <input
                     id="job-years"
                     type="number"
@@ -189,7 +189,7 @@ export const KuwaitiJobs: React.FC = () => {
                     required
                     className="mt-1 focus-visible:ring-2 focus-visible:ring-gold-300"
                   />
-                  <label htmlFor="job-declare">أقر أنني كويتي وأفهم أن هذا إقرار مني وليس تحققًا حكوميًا من المنصة.</label>
+                  <label htmlFor="job-declare">{tr('أقر أنني كويتي وأفهم أن هذا إقرار مني وليس تحققًا حكوميًا من المنصة.')}</label>
                 </div>
                 {error && <div id="job-apply-error" role="alert" className="text-xs text-rose-300 font-bold">{error}</div>}
                 <button
@@ -198,11 +198,11 @@ export const KuwaitiJobs: React.FC = () => {
                   className="w-full py-3 rounded-xl bg-gold-500 text-slate-950 font-black text-sm disabled:opacity-40 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
                 >
                   <UserCheck className="w-4 h-4" aria-hidden="true" />
-                  {busy ? 'جارٍ الإرسال…' : 'تقديم الطلب'}
+                  {busy ? tr('جارٍ الإرسال…') : tr('تقديم الطلب')}
                 </button>
               </form>
             ) : (
-              <div className="mt-6 p-4 rounded-2xl bg-amber-500/5 border border-amber-400/15 text-xs text-slate-200">سجّل الدخول من أعلى الصفحة ثم ارجع لهذه الفرصة لإرسال طلب التوظيف.</div>
+              <div className="mt-6 p-4 rounded-2xl bg-amber-500/5 border border-amber-400/15 text-xs text-slate-200">{tr('سجّل الدخول من أعلى الصفحة ثم ارجع لهذه الفرصة لإرسال طلب التوظيف.')}</div>
             )}
           </div>
         </div>

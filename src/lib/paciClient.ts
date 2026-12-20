@@ -1,5 +1,6 @@
 import { authCsrfToken } from './authClient';
 import { apiFetch } from './apiFetch';
+import { tr } from '../i18n';
 
 export interface PaciAuthRequest {
   requestId: string;
@@ -17,7 +18,7 @@ async function post<T>(url: string, body: unknown): Promise<T> {
     body: JSON.stringify(body)
   });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.error || 'تعذّر الاتصال بخدمة PACI.');
+  if (!response.ok) throw new Error(payload.error || tr('تعذّر الاتصال بخدمة PACI.'));
   return payload as T;
 }
 

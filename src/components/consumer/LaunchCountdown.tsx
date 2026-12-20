@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { countdownLabelAr, countdownParts, type CountdownParts } from '../../lib/countdown';
+import { tr, LOCALE } from '../../i18n';
 
 /** Ticks once a second until the opening time, then stops. `offsetMs` is server − device clock. */
 export function useLaunchClock(opensAtIso: string | null | undefined, offsetMs = 0) {
@@ -16,7 +17,7 @@ export function useLaunchClock(opensAtIso: string | null | undefined, offsetMs =
   return { parts: countdownParts(left), open, valid };
 }
 
-const UNITS: Array<[keyof Omit<CountdownParts, 'done'>, string]> = [['days', 'يوم'], ['hours', 'ساعة'], ['minutes', 'دقيقة'], ['seconds', 'ثانية']];
+const UNITS: Array<[keyof Omit<CountdownParts, 'done'>, string]> = [['days', tr('يوم')], ['hours', tr('ساعة')], ['minutes', tr('دقيقة')], ['seconds', tr('ثانية')]];
 
 interface Props {
   opensAt: string;
@@ -56,4 +57,4 @@ export const LaunchCountdown: React.FC<Props> = ({ opensAt, offsetMs = 0, compac
 
 /** «الخميس 8:00 م» in Kuwait time, regardless of the visitor's timezone. */
 export const formatOpening = (iso: string) =>
-  new Intl.DateTimeFormat('ar-KW-u-nu-latn', { timeZone: 'Asia/Kuwait', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+  new Intl.DateTimeFormat(LOCALE, { timeZone: 'Asia/Kuwait', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));

@@ -7,6 +7,7 @@ import { formatKwd } from '../../lib/money';
 import { publicProductImage } from '../../lib/productImage';
 import { ProductImage } from '../common/ProductImage';
 import { LaunchCountdown } from './LaunchCountdown';
+import { tr } from '../../i18n';
 
 interface Props {
   launches: Launch[];
@@ -45,7 +46,7 @@ export const MarketBook: React.FC<Props> = ({ launches, selected, onSelect, summ
     <div className="majal-book">
       <section className="majal-book-list" aria-labelledby="majal-book-title">
         <div className="flex items-baseline justify-between gap-3">
-          <h1 id="majal-book-title" className="text-2xl font-black">الإطلاقات الحالية</h1>
+          <h1 id="majal-book-title" className="text-2xl font-black">{tr('الإطلاقات الحالية')}</h1>
           <span className="text-xs text-slate-400 whitespace-nowrap">{arCount(launches.length, AR.launch)}</span>
         </div>
         <ul>
@@ -59,7 +60,7 @@ export const MarketBook: React.FC<Props> = ({ launches, selected, onSelect, summ
                     <span className="block text-sm font-black text-slate-100 leading-snug line-clamp-2">{row.product?.publicName || launch.title}</span>
                     <span className="block text-xs text-slate-400 line-clamp-1">{row.creator?.displayName} × {row.host?.commercialName}</span>
                   </span>
-                  <span className="shrink-0 text-xs font-black text-gold-300">{isUpcoming(launch) ? 'ينفتح قريبًا' : formatKwd(launch.sellingPriceKwd)}</span>
+                  <span className="shrink-0 text-xs font-black text-gold-300">{isUpcoming(launch) ? tr('ينفتح قريبًا') : formatKwd(launch.sellingPriceKwd)}</span>
                 </button>
               </li>
             );
@@ -67,7 +68,7 @@ export const MarketBook: React.FC<Props> = ({ launches, selected, onSelect, summ
         </ul>
       </section>
 
-      <article id="majal-book-detail" key={selected.id} className="majal-book-detail glass-panel" aria-label={`تفاصيل: ${name}`}>
+      <article id="majal-book-detail" key={selected.id} className="majal-book-detail glass-panel" aria-label={tr('تفاصيل: {0}', name)}>
         <div className="majal-book-art"><ProductImage src={publicProductImage(product)} art={{ name, category: product?.category }} alt={name} markSize={72} className="w-full h-full object-cover" /></div>
         <div className="p-4 space-y-3">
           <div>
@@ -78,23 +79,23 @@ export const MarketBook: React.FC<Props> = ({ launches, selected, onSelect, summ
           {summary && summary.count > 0 && (
             <div className="flex flex-wrap items-center gap-2 text-xs font-black">
               <span className="inline-flex items-center gap-1 text-gold-300"><Star className="w-3.5 h-3.5" aria-hidden="true" />{summary.taste.toFixed(1)} <span className="font-medium text-slate-400">({arCount(summary.count, AR.review)})</span></span>
-              {summary.keepItPercent > 0 && <span className="inline-flex items-center gap-1 text-emerald-300"><Heart className="w-3.5 h-3.5" aria-hidden="true" /><bdi dir="ltr">{summary.keepItPercent}%</bdi> يريدون إبقاءه</span>}
+              {summary.keepItPercent > 0 && <span className="inline-flex items-center gap-1 text-emerald-300"><Heart className="w-3.5 h-3.5" aria-hidden="true" /><bdi dir="ltr">{summary.keepItPercent}%</bdi>{tr('يريدون إبقاءه')}</span>}
             </div>
           )}
           <div className="flex items-end justify-between gap-3">
-            <div><div className="text-xs text-slate-400">{isUpcoming(selected) ? 'يفتح بعد' : 'السعر'}</div><div className="text-lg font-black text-gold-300">{isUpcoming(selected) ? <LaunchCountdown opensAt={selected.startDate} compact onOpen={onOpened} /> : formatKwd(selected.sellingPriceKwd)}</div></div>
-            <div className="text-xs text-slate-400 text-end">{capped ? `تم بيع ${selected.unitsSold} من ${selected.quantityCapUnits}` : `${selected.unitsSold} مبيعة`}</div>
+            <div><div className="text-xs text-slate-400">{isUpcoming(selected) ? tr('يفتح بعد') : tr('السعر')}</div><div className="text-lg font-black text-gold-300">{isUpcoming(selected) ? <LaunchCountdown opensAt={selected.startDate} compact onOpen={onOpened} /> : formatKwd(selected.sellingPriceKwd)}</div></div>
+            <div className="text-xs text-slate-400 text-end">{capped ? tr('تم بيع {0} من {1}', selected.unitsSold, selected.quantityCapUnits) : tr('{0} مبيعة', selected.unitsSold)}</div>
           </div>
           {capped && <div className="h-2 rounded-full bg-white/5 overflow-hidden"><div className="h-full rounded-full bg-gradient-to-l from-gold-500 to-emerald-400" style={{ width: `${progress}%` }} /></div>}
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => onOrder(selected)} className="flex-1 min-w-36 min-h-12 rounded-xl bg-gold-500 hover:bg-gold-400 text-slate-950 text-sm font-black flex items-center justify-center gap-2"><ShoppingBag className="w-4 h-4" aria-hidden="true" />{isUpcoming(selected) ? 'ذكّرني' : 'اطلب التجربة'}</button>
-            {product && <button type="button" onClick={() => onPassport(product.id, selected.id)} className="mj-passport-btn min-h-12" aria-label={`جواز المنتج: ${product.publicName}`}><Stamp className="w-4 h-4" aria-hidden="true" /><span>الجواز</span></button>}
-            {onKeepVote && <button type="button" onClick={onKeepVote} className="min-h-12 px-4 rounded-xl bg-white/5 border border-white/10 text-xs font-black text-emerald-300 flex items-center gap-2"><Heart className="w-4 h-4" aria-hidden="true" />خلوه</button>}
+            <button type="button" onClick={() => onOrder(selected)} className="flex-1 min-w-36 min-h-12 rounded-xl bg-gold-500 hover:bg-gold-400 text-slate-950 text-sm font-black flex items-center justify-center gap-2"><ShoppingBag className="w-4 h-4" aria-hidden="true" />{isUpcoming(selected) ? tr('ذكّرني') : tr('اطلب التجربة')}</button>
+            {product && <button type="button" onClick={() => onPassport(product.id, selected.id)} className="mj-passport-btn min-h-12" aria-label={tr('جواز المنتج: {0}', product.publicName)}><Stamp className="w-4 h-4" aria-hidden="true" /><span>{tr('الجواز')}</span></button>}
+            {onKeepVote && <button type="button" onClick={onKeepVote} className="min-h-12 px-4 rounded-xl bg-white/5 border border-white/10 text-xs font-black text-emerald-300 flex items-center gap-2"><Heart className="w-4 h-4" aria-hidden="true" />{tr('خلوه')}</button>}
           </div>
           {creator && (
             <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-3">
               <div className="min-w-0"><div className="text-xs font-black text-slate-100">{creator.displayName}</div><div className="text-xs text-slate-400">{creator.specialty}</div></div>
-              <button type="button" aria-pressed={following} onClick={() => onFollow(creator.id)} className={`shrink-0 min-h-11 px-3 rounded-xl text-xs font-black flex items-center gap-1.5 ${following ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-400/20' : 'bg-white/5 border border-white/10 text-slate-100'}`}><Heart className="w-3.5 h-3.5" aria-hidden="true" />{following ? 'تتابعه' : 'تابع المبدع'}</button>
+              <button type="button" aria-pressed={following} onClick={() => onFollow(creator.id)} className={`shrink-0 min-h-11 px-3 rounded-xl text-xs font-black flex items-center gap-1.5 ${following ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-400/20' : 'bg-white/5 border border-white/10 text-slate-100'}`}><Heart className="w-3.5 h-3.5" aria-hidden="true" />{following ? tr('تتابعه') : tr('تابع المبدع')}</button>
             </div>
           )}
           {messages}

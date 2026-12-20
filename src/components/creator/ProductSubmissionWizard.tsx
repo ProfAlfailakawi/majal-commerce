@@ -7,8 +7,9 @@ import { MajalLoader } from '../brand/MajalLoader';
 import { CreatorProduct } from '../../types/majal';
 import { DnaStepper } from '../dna/DnaKit';
 import { hapticError, hapticSuccess } from '../../lib/nativeHaptics';
+import { tr } from '../../i18n';
 
-const WIZARD_STEPS = ['المنتج والقصة', 'المكوّنات والأسعار', 'حماية الوصفة'];
+const WIZARD_STEPS = [tr('المنتج والقصة'), tr('المكوّنات والأسعار'), tr('حماية الوصفة')];
 
 interface ProductSubmissionWizardProps {
   isOpen: boolean;
@@ -25,7 +26,7 @@ export const ProductSubmissionWizard: React.FC<ProductSubmissionWizardProps> = (
 
   // Form state
   const [publicName, setPublicName] = useState('');
-  const [category, setCategory] = useState('حلويات');
+  const [category, setCategory] = useState(tr('حلويات'));
   const [shortDescription, setShortDescription] = useState('');
   const [story, setStory] = useState('');
   const [generalIngredientsStr, setGeneralIngredientsStr] = useState('');
@@ -44,18 +45,18 @@ export const ProductSubmissionWizard: React.FC<ProductSubmissionWizardProps> = (
 
   const validateStep = (targetStep: number) => {
     if (targetStep === 1) {
-      if (publicName.trim().length < 3) return 'اكتب اسمًا تجاريًا واضحًا من 3 أحرف على الأقل.';
-      if (shortDescription.trim().length < 20) return 'الوصف المختصر يحتاج 20 حرفًا على الأقل.';
-      if (story.trim().length < 20) return 'قصة المنتج تحتاج 20 حرفًا على الأقل.';
+      if (publicName.trim().length < 3) return tr('اكتب اسمًا تجاريًا واضحًا من 3 أحرف على الأقل.');
+      if (shortDescription.trim().length < 20) return tr('الوصف المختصر يحتاج 20 حرفًا على الأقل.');
+      if (story.trim().length < 20) return tr('قصة المنتج تحتاج 20 حرفًا على الأقل.');
     }
     if (targetStep === 2) {
-      if (ingredients.length < 2) return 'أضف مكوّنين عامّين على الأقل، وافصل بينهما بفاصلة.';
-      if (!allergensStr.trim()) return 'صرّح بمسببات الحساسية أو اكتب «لا يوجد».';
-      if (estimatedUnitCostKwd <= 0 || targetSellingPriceKwd <= estimatedUnitCostKwd) return 'يجب أن تكون التكلفة موجبة وأقل من سعر البيع.';
+      if (ingredients.length < 2) return tr('أضف مكوّنين عامّين على الأقل، وافصل بينهما بفاصلة.');
+      if (!allergensStr.trim()) return tr('صرّح بمسببات الحساسية أو اكتب «لا يوجد».');
+      if (estimatedUnitCostKwd <= 0 || targetSellingPriceKwd <= estimatedUnitCostKwd) return tr('يجب أن تكون التكلفة موجبة وأقل من سعر البيع.');
     }
     if (targetStep === 3) {
-      if (preparationSteps.length < 2) return 'أضف خطوتين تشغيليتين على الأقل، كل خطوة في سطر.';
-      if (isSecretRecipe && criticalSecrets.trim().length < 5) return 'اكتب وصفًا مختصرًا للجزء السري أو ألغِ خيار الوصفة السرية.';
+      if (preparationSteps.length < 2) return tr('أضف خطوتين تشغيليتين على الأقل، كل خطوة في سطر.');
+      if (isSecretRecipe && criticalSecrets.trim().length < 5) return tr('اكتب وصفًا مختصرًا للجزء السري أو ألغِ خيار الوصفة السرية.');
     }
     return '';
   };
@@ -90,39 +91,39 @@ export const ProductSubmissionWizard: React.FC<ProductSubmissionWizardProps> = (
         mediaUrls: ['/dishes/placeholder.svg'],
         generalIngredients: ingredients,
         allergens,
-        dietaryTags: ['حلال', 'طازج'],
-        servingSize: '8-10 أشخاص',
-        shelfLife: '3 أيام تبريد',
+        dietaryTags: [tr('حلال'), tr('طازج')],
+        servingSize: tr('8-10 أشخاص'),
+        shelfLife: tr('3 أيام تبريد'),
         estimatedPrepTimeMinutes: 40,
         estimatedUnitCostKwd,
         targetSellingPriceKwd,
-        expectedEquipment: ['فرن دوار', 'عجانة'],
+        expectedEquipment: [tr('فرن دوار'), tr('عجانة')],
         isSecretRecipe,
         acceptsExclusivity: true,
         desiredPartnershipType: 'PERCENTAGE_ROYALTY'
       },
       {
         yield: 8,
-        batchSize: 'دفعة تجريبية أصلية',
+        batchSize: tr('دفعة تجريبية أصلية'),
         ingredients: ingredients.map(ing => ({
           name: ing,
           quantity: 100,
-          unit: 'جرام',
+          unit: tr('جرام'),
           estimatedCostKwd: 0.300
         })),
         preparationSteps,
         criticalSecrets,
-        equipmentNeeded: ['عجانة', 'فرن'],
-        qualityCheckpoints: ['قوام ممتاز ورائحة طازجة'],
+        equipmentNeeded: [tr('عجانة'), tr('فرن')],
+        qualityCheckpoints: [tr('قوام ممتاز ورائحة طازجة')],
         allergenNotes: allergensStr,
-        changeLogNote: 'تقديم النسخة الأولى للوصفة عبر المعالج الرقمي'
+        changeLogNote: tr('تقديم النسخة الأولى للوصفة عبر المعالج الرقمي')
       }
     ));
 
     setIsSubmitting(false);
     if (!product) {
       hapticError();
-      setFormError('تعذر حفظ المنتج. راجع البيانات والصلاحية ثم حاول مرة أخرى.');
+      setFormError(tr('تعذر حفظ المنتج. راجع البيانات والصلاحية ثم حاول مرة أخرى.'));
       return;
     }
     hapticSuccess();
@@ -143,15 +144,13 @@ export const ProductSubmissionWizard: React.FC<ProductSubmissionWizardProps> = (
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <h3 id="product-wizard-title" className="font-black text-base text-slate-100">
-                تسجيل منتج ووصفة جديدة في منصة مجال
+              <h3 id="product-wizard-title" className="font-black text-base text-slate-100">{tr('تسجيل منتج ووصفة جديدة في منصة مجال')}
               </h3>
-              <p className="text-xs text-slate-400">
-                الخطوة {step} من 3 — إضافة البيانات التجريبية وخزنة الوصفة
+              <p className="text-xs text-slate-400">{tr('الخطوة')} {step}{tr('من 3 — إضافة البيانات التجريبية وخزنة الوصفة')}
               </p>
             </div>
           </div>
-          <button onClick={onClose} aria-label="إغلاق معالج المنتج" className="p-1.5 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-white/5">
+          <button onClick={onClose} aria-label={tr('إغلاق معالج المنتج')} className="p-1.5 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-white/5">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -161,7 +160,7 @@ export const ProductSubmissionWizard: React.FC<ProductSubmissionWizardProps> = (
           <DnaStepper
             size="sm"
             className="dna-calm"
-            ariaLabel="خطوات تسجيل المنتج"
+            ariaLabel={tr('خطوات تسجيل المنتج')}
             steps={WIZARD_STEPS.map((label, i) => ({
               key: label,
               label,
@@ -176,18 +175,18 @@ export const ProductSubmissionWizard: React.FC<ProductSubmissionWizardProps> = (
           
           {step === 1 && (
             <div className="space-y-4 animate-in fade-in">
-              <h4 className="font-bold text-gold-400 text-sm">1. معلومات المنتج والقصة التسويقية</h4>
+              <h4 className="font-bold text-gold-400 text-sm">{tr('1. معلومات المنتج والقصة التسويقية')}</h4>
               
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-slate-300 font-bold mb-1">اسم المنتج للجمهور (الاسم التجاري):</label>
+                  <label className="block text-slate-300 font-bold mb-1">{tr('اسم المنتج للجمهور (الاسم التجاري):')}</label>
                   <input
                     id="product-public-name"
-                    aria-label="اسم المنتج للجمهور"
+                    aria-label={tr('اسم المنتج للجمهور')}
                     type="text"
                     value={publicName}
                     onChange={(e) => setPublicName(e.target.value)}
-                    placeholder="مثال: قرص عقيلي فاخر بالزعفران"
+                    placeholder={tr('مثال: قرص عقيلي فاخر بالزعفران')}
                     maxLength={80}
                     required
                     className="w-full glass-input rounded-xl p-2.5 text-slate-100 focus:outline-none focus:border-gold-500 focus-visible:ring-2 focus-visible:ring-gold-300"
@@ -195,9 +194,9 @@ export const ProductSubmissionWizard: React.FC<ProductSubmissionWizardProps> = (
                 </div>
 
                 <div>
-                  <label className="block text-slate-300 font-bold mb-1">فئة المنتج:</label>
+                  <label className="block text-slate-300 font-bold mb-1">{tr('فئة المنتج:')}</label>
                   <select
-                    aria-label="فئة المنتج"
+                    aria-label={tr('فئة المنتج')}
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
                     className="w-full glass-input rounded-xl p-2.5 text-slate-100 focus:outline-none focus:border-gold-500 focus-visible:ring-2 focus-visible:ring-gold-300"
@@ -210,13 +209,13 @@ export const ProductSubmissionWizard: React.FC<ProductSubmissionWizardProps> = (
               </div>
 
               <div>
-                <label className="block text-slate-300 font-bold mb-1">وصف قصير للعميل والمنشأة:</label>
+                <label className="block text-slate-300 font-bold mb-1">{tr('وصف قصير للعميل والمنشأة:')}</label>
                 <textarea
                   rows={2}
-                  aria-label="وصف قصير للعميل والمنشأة"
+                  aria-label={tr('وصف قصير للعميل والمنشأة')}
                   value={shortDescription}
                   onChange={(e) => setShortDescription(e.target.value)}
-                  placeholder="وصف مشوق يوضح ما يجعل هذا المنتج استثنائياً..."
+                  placeholder={tr('وصف مشوق يوضح ما يجعل هذا المنتج استثنائياً...')}
                   maxLength={240}
                   required
                   className="w-full glass-input rounded-xl p-2.5 text-slate-100 focus:outline-none focus:border-gold-500 resize-none focus-visible:ring-2 focus-visible:ring-gold-300"
@@ -224,13 +223,13 @@ export const ProductSubmissionWizard: React.FC<ProductSubmissionWizardProps> = (
               </div>
 
               <div>
-                <label className="block text-slate-300 font-bold mb-1">قصة ابتكار المنتج:</label>
+                <label className="block text-slate-300 font-bold mb-1">{tr('قصة ابتكار المنتج:')}</label>
                 <textarea
                   rows={2}
-                  aria-label="قصة ابتكار المنتج"
+                  aria-label={tr('قصة ابتكار المنتج')}
                   value={story}
                   onChange={(e) => setStory(e.target.value)}
-                  placeholder="كيف بدأت شغفك بهذه الوصفة وما سر تميزها التراثي أو العصري..."
+                  placeholder={tr('كيف بدأت شغفك بهذه الوصفة وما سر تميزها التراثي أو العصري...')}
                   maxLength={800}
                   required
                   className="w-full glass-input rounded-xl p-2.5 text-slate-100 focus:outline-none focus:border-gold-500 resize-none focus-visible:ring-2 focus-visible:ring-gold-300"
@@ -241,16 +240,16 @@ export const ProductSubmissionWizard: React.FC<ProductSubmissionWizardProps> = (
 
           {step === 2 && (
             <div className="space-y-4 animate-in fade-in">
-              <h4 className="font-bold text-gold-400 text-sm">2. المكونات، مسببات الحساسية والأسعار التقديرية</h4>
+              <h4 className="font-bold text-gold-400 text-sm">{tr('2. المكونات، مسببات الحساسية والأسعار التقديرية')}</h4>
 
               <div>
-                <label className="block text-slate-300 font-bold mb-1">المكونات العامة (مفصولة بفواصل):</label>
+                <label className="block text-slate-300 font-bold mb-1">{tr('المكونات العامة (مفصولة بفواصل):')}</label>
                 <input
                   type="text"
-                  aria-label="المكونات العامة"
+                  aria-label={tr('المكونات العامة')}
                   value={generalIngredientsStr}
                   onChange={(e) => setGeneralIngredientsStr(e.target.value)}
-                  placeholder="مثال: دقيق، بيض، هيل طازج، زعفران، كريمة"
+                  placeholder={tr('مثال: دقيق، بيض، هيل طازج، زعفران، كريمة')}
                   maxLength={400}
                   required
                   className="w-full glass-input rounded-xl p-2.5 text-slate-100 focus:outline-none focus:border-gold-500 focus-visible:ring-2 focus-visible:ring-gold-300"
@@ -258,13 +257,13 @@ export const ProductSubmissionWizard: React.FC<ProductSubmissionWizardProps> = (
               </div>
 
               <div>
-                <label className="block text-slate-300 font-bold mb-1">مسببات الحساسية المعروفة (مفصولة بفواصل):</label>
+                <label className="block text-slate-300 font-bold mb-1">{tr('مسببات الحساسية المعروفة (مفصولة بفواصل):')}</label>
                 <input
                   type="text"
-                  aria-label="مسببات الحساسية"
+                  aria-label={tr('مسببات الحساسية')}
                   value={allergensStr}
                   onChange={(e) => setAllergensStr(e.target.value)}
-                  placeholder="مثال: بيض، حليب، سمسم، جلوتين"
+                  placeholder={tr('مثال: بيض، حليب، سمسم، جلوتين')}
                   maxLength={300}
                   required
                   className="w-full glass-input rounded-xl p-2.5 text-slate-100 focus:outline-none focus:border-gold-500 focus-visible:ring-2 focus-visible:ring-gold-300"
@@ -273,10 +272,10 @@ export const ProductSubmissionWizard: React.FC<ProductSubmissionWizardProps> = (
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 gap-4 bg-slate-950/35 p-4 rounded-xl border border-white/10">
                 <div>
-                  <label className="block text-slate-300 font-bold mb-1">تكلفة التجهيز التقديرية للقطعة (د.ك):</label>
+                  <label className="block text-slate-300 font-bold mb-1">{tr('تكلفة التجهيز التقديرية للقطعة (د.ك):')}</label>
                   <input
                     type="number"
-                    aria-label="تكلفة التجهيز التقديرية للقطعة"
+                    aria-label={tr('تكلفة التجهيز التقديرية للقطعة')}
                     step="0.25"
                     min="0.001"
                     value={estimatedUnitCostKwd}
@@ -285,10 +284,10 @@ export const ProductSubmissionWizard: React.FC<ProductSubmissionWizardProps> = (
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-300 font-bold mb-1">سعر البيع المقترح للجمهور (د.ك):</label>
+                  <label className="block text-slate-300 font-bold mb-1">{tr('سعر البيع المقترح للجمهور (د.ك):')}</label>
                   <input
                     type="number"
-                    aria-label="سعر البيع المقترح للجمهور"
+                    aria-label={tr('سعر البيع المقترح للجمهور')}
                     step="0.5"
                     min="0.001"
                     value={targetSellingPriceKwd}
@@ -302,23 +301,22 @@ export const ProductSubmissionWizard: React.FC<ProductSubmissionWizardProps> = (
 
           {step === 3 && (
             <div className="space-y-4 animate-in fade-in">
-              <h4 className="font-bold text-gold-400 text-sm">3. حماية الوصفة وخزنة الأسرار</h4>
+              <h4 className="font-bold text-gold-400 text-sm">{tr('3. حماية الوصفة وخزنة الأسرار')}</h4>
 
               <div className="p-3 bg-gold-500/10 border border-gold-500/30 rounded-xl flex items-start gap-2.5 text-gold-300">
                 <Lock className="w-5 h-5 text-gold-400 shrink-0 mt-0.5" />
-                <p>
-                  هذه نسخة عرض محلية فقط. في الإنتاج سيبقى حفظ الوصفة مقفلاً حتى ربط خزنة خادمية مشفّرة ومصادقة المستخدم.
+                <p>{tr('هذه نسخة عرض محلية فقط. في الإنتاج سيبقى حفظ الوصفة مقفلاً حتى ربط خزنة خادمية مشفّرة ومصادقة المستخدم.')}
                 </p>
               </div>
 
               <div>
-                <label className="block text-slate-300 font-bold mb-1">خطوات التحضير والطهي التشغيلي (كل خطوة في سطر):</label>
+                <label className="block text-slate-300 font-bold mb-1">{tr('خطوات التحضير والطهي التشغيلي (كل خطوة في سطر):')}</label>
                 <textarea
                   rows={3}
-                  aria-label="خطوات التحضير والطهي التشغيلي"
+                  aria-label={tr('خطوات التحضير والطهي التشغيلي')}
                   value={preparationStepsStr}
                   onChange={(e) => setPreparationStepsStr(e.target.value)}
-                  placeholder="الخطوة 1: خفق الصفار مع الزعفران والنقع&#10;الخطوة 2: الخبز بفرن حراري..."
+                  placeholder={tr('الخطوة 1: خفق الصفار مع الزعفران والنقع&#10;الخطوة 2: الخبز بفرن حراري...')}
                   maxLength={2000}
                   required
                   className="w-full glass-input rounded-xl p-2.5 text-slate-100 focus:outline-none focus:border-gold-500 font-mono resize-none focus-visible:ring-2 focus-visible:ring-gold-300"
@@ -326,13 +324,13 @@ export const ProductSubmissionWizard: React.FC<ProductSubmissionWizardProps> = (
               </div>
 
               <div>
-                <label className="block text-slate-300 font-bold mb-1">السر التجاري / الملاحظة السرية الخاصة:</label>
+                <label className="block text-slate-300 font-bold mb-1">{tr('السر التجاري / الملاحظة السرية الخاصة:')}</label>
                 <textarea
                   rows={2}
-                  aria-label="السر التجاري أو الملاحظة السرية"
+                  aria-label={tr('السر التجاري أو الملاحظة السرية')}
                   value={criticalSecrets}
                   onChange={(e) => setCriticalSecrets(e.target.value)}
-                  placeholder="إضافة زهرة معينة، توقيع حراري خاص..."
+                  placeholder={tr('إضافة زهرة معينة، توقيع حراري خاص...')}
                   maxLength={1000}
                   className="w-full glass-input rounded-xl p-2.5 text-gold-300 focus:outline-none focus:border-gold-500 resize-none font-medium focus-visible:ring-2 focus-visible:ring-gold-300"
                 />
@@ -348,8 +346,7 @@ export const ProductSubmissionWizard: React.FC<ProductSubmissionWizardProps> = (
             <button
               onClick={() => setStep(step - 1)}
               className="px-4 py-2 bg-white/5 border border-white/10 hover:bg-white/10 text-slate-200 font-bold rounded-xl transition-colors"
-            >
-              الخطوة السابقة
+            >{tr('الخطوة السابقة')}
             </button>
           ) : <div />}
 
@@ -358,7 +355,7 @@ export const ProductSubmissionWizard: React.FC<ProductSubmissionWizardProps> = (
               onClick={goNext}
               className="px-5 py-2 bg-gold-500 hover:bg-gold-400 text-slate-950 font-black rounded-xl transition-colors flex items-center gap-1.5"
             >
-              <span>متابعة المعالج</span>
+              <span>{tr('متابعة المعالج')}</span>
               <ArrowRight className="w-4 h-4 rotate-180" />
             </button>
           ) : (
@@ -368,8 +365,8 @@ export const ProductSubmissionWizard: React.FC<ProductSubmissionWizardProps> = (
               aria-busy={isSubmitting}
               className="px-6 py-2.5 bg-gold-500 hover:bg-gold-400 disabled:opacity-80 text-slate-950 font-black rounded-xl transition-colors flex items-center gap-1.5 shadow-lg"
             >
-              {isSubmitting ? <MajalLoader size={16} label="جاري حفظ المنتج…" /> : <Check className="w-4 h-4" />}
-              <span>{isSubmitting ? 'جاري الحفظ…' : 'تقديم المنتج للمراجعة والربط'}</span>
+              {isSubmitting ? <MajalLoader size={16} label={tr('جاري حفظ المنتج…')} /> : <Check className="w-4 h-4" />}
+              <span>{isSubmitting ? tr('جاري الحفظ…') : tr('تقديم المنتج للمراجعة والربط')}</span>
             </button>
           )}
         </div>

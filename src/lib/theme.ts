@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Appearance. The visitor picks a PREFERENCE: «تلقائي» (follow the device, the default), «نهاري»,
  * «ليلي» or «تباين عالٍ». The preference resolves to one of three token sets on <html data-theme>
@@ -12,10 +13,10 @@ export type MajalTheme = 'dark' | 'light' | 'contrast';
 export type ThemePref = 'auto' | MajalTheme;
 
 export const THEME_PREFS: { id: ThemePref; label: string; hint: string }[] = [
-  { id: 'auto', label: 'تلقائي', hint: 'يتبع إعداد الجهاز' },
-  { id: 'light', label: 'نهاري', hint: 'خلفية فاتحة' },
-  { id: 'dark', label: 'ليلي', hint: 'خلفية داكنة' },
-  { id: 'contrast', label: 'تباين عالٍ', hint: 'أعلى وضوح للنص' }
+  { id: 'auto', label: tr('تلقائي'), hint: tr('يتبع إعداد الجهاز') },
+  { id: 'light', label: tr('نهاري'), hint: tr('خلفية فاتحة') },
+  { id: 'dark', label: tr('ليلي'), hint: tr('خلفية داكنة') },
+  { id: 'contrast', label: tr('تباين عالٍ'), hint: tr('أعلى وضوح للنص') }
 ];
 
 export const PREF_KEY = 'majal-theme-pref';

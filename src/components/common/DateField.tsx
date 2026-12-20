@@ -1,5 +1,6 @@
 import React from 'react';
 import { CalendarDays } from 'lucide-react';
+import { tr } from '../../i18n';
 
 /**
  * حقل تاريخ بهوية مجال: النص العربي المنسَّق فوق حقل المتصفح نفسه (شفاف)، فيبقى منتقي
@@ -31,7 +32,7 @@ export const DateField: React.FC<DateFieldProps> = ({ type = 'date', value, plac
     <span className={`mj-date glass-input ${className}`}>
       <CalendarDays className="mj-date-icon" aria-hidden="true" />
       <span className={`mj-date-text ${text ? '' : 'mj-date-empty'}`} aria-hidden="true">
-        {text || placeholder || (type === 'date' ? 'اختر التاريخ' : 'اختر التاريخ والوقت')}
+        {text || placeholder || (type === 'date' ? tr('اختر التاريخ') : tr('اختر التاريخ والوقت'))}
       </span>
       <input
         {...rest}

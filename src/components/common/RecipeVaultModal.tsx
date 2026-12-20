@@ -15,6 +15,7 @@ import { CreatorProduct, RecipeVersion, DisclosureLevel } from '../../types/maja
 import { store } from '../../lib/store';
 import { hasPermission } from '../../lib/permissions';
 import { useDialogBehavior } from '../../hooks/useDialogBehavior';
+import { tr, LOCALE } from '../../i18n';
 
 interface RecipeVaultModalProps {
   isOpen: boolean;
@@ -50,7 +51,7 @@ export const RecipeVaultModal: React.FC<RecipeVaultModalProps> = ({
       'RECIPE_VIEWED',
       'PRODUCT',
       product.id,
-      `فتح خزنة الوصفة بمستوى إفصاح ${effectiveDisclosureLevel}`
+      tr('فتح خزنة الوصفة بمستوى إفصاح {0}', effectiveDisclosureLevel)
     );
   }, [isOpen, product.id, effectiveDisclosureLevel]);
 
@@ -94,13 +95,13 @@ export const RecipeVaultModal: React.FC<RecipeVaultModalProps> = ({
       'RECIPE_EXPORTED',
       'RECIPE_VERSION',
       currentRecipe.id,
-      `تصدير نسخة مراقبة ${currentRecipe.versionNumber} — Tracking ${trackingId}`
+      tr('تصدير نسخة مراقبة {0} — Tracking {1}', currentRecipe.versionNumber, trackingId)
     );
     setShowWatermarkNotice(true);
     setTimeout(() => setShowWatermarkNotice(false), 4000);
   };
 
-  const watermarkText = `نسخة حساسة من مجال — مشاهدة بواسطة: ${store.activeUser.name} — ${product.id} — ${currentRecipe?.versionNumber || 'NO-VERSION'} — ${new Date().toLocaleDateString('ar-KW-u-nu-latn')}`;
+  const watermarkText = tr('نسخة حساسة من مجال — مشاهدة بواسطة: {0} — {1} — {2} — {3}', store.activeUser.name, product.id, currentRecipe?.versionNumber || 'NO-VERSION', new Date().toLocaleDateString(LOCALE));
 
   // Portalled to <body>: rendered inside a glass panel (backdrop-filter), `fixed` would be
   // positioned against that panel instead of the viewport and the sheet would sit half off-screen.
@@ -125,20 +126,17 @@ export const RecipeVaultModal: React.FC<RecipeVaultModalProps> = ({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
-                <h3 id="recipe-vault-title" className="font-black text-lg text-slate-100">
-                  خزنة الوصفة السرية
+                <h3 id="recipe-vault-title" className="font-black text-lg text-slate-100">{tr('خزنة الوصفة السرية')}
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-xs font-bold sm:whitespace-nowrap bg-gold-500/20 text-gold-400 border border-gold-500/30">
-                  درجة الاطلاع المتاحة: <bdi>{effectiveDisclosureLevel}</bdi> (الحد الأقصى <bdi>3</bdi>)
+                <span className="px-2 py-0.5 rounded-full text-xs font-bold sm:whitespace-nowrap bg-gold-500/20 text-gold-400 border border-gold-500/30">{tr('درجة الاطلاع المتاحة:')} <bdi>{effectiveDisclosureLevel}</bdi>{tr('(الحد الأقصى')} <bdi>3</bdi>)
                 </span>
               </div>
-              <p className="text-xs text-slate-400">
-                المنتج: <span className="text-gold-300 font-semibold">{product.publicName}</span> ({product.internalName})
+              <p className="text-xs text-slate-400">{tr('المنتج:')} <span className="text-gold-300 font-semibold">{product.publicName}</span> ({product.internalName})
               </p>
             </div>
           </div>
 
-          <button onClick={onClose} aria-label="إغلاق خزنة الوصفة" className="shrink-0 p-2 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-slate-700">
+          <button onClick={onClose} aria-label={tr('إغلاق خزنة الوصفة')} className="shrink-0 p-2 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-slate-700">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -147,7 +145,7 @@ export const RecipeVaultModal: React.FC<RecipeVaultModalProps> = ({
         <div className="px-6 py-2.5 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs z-20">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <History className="w-4 h-4 text-gold-400" />
-            <span className="text-slate-400 font-medium">سجل النسخ والاعتمادات:</span>
+            <span className="text-slate-400 font-medium">{tr('سجل النسخ والاعتمادات:')}</span>
             {productRecipes.map(r => (
               <button
                 key={r.id}
@@ -158,7 +156,7 @@ export const RecipeVaultModal: React.FC<RecipeVaultModalProps> = ({
                     : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
-                {r.versionNumber} {r.versionNumber === product.currentRecipeVersion && '(الحالية)'}
+                {r.versionNumber} {r.versionNumber === product.currentRecipeVersion && tr('(الحالية)')}
               </button>
             ))}
           </div>
@@ -169,7 +167,7 @@ export const RecipeVaultModal: React.FC<RecipeVaultModalProps> = ({
               className="flex items-center gap-1.5 px-3 py-1 whitespace-nowrap bg-slate-800 hover:bg-slate-700 text-gold-300 rounded-lg border border-slate-700 font-semibold transition-colors"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>تصدير نسخة مراقبة</span>
+              <span>{tr('تصدير نسخة مراقبة')}</span>
             </button>
           )}
         </div>
@@ -177,7 +175,7 @@ export const RecipeVaultModal: React.FC<RecipeVaultModalProps> = ({
         {/* Export Notification Toast */}
         {showWatermarkNotice && (
           <div className="bg-emerald-600 text-slate-950 px-4 py-2 text-xs font-bold flex items-center justify-between z-30 animate-in slide-in-from-top">
-            <span>تم إنشاء نسخة مراقبة فعلية وتسجيل حدث التصدير ومعرف التتبع في سجل التدقيق.</span>
+            <span>{tr('تم إنشاء نسخة مراقبة فعلية وتسجيل حدث التصدير ومعرف التتبع في سجل التدقيق.')}</span>
             <X className="w-4 h-4 cursor-pointer" onClick={() => setShowWatermarkNotice(false)} />
           </div>
         )}
@@ -192,16 +190,14 @@ export const RecipeVaultModal: React.FC<RecipeVaultModalProps> = ({
                 <Lock className="w-6 h-6" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-slate-200">
-                  الوصفة التشغيلية السرية محمية
+                <h4 className="text-sm font-bold text-slate-200">{tr('الوصفة التشغيلية السرية محمية')}
                 </h4>
-                <p className="text-slate-400 text-xs max-w-md mx-auto mt-1">
-                  أنت تطالع الآن البيانات العامة للمنتج. لاستعراض المكونات التشغيلية الدقيقة، خطوات التحضير والسر التجاري، يلزم تقديم طلب وصول مسجل والموافقة عليه من صاحب المنتج.
+                <p className="text-slate-400 text-xs max-w-md mx-auto mt-1">{tr('أنت تطالع الآن البيانات العامة للمنتج. لاستعراض المكونات التشغيلية الدقيقة، خطوات التحضير والسر التجاري، يلزم تقديم طلب وصول مسجل والموافقة عليه من صاحب المنتج.')}
                 </p>
               </div>
 
               <div className="p-4 bg-slate-900 rounded-xl text-start max-w-lg mx-auto space-y-2 border border-slate-800">
-                <p className="font-bold text-gold-400">المكونات العامة الظاهرة:</p>
+                <p className="font-bold text-gold-400">{tr('المكونات العامة الظاهرة:')}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {product.generalIngredients.map((ing, i) => (
                     <span key={i} className="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 border border-slate-700">
@@ -218,8 +214,8 @@ export const RecipeVaultModal: React.FC<RecipeVaultModalProps> = ({
               {/* Version Banner */}
               <div className="p-4 rounded-xl bg-gold-500/10 border border-gold-500/30 flex items-center justify-between text-gold-300">
                 <div>
-                  <span className="font-bold text-sm block">نسخة الوصفة التشغيلية الحالية — {currentRecipe?.versionNumber}</span>
-                  <span className="text-xs text-gold-400/80">تاريخ الإنشاء: {new Date(currentRecipe?.createdAt || '').toLocaleDateString('ar-KW-u-nu-latn')} | الكمية المعيارية للدفعة: {currentRecipe?.batchSize}</span>
+                  <span className="font-bold text-sm block">{tr('نسخة الوصفة التشغيلية الحالية —')} {currentRecipe?.versionNumber}</span>
+                  <span className="text-xs text-gold-400/80">{tr('تاريخ الإنشاء:')} {new Date(currentRecipe?.createdAt || '').toLocaleDateString(LOCALE)}{tr('| الكمية المعيارية للدفعة:')} {currentRecipe?.batchSize}</span>
                 </div>
                 <Award className="w-8 h-8 text-gold-400 opacity-80" />
               </div>
@@ -228,34 +224,33 @@ export const RecipeVaultModal: React.FC<RecipeVaultModalProps> = ({
               <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
                 <h4 className="font-bold text-slate-200 text-sm flex items-center gap-2">
                   <FileCheck className="w-4 h-4 text-gold-400" />
-                  <span>المكونات والنسب الدقيقة (تكفي لـ {currentRecipe?.yield} حصص)</span>
+                  <span>{tr('المكونات والنسب الدقيقة (تكفي لـ')} {currentRecipe?.yield}{tr('حصص)')}</span>
                 </h4>
 
                 <div className="overflow-x-auto">
                   <table className="mobile-cards w-full text-start">
                     <thead>
                       <tr className="border-b border-slate-800 text-slate-400">
-                        <th className="py-2 px-3 font-semibold">المكون</th>
-                        <th className="py-2 px-3 font-semibold">الكمية</th>
-                        <th className="py-2 px-3 font-semibold">الوحدة</th>
-                        <th className="py-2 px-3 font-semibold">التكلفة التقديرية</th>
-                        <th className="py-2 px-3 font-semibold">خاصية السرية</th>
+                        <th className="py-2 px-3 font-semibold">{tr('المكون')}</th>
+                        <th className="py-2 px-3 font-semibold">{tr('الكمية')}</th>
+                        <th className="py-2 px-3 font-semibold">{tr('الوحدة')}</th>
+                        <th className="py-2 px-3 font-semibold">{tr('التكلفة التقديرية')}</th>
+                        <th className="py-2 px-3 font-semibold">{tr('خاصية السرية')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800/60">
                       {currentRecipe?.ingredients.map((ing, idx) => (
                         <tr key={idx} className={ing.isSecretPart ? 'bg-gold-500/5' : ''}>
-                          <td data-label="المكون" className="py-2 px-3 font-medium text-slate-200">{effectiveDisclosureLevel === 2 && ing.isSecretPart ? 'مكوّن سري محجوب' : ing.name}</td>
-                          <td data-label="الكمية" className="py-2 px-3 text-slate-300 font-bold">{effectiveDisclosureLevel === 2 && ing.isSecretPart ? '•••' : ing.quantity}</td>
-                          <td data-label="الوحدة" className="py-2 px-3 text-slate-400">{effectiveDisclosureLevel === 2 && ing.isSecretPart ? 'المستوى 3' : ing.unit}</td>
-                          <td data-label="التكلفة التقديرية" className="py-2 px-3 text-gold-400 font-mono">{effectiveDisclosureLevel === 2 && ing.isSecretPart ? 'محجوب' : `${ing.estimatedCostKwd.toFixed(3)} د.ك`}</td>
-                          <td data-label="خاصية السرية" className="py-2 px-3">
+                          <td data-label={tr('المكون')} className="py-2 px-3 font-medium text-slate-200">{effectiveDisclosureLevel === 2 && ing.isSecretPart ? tr('مكوّن سري محجوب') : ing.name}</td>
+                          <td data-label={tr('الكمية')} className="py-2 px-3 text-slate-300 font-bold">{effectiveDisclosureLevel === 2 && ing.isSecretPart ? '•••' : ing.quantity}</td>
+                          <td data-label={tr('الوحدة')} className="py-2 px-3 text-slate-400">{effectiveDisclosureLevel === 2 && ing.isSecretPart ? tr('المستوى 3') : ing.unit}</td>
+                          <td data-label={tr('التكلفة التقديرية')} className="py-2 px-3 text-gold-400 font-mono">{effectiveDisclosureLevel === 2 && ing.isSecretPart ? tr('محجوب') : tr('{0} د.ك', ing.estimatedCostKwd.toFixed(3))}</td>
+                          <td data-label={tr('خاصية السرية')} className="py-2 px-3">
                             {ing.isSecretPart ? (
-                              <span className="px-2 py-0.5 rounded text-xs bg-gold-500/20 text-gold-300 border border-gold-500/30">
-                                عنصر سري
+                              <span className="px-2 py-0.5 rounded text-xs bg-gold-500/20 text-gold-300 border border-gold-500/30">{tr('عنصر سري')}
                               </span>
                             ) : (
-                              <span className="text-slate-400 text-xs">قياسي</span>
+                              <span className="text-slate-400 text-xs">{tr('قياسي')}</span>
                             )}
                           </td>
                         </tr>
@@ -270,7 +265,7 @@ export const RecipeVaultModal: React.FC<RecipeVaultModalProps> = ({
                 <div className="p-4 rounded-xl bg-gold-700/20 border border-gold-600/40 space-y-2">
                   <div className="flex items-center gap-2 text-gold-400 font-bold text-sm">
                     <AlertTriangle className="w-4 h-4 text-gold-400" />
-                    <span>السر التجاري المعياري (الخاصية السحرية)</span>
+                    <span>{tr('السر التجاري المعياري (الخاصية السحرية)')}</span>
                   </div>
                   <p className="text-slate-200 text-xs leading-relaxed pe-2 font-medium">
                     {currentRecipe.criticalSecrets}
@@ -280,7 +275,7 @@ export const RecipeVaultModal: React.FC<RecipeVaultModalProps> = ({
 
               {/* Preparation Steps */}
               <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
-                <h4 className="font-bold text-slate-200 text-sm">خطوات التحضير والطهي التشغيلي</h4>
+                <h4 className="font-bold text-slate-200 text-sm">{tr('خطوات التحضير والطهي التشغيلي')}</h4>
                 <ol className="space-y-2 list-decimal list-inside text-slate-300 leading-relaxed">
                   {currentRecipe?.preparationSteps.map((step, idx) => (
                     <li key={idx} className="p-2 rounded bg-slate-900/60 border border-slate-800">
@@ -303,8 +298,7 @@ export const RecipeVaultModal: React.FC<RecipeVaultModalProps> = ({
           <button
             onClick={onClose}
             className="shrink-0 px-5 py-2 bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold rounded-xl transition-colors"
-          >
-            إغلاق الخزنة
+          >{tr('إغلاق الخزنة')}
           </button>
         </div>
 

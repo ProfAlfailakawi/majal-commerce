@@ -11,6 +11,7 @@ import { MajalLoader } from '../brand/MajalLoader';
 import { canSeeContractSignatureDetails } from '../../lib/permissions';
 import { PdfButton } from './PdfButton';
 import { downloadContractPdf, downloadDemoPdf } from '../../lib/pdfExport';
+import { tr } from '../../i18n';
 
 /** Two-letter signature stamp from a legal name (first letter of the first two words). */
 const initials = (name: string) =>
@@ -55,7 +56,7 @@ export const ContractModal: React.FC<ContractModalProps> = ({
         return;
       }
       if (!/^\d{12}$/.test(civilId)) {
-        setSignError('أدخل الرقم المدني المكوّن من 12 رقمًا لبدء طلب هويتي.');
+        setSignError(tr('أدخل الرقم المدني المكوّن من 12 رقمًا لبدء طلب هويتي.'));
         return;
       }
       if (!paciRequestId) {
@@ -68,17 +69,17 @@ export const ContractModal: React.FC<ContractModalProps> = ({
       const status = await paciClient.verifyStatus(paciRequestId);
       setPaciStatus(status.status);
       if (!status.verified) {
-        setSignError(`طلب هويتي لم يُعتمد بعد (الحالة: ${statusLabel(status.status)}).`);
+        setSignError(tr('طلب هويتي لم يُعتمد بعد (الحالة: {0}).', statusLabel(status.status)));
         return;
       }
       const signed = await Promise.resolve(store.signContractWithPaci(contract.id, paciRequestId));
       if (!signed) {
-        setSignError(store.guardNotice?.message || 'تعذّر تثبيت التوقيع على الخادم.');
+        setSignError(store.guardNotice?.message || tr('تعذّر تثبيت التوقيع على الخادم.'));
         return;
       }
       onClose();
     } catch (error) {
-      setSignError(error instanceof Error ? error.message : 'تعذّر إكمال التوقيع.');
+      setSignError(error instanceof Error ? error.message : tr('تعذّر إكمال التوقيع.'));
     } finally {
       setIsSigning(false);
     }
@@ -86,7 +87,7 @@ export const ContractModal: React.FC<ContractModalProps> = ({
 
   const hasUserSigned = canSignAsCreator ? !!contract.creatorSignedAt : canSignAsHost ? !!contract.hostSignedAt : false;
   const showSignForm = canCurrentUserSign && !hasUserSigned && contract.status !== 'FULLY_SIGNED';
-  const signLabel = isSigning ? 'جارٍ التحقق…' : IS_DEMO_MODE ? 'محاكاة الموافقة على المسودة' : paciRequestId ? 'تحقق من هويتي وثبّت التوقيع' : 'ابدأ طلب التوقيع عبر هويتي';
+  const signLabel = isSigning ? tr('جارٍ التحقق…') : IS_DEMO_MODE ? tr('محاكاة الموافقة على المسودة') : paciRequestId ? tr('تحقق من هويتي وثبّت التوقيع') : tr('ابدأ طلب التوقيع عبر هويتي');
 
   const fullySigned = contract.status === 'FULLY_SIGNED';
   // Who has signed: server signature records first (production), then the local timestamps
@@ -108,24 +109,24 @@ export const ContractModal: React.FC<ContractModalProps> = ({
   const firstOpen = pathDone.indexOf(false);
   const stepState = (i: number): DnaStepState => (pathDone[i] ? 'done' : i === firstOpen ? 'current' : 'pending');
   const signingSteps: DnaStep[] = [
-    { key: 'draft', label: 'مسودة', state: stepState(0), icon: <FileText /> },
+    { key: 'draft', label: tr('مسودة'), state: stepState(0), icon: <FileText /> },
     {
       key: 'creator',
-      label: 'المبدع',
+      label: tr('المبدع'),
       state: stepState(1),
       stamp: creatorSigned ? initials(contract.creatorLegalName) : undefined,
       badge: canSignAsCreator ? paciBadge : undefined,
-      title: creatorSigned ? signedTitle(contract.creatorLegalName, creatorSignedAt) : 'في انتظار التوقيع'
+      title: creatorSigned ? signedTitle(contract.creatorLegalName, creatorSignedAt) : tr('في انتظار التوقيع')
     },
     {
       key: 'host',
-      label: 'المنشأة',
+      label: tr('المنشأة'),
       state: stepState(2),
       stamp: hostSigned ? initials(contract.hostCommercialName) : undefined,
       badge: canSignAsHost ? paciBadge : undefined,
-      title: hostSigned ? signedTitle(contract.hostCommercialName, hostSignedAt) : 'في انتظار التوقيع'
+      title: hostSigned ? signedTitle(contract.hostCommercialName, hostSignedAt) : tr('في انتظار التوقيع')
     },
-    { key: 'signed', label: 'موقّع', state: stepState(3), icon: <ShieldCheck /> }
+    { key: 'signed', label: tr('موقّع'), state: stepState(3), icon: <ShieldCheck /> }
   ];
 
   return (
@@ -142,11 +143,10 @@ export const ContractModal: React.FC<ContractModalProps> = ({
             title={statusLabel(contract.status)}
             subtitle={
               <>
-                <span id="contract-modal-title">مسودة شراكة تجريبية — غير ملزمة</span>
+                <span id="contract-modal-title">{tr('مسودة شراكة تجريبية — غير ملزمة')}</span>
                 {' · '}
-                {contract.status === 'FULLY_SIGNED' ? 'اكتملت المحاكاة' : 'محاكاة موافقات'}
-                {' · '}
-                نسخة العقد التشغيلية رقم: <span className="font-mono font-bold">{contract.versionNumber}</span>
+                {contract.status === 'FULLY_SIGNED' ? tr('اكتملت المحاكاة') : tr('محاكاة موافقات')}
+                {' · '}{tr('نسخة العقد التشغيلية رقم:')} <span className="font-mono font-bold">{contract.versionNumber}</span>
               </>
             }
             actions={
@@ -161,11 +161,11 @@ export const ContractModal: React.FC<ContractModalProps> = ({
                     title={signLabel}
                     className="dna-btnp disabled:opacity-45 disabled:cursor-not-allowed"
                   >
-                    {isSigning ? <MajalLoader size={16} label="جارٍ التحقق من التوقيع…" /> : <PenLine />}
-                    <span>توقيع</span>
+                    {isSigning ? <MajalLoader size={16} label={tr('جارٍ التحقق من التوقيع…')} /> : <PenLine />}
+                    <span>{tr('توقيع')}</span>
                   </button>
                 )}
-                <button type="button" onClick={onClose} aria-label="إغلاق مسودة العقد" className="dna-ibtn">
+                <button type="button" onClick={onClose} aria-label={tr('إغلاق مسودة العقد')} className="dna-ibtn">
                   <X />
                 </button>
               </>
@@ -173,7 +173,7 @@ export const ContractModal: React.FC<ContractModalProps> = ({
           >
             <DnaStepper
               size="md"
-              ariaLabel="مسار توقيع العقد"
+              ariaLabel={tr('مسار توقيع العقد')}
               playKey={`contract:${contract.id}`}
               stepMs={450}
               steps={signingSteps}
@@ -183,18 +183,18 @@ export const ContractModal: React.FC<ContractModalProps> = ({
 
         {/* Contract Legal Body */}
         <div className="p-6 overflow-y-auto space-y-6 text-xs leading-relaxed text-slate-300">
-          <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 leading-6 flex gap-2"><Lock className="w-4 h-4 shrink-0 mt-1" />هذه شاشة عرض للعقد فقط. لا تصبح التواقيع ملزمة حتى ربط هوية موثقة، تجميد نسخة المستند، واعتماد المسار القانوني.</div>
+          <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 leading-6 flex gap-2"><Lock className="w-4 h-4 shrink-0 mt-1" />{tr('هذه شاشة عرض للعقد فقط. لا تصبح التواقيع ملزمة حتى ربط هوية موثقة، تجميد نسخة المستند، واعتماد المسار القانوني.')}</div>
           
           {/* Parties block */}
           <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-2">
-            <h4 className="font-bold text-gold-300 text-sm">أطراف الاتفاقية التجارية:</h4>
+            <h4 className="font-bold text-gold-300 text-sm">{tr('أطراف الاتفاقية التجارية:')}</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 gap-3 text-xs">
               <div>
-                <span className="text-slate-400 block">الطرف الأول (المبدع وصاحب الحق):</span>
+                <span className="text-slate-400 block">{tr('الطرف الأول (المبدع وصاحب الحق):')}</span>
                 <span className="font-bold text-slate-100 block">{contract.creatorLegalName}</span>
               </div>
               <div>
-                <span className="text-slate-400 block">الطرف الثاني (المنشأة الحاضنة المرخّصة):</span>
+                <span className="text-slate-400 block">{tr('الطرف الثاني (المنشأة الحاضنة المرخّصة):')}</span>
                 <span className="font-bold text-slate-100 block">{contract.hostCommercialName}</span>
               </div>
             </div>
@@ -202,41 +202,41 @@ export const ContractModal: React.FC<ContractModalProps> = ({
 
           {/* Terms summary box */}
           <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
-            <h4 className="font-bold text-slate-200 text-sm">شروط الشراكة التجارية والمالية:</h4>
+            <h4 className="font-bold text-slate-200 text-sm">{tr('شروط الشراكة التجارية والمالية:')}</h4>
             
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div className="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
-                <span className="text-slate-400 text-xs block">سعر البيع المعتمد</span>
-                <span className="font-bold text-gold-300 text-sm">{contract.terms.sellingPriceKwd.toFixed(3)} د.ك</span>
+                <span className="text-slate-400 text-xs block">{tr('سعر البيع المعتمد')}</span>
+                <span className="font-bold text-gold-300 text-sm">{contract.terms.sellingPriceKwd.toFixed(3)}{tr('د.ك')}</span>
               </div>
               <div className="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
-                <span className="text-slate-400 text-xs block">نسبة حقوق المبدع</span>
-                <span className="font-bold text-gold-300 text-sm">{contract.terms.creatorRoyaltyRatePercent}% من المبيعات</span>
+                <span className="text-slate-400 text-xs block">{tr('نسبة حقوق المبدع')}</span>
+                <span className="font-bold text-gold-300 text-sm">{contract.terms.creatorRoyaltyRatePercent}{tr('% من المبيعات')}</span>
               </div>
               <div className="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
-                <span className="text-slate-400 text-xs block">عمولة تشغيل المنصة</span>
+                <span className="text-slate-400 text-xs block">{tr('عمولة تشغيل المنصة')}</span>
                 <span className="font-bold text-slate-300 text-sm">{contract.terms.platformFeePercent}%</span>
               </div>
               <div className="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
-                <span className="text-slate-400 text-xs block">مدة العقد الحصري</span>
-                <span className="font-bold text-slate-200 text-sm">{contract.terms.termMonths} شهراً</span>
+                <span className="text-slate-400 text-xs block">{tr('مدة العقد الحصري')}</span>
+                <span className="font-bold text-slate-200 text-sm">{contract.terms.termMonths}{tr('شهراً')}</span>
               </div>
               <div className="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
-                <span className="text-slate-400 text-xs block">نطاق الحصرية</span>
-                <span className="font-bold text-slate-200 text-sm">{contract.terms.exclusivityType === 'EXCLUSIVE' ? 'حصري لدولة الكويت' : 'غير حصري'}</span>
+                <span className="text-slate-400 text-xs block">{tr('نطاق الحصرية')}</span>
+                <span className="font-bold text-slate-200 text-sm">{contract.terms.exclusivityType === 'EXCLUSIVE' ? tr('حصري لدولة الكويت') : tr('غير حصري')}</span>
               </div>
               <div className="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
-                <span className="text-slate-400 text-xs block">الحد الأدنى للإنتاج</span>
-                <span className="font-bold text-slate-200 text-sm">{contract.terms.minimumCommitmentUnits} قطعة</span>
+                <span className="text-slate-400 text-xs block">{tr('الحد الأدنى للإنتاج')}</span>
+                <span className="font-bold text-slate-200 text-sm">{contract.terms.minimumCommitmentUnits}{tr('قطعة')}</span>
               </div>
             </div>
           </div>
 
           {/* Legal Clauses */}
           <div className="space-y-3 p-4 bg-slate-950/60 rounded-xl border border-slate-800 text-xs text-slate-400 space-y-2">
-            <p><strong>بند السرية والملكية الفكرية:</strong> تظل جميع الحقوق السرية الخاصة بالوصفة والخلطة مملوكة حصرياً للطرف الأول. يلتزم الطرف الثاني بعدم تسريب الوصفة أو استخدامها بعد انتهاء مدة العقد.</p>
-            <p><strong>بند الجودة والرقابة:</strong> يلتزم الطرف الثاني بالنسخة التشغيلية المتفق عليها وبالمتطلبات النظامية التي تنطبق على نشاطه وقت التنفيذ؛ يجب اعتماد الصياغة النهائية من المستشار القانوني قبل الاستخدام التجاري.</p>
-            <p><strong>بند المستحقات:</strong> تحتسب مجال الاستحقاقات وفق شروط العرض المسجلة، بينما يظل تنفيذ الدفع وتأكيده خطوة منفصلة عبر قناة الدفع أو التسوية المعتمدة خارجيًا.</p>
+            <p><strong>{tr('بند السرية والملكية الفكرية:')}</strong>{tr('تظل جميع الحقوق السرية الخاصة بالوصفة والخلطة مملوكة حصرياً للطرف الأول. يلتزم الطرف الثاني بعدم تسريب الوصفة أو استخدامها بعد انتهاء مدة العقد.')}</p>
+            <p><strong>{tr('بند الجودة والرقابة:')}</strong>{tr('يلتزم الطرف الثاني بالنسخة التشغيلية المتفق عليها وبالمتطلبات النظامية التي تنطبق على نشاطه وقت التنفيذ؛ يجب اعتماد الصياغة النهائية من المستشار القانوني قبل الاستخدام التجاري.')}</p>
+            <p><strong>{tr('بند المستحقات:')}</strong>{tr('تحتسب مجال الاستحقاقات وفق شروط العرض المسجلة، بينما يظل تنفيذ الدفع وتأكيده خطوة منفصلة عبر قناة الدفع أو التسوية المعتمدة خارجيًا.')}</p>
           </div>
 
           {/* Signatures status block */}
@@ -245,34 +245,34 @@ export const ContractModal: React.FC<ContractModalProps> = ({
             {/* Creator signature box */}
             <div className={`p-4 rounded-xl border ${creatorSigned ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-400'}`}>
               <div className="flex items-center justify-between mb-1">
-                <span className="font-bold text-xs">توقيع الطرف الأول (المبدع)</span>
+                <span className="font-bold text-xs">{tr('توقيع الطرف الأول (المبدع)')}</span>
                 {creatorSigned && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
               </div>
               {creatorSigned ? (
                 <div className="text-xs">
                   <p className="font-bold text-slate-100">{contract.creatorLegalName}</p>
-                  {creatorSignedAt && <p className="text-slate-400 text-xs">تاريخ التوقيع: {new Date(creatorSignedAt).toLocaleString('ar-KW-u-nu-latn')}</p>}
+                  {creatorSignedAt && <p className="text-slate-400 text-xs">{tr('تاريخ التوقيع:')} {new Date(creatorSignedAt).toLocaleString('ar-KW-u-nu-latn')}</p>}
                   {creatorAuditRef && <p className="text-slate-400 text-xs font-mono break-all">Session Audit Ref: {creatorAuditRef}</p>}
                 </div>
               ) : (
-                <span className="text-amber-400 font-semibold text-xs">في انتظار التوقيع...</span>
+                <span className="text-amber-400 font-semibold text-xs">{tr('في انتظار التوقيع...')}</span>
               )}
             </div>
 
             {/* Host signature box */}
             <div className={`p-4 rounded-xl border ${hostSigned ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-400'}`}>
               <div className="flex items-center justify-between mb-1">
-                <span className="font-bold text-xs">توقيع الطرف الثاني (المنشأة)</span>
+                <span className="font-bold text-xs">{tr('توقيع الطرف الثاني (المنشأة)')}</span>
                 {hostSigned && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
               </div>
               {hostSigned ? (
                 <div className="text-xs">
                   <p className="font-bold text-slate-100">{contract.hostCommercialName}</p>
-                  {hostSignedAt && <p className="text-slate-400 text-xs">تاريخ التوقيع: {new Date(hostSignedAt).toLocaleString('ar-KW-u-nu-latn')}</p>}
+                  {hostSignedAt && <p className="text-slate-400 text-xs">{tr('تاريخ التوقيع:')} {new Date(hostSignedAt).toLocaleString('ar-KW-u-nu-latn')}</p>}
                   {hostAuditRef && <p className="text-slate-400 text-xs font-mono break-all">Session Audit Ref: {hostAuditRef}</p>}
                 </div>
               ) : (
-                <span className="text-amber-400 font-semibold text-xs">في انتظار التوقيع...</span>
+                <span className="text-amber-400 font-semibold text-xs">{tr('في انتظار التوقيع...')}</span>
               )}
             </div>
 
@@ -283,11 +283,11 @@ export const ContractModal: React.FC<ContractModalProps> = ({
             <div className="p-4 bg-gold-500/5 border border-gold-500/25 rounded-xl space-y-3">
               <h5 className="font-bold text-gold-300 flex items-center gap-2">
                 <PenTool className="w-4 h-4 text-gold-300" />
-                <span>{IS_DEMO_MODE ? `محاكاة موافقتك المحلية بصفتك (${store.activeUser.name})` : `التوقيع الموثق بصفتك (${store.activeUser.name})`}</span>
+                <span>{IS_DEMO_MODE ? tr('محاكاة موافقتك المحلية بصفتك ({0})', store.activeUser.name) : tr('التوقيع الموثق بصفتك ({0})', store.activeUser.name)}</span>
               </h5>
 
               <div>
-                <label className="block text-slate-300 mb-1">الاسم القانوني الكامل للتوقيع:</label>
+                <label className="block text-slate-300 mb-1">{tr('الاسم القانوني الكامل للتوقيع:')}</label>
                 <input
                   type="text"
                   value={signatureName}
@@ -298,18 +298,18 @@ export const ContractModal: React.FC<ContractModalProps> = ({
 
               {!IS_DEMO_MODE && (
                 <div className="rounded-xl border border-slate-700 bg-slate-950/40 p-3 space-y-2">
-                  <label className="block text-xs font-bold text-slate-200">الرقم المدني لطلب هويتي</label>
+                  <label className="block text-xs font-bold text-slate-200">{tr('الرقم المدني لطلب هويتي')}</label>
                   <input
                     inputMode="numeric"
                     autoComplete="off"
                     value={civilId}
                     onChange={e => setCivilId(e.target.value.replace(/\D/g, '').slice(0, 12))}
-                    placeholder="12 رقمًا"
-                    aria-label="الرقم المدني لطلب هويتي"
+                    placeholder={tr('12 رقمًا')}
+                    aria-label={tr('الرقم المدني لطلب هويتي')}
                     className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-slate-100 font-mono"
                   />
-                  {paciRequestId && <p className="text-xs text-slate-400">طلب PACI: <span className="font-mono text-gold-300">{paciRequestId}</span> — {paciStatus || 'PENDING'}</p>}
-                  {paciDeepLink && <a href={paciDeepLink} rel="noreferrer" className="inline-flex text-xs font-bold text-gold-300 underline">فتح الطلب في تطبيق هويتي</a>}
+                  {paciRequestId && <p className="text-xs text-slate-400">{tr('طلب PACI:')} <span className="font-mono text-gold-300">{paciRequestId}</span> — {paciStatus || 'PENDING'}</p>}
+                  {paciDeepLink && <a href={paciDeepLink} rel="noreferrer" className="inline-flex text-xs font-bold text-gold-300 underline">{tr('فتح الطلب في تطبيق هويتي')}</a>}
                   {signError && <p role="alert" className="text-xs text-rose-300">{signError}</p>}
                 </div>
               )}
@@ -322,21 +322,19 @@ export const ContractModal: React.FC<ContractModalProps> = ({
                   onChange={(e) => setAgreedTerms(e.target.checked)}
                   className="rounded bg-slate-800 border-slate-700 text-gold-500 focus:ring-gold-500"
                 />
-                <label htmlFor="agree_terms" className="text-slate-300 cursor-pointer">
-                  أقر بقراءة وتدقيق كافة بنود العقد وشروط الحقوق والتسويات وأوافق على تسجيل هذه الموافقة. في الإنتاج لا يثبت التوقيع إلا بعد تحقق PACI الموثق على نسخة العقد الحالية.
+                <label htmlFor="agree_terms" className="text-slate-300 cursor-pointer">{tr('أقر بقراءة وتدقيق كافة بنود العقد وشروط الحقوق والتسويات وأوافق على تسجيل هذه الموافقة. في الإنتاج لا يثبت التوقيع إلا بعد تحقق PACI الموثق على نسخة العقد الحالية.')}
                 </label>
               </div>
 
               <p className="flex items-center gap-2 text-xs text-slate-400">
                 <PenLine className="w-4 h-4 text-gold-300 shrink-0" aria-hidden="true" />
-                <span>{signLabel} — زر «توقيع» أعلى العقد.</span>
+                <span>{signLabel}{tr('— زر «توقيع» أعلى العقد.')}</span>
               </p>
             </div>
           )}
 
           {!canCurrentUserSign && contract.status !== 'FULLY_SIGNED' && (
-            <div className="p-4 rounded-xl bg-slate-950/40 border border-slate-700/60 text-xs text-slate-400 leading-6">
-              وضع مشاهدة فقط: التوقيع متاح للمبدع صاحب التعاون أو مالك المنشأة المرتبطة بالعقد فقط.
+            <div className="p-4 rounded-xl bg-slate-950/40 border border-slate-700/60 text-xs text-slate-400 leading-6">{tr('وضع مشاهدة فقط: التوقيع متاح للمبدع صاحب التعاون أو مالك المنشأة المرتبطة بالعقد فقط.')}
             </div>
           )}
 
@@ -357,8 +355,7 @@ export const ContractModal: React.FC<ContractModalProps> = ({
           <button
             onClick={onClose}
             className="px-5 py-2 bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold rounded-xl transition-colors"
-          >
-            إغلاق العقد
+          >{tr('إغلاق العقد')}
           </button>
         </div>
 

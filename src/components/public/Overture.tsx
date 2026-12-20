@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles, Lock, Building2, Store } from 'lucide-react';
 import { MajalMark } from '../brand/MajalMark';
+import { tr } from '../../i18n';
 
 /**
  * «الغرفة البيضاء» — the full-screen opening overture.
@@ -35,10 +36,10 @@ export const shouldPlayOverture = (): boolean => {
 
 /** The four instruments: same movements, re-toned for the white room. */
 const instruments = [
-  { icon: <Sparkles className="w-5 h-5" />, label: 'ابتكار', edge: { x: '-56vw', y: '-16vh', r: '-18deg' }, seat: { x: '0rem', y: '-4.6rem', r: '4deg' }, d: '0ms' },
-  { icon: <Lock className="w-5 h-5" />, label: 'حماية', edge: { x: '58vw', y: '-20vh', r: '14deg' }, seat: { x: '4.6rem', y: '0rem', r: '-5deg' }, d: '90ms' },
-  { icon: <Building2 className="w-5 h-5" />, label: 'إنتاج', edge: { x: '56vw', y: '24vh', r: '-12deg' }, seat: { x: '0rem', y: '4.6rem', r: '5deg' }, d: '180ms' },
-  { icon: <Store className="w-5 h-5" />, label: 'إطلاق', edge: { x: '-54vw', y: '20vh', r: '16deg' }, seat: { x: '-4.6rem', y: '0rem', r: '-4deg' }, d: '270ms' }
+  { icon: <Sparkles className="w-5 h-5" />, label: tr('ابتكار'), edge: { x: '-56vw', y: '-16vh', r: '-18deg' }, seat: { x: '0rem', y: '-4.6rem', r: '4deg' }, d: '0ms' },
+  { icon: <Lock className="w-5 h-5" />, label: tr('حماية'), edge: { x: '58vw', y: '-20vh', r: '14deg' }, seat: { x: '4.6rem', y: '0rem', r: '-5deg' }, d: '90ms' },
+  { icon: <Building2 className="w-5 h-5" />, label: tr('إنتاج'), edge: { x: '56vw', y: '24vh', r: '-12deg' }, seat: { x: '0rem', y: '4.6rem', r: '5deg' }, d: '180ms' },
+  { icon: <Store className="w-5 h-5" />, label: tr('إطلاق'), edge: { x: '-54vw', y: '20vh', r: '16deg' }, seat: { x: '-4.6rem', y: '0rem', r: '-4deg' }, d: '270ms' }
 ];
 
 /* Timeline (ms from mount) — total ~3s:
@@ -163,7 +164,7 @@ export const Overture: React.FC<OvertureProps> = ({ onReveal, onDone }) => {
           ))}
 
           <div ref={markRef} className="majal-overture-mark">
-            <MajalMark size={176} withGround title="مجال" />
+            <MajalMark size={176} withGround title={tr('مجال')} />
           </div>
         </div>
       </div>
@@ -172,8 +173,7 @@ export const Overture: React.FC<OvertureProps> = ({ onReveal, onDone }) => {
         <button
           onClick={skip}
           className="absolute bottom-8 start-8 px-4 py-2 rounded-full border border-[#a8843c]/30 text-[#6b5527] text-xs font-semibold bg-[#ffffff]/70 hover:bg-[#ffffff] min-h-10 transition-colors majal-overture-skip"
-        >
-          تخطي
+        >{tr('تخطي')}
         </button>
       )}
     </div>

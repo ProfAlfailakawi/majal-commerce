@@ -45,6 +45,7 @@ import { legalDocumentFromPath, legalPath } from './lib/legalRoutes';
 import { AdSlot } from './components/showcase/AdSlot';
 import { audienceOf } from './lib/adAudience';
 import { reportPageView } from './lib/audienceClient';
+import { tr, DIR } from './i18n';
 
 const LegalCenter = lazy(() => import('./components/legal/LegalCenter').then(module => ({ default: module.LegalCenter })));
 
@@ -96,8 +97,8 @@ export default function App() {
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (canonical) canonical.href = `${window.location.origin}${legalDocument ? legalPath(legalDocument) : '/'}`;
     document.title = legalDocument
-      ? `${legalDocument === 'TERMS' ? 'الشروط والأحكام' : legalDocument === 'PRIVACY' ? 'سياسة الخصوصية' : legalDocument === 'REFUND' ? 'سياسة الاسترجاع' : 'الامتثال والتتبع'} | مجال`
-      : 'مجال | من الفكرة إلى منتج تجاري';
+      ? tr('{0} | مجال', legalDocument === 'TERMS' ? 'الشروط والأحكام' : legalDocument === 'PRIVACY' ? 'سياسة الخصوصية' : legalDocument === 'REFUND' ? 'سياسة الاسترجاع' : 'الامتثال والتتبع')
+      : tr('مجال | من الفكرة إلى منتج تجاري');
   }, [legalDocument]);
 
   // Anonymous audience measurement: one report per browser per page per day, role only (see lib/audienceClient).
@@ -191,7 +192,7 @@ export default function App() {
       setAuthStatus('ANONYMOUS');
       setActiveSurface('PUBLIC');
       store.setSurface('PUBLIC');
-      setSessionNotice('انتهت جلستك أو أُنهيت من جهاز آخر. سجّل الدخول من جديد للمتابعة.');
+      setSessionNotice(tr('انتهت جلستك أو أُنهيت من جهاز آخر. سجّل الدخول من جديد للمتابعة.'));
       setShowAuth(true);
     };
     window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
@@ -302,9 +303,8 @@ export default function App() {
 
   return (
     <AppErrorBoundary>
-    <div dir="rtl" className="min-h-dvh text-slate-100 font-sans selection:bg-gold-500 selection:text-slate-950 flex flex-col justify-between relative overflow-x-clip">
-      <a href="#main-content" className="majal-skip sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-gold-500 focus:text-slate-950 focus:font-black">
-        انتقل إلى المحتوى الرئيسي
+    <div dir={DIR} className="min-h-dvh text-slate-100 font-sans selection:bg-gold-500 selection:text-slate-950 flex flex-col justify-between relative overflow-x-clip">
+      <a href="#main-content" className="majal-skip sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-gold-500 focus:text-slate-950 focus:font-black">{tr('انتقل إلى المحتوى الرئيسي')}
       </a>
       {/* The ambient field is drawn entirely by .ambient-bg's own background gradients —
           see src/index.css. It has no children on purpose: the nested opacity wrapper and

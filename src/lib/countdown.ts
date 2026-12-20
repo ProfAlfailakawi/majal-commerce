@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /*
  * العدّ التنازلي لفتح إطلاق مجدول.
  *
@@ -27,10 +28,10 @@ export function clockOffsetMs(serverNowIso: string | null | undefined, deviceNow
 
 /** Spoken form, updated by the caller once a minute rather than every second. */
 export function countdownLabelAr(p: CountdownParts): string {
-  if (p.done) return 'فُتح الإطلاق الآن';
+  if (p.done) return tr('فُتح الإطلاق الآن');
   const bits: string[] = [];
-  if (p.days) bits.push(p.days === 1 ? 'يوم' : p.days === 2 ? 'يومان' : `${p.days} ${p.days <= 10 ? 'أيام' : 'يومًا'}`);
-  if (p.hours) bits.push(p.hours === 1 ? 'ساعة' : p.hours === 2 ? 'ساعتان' : `${p.hours} ${p.hours <= 10 ? 'ساعات' : 'ساعة'}`);
-  if (!p.days) bits.push(p.minutes === 1 ? 'دقيقة' : p.minutes === 2 ? 'دقيقتان' : `${p.minutes} ${p.minutes >= 3 && p.minutes <= 10 ? 'دقائق' : 'دقيقة'}`);
-  return `يفتح بعد ${bits.join(' و')}`;
+  if (p.days) bits.push(p.days === 1 ? tr('يوم') : p.days === 2 ? tr('يومان') : `${p.days} ${p.days <= 10 ? tr('أيام') : tr('يومًا')}`);
+  if (p.hours) bits.push(p.hours === 1 ? tr('ساعة') : p.hours === 2 ? tr('ساعتان') : `${p.hours} ${p.hours <= 10 ? tr('ساعات') : tr('ساعة')}`);
+  if (!p.days) bits.push(p.minutes === 1 ? tr('دقيقة') : p.minutes === 2 ? tr('دقيقتان') : `${p.minutes} ${p.minutes >= 3 && p.minutes <= 10 ? tr('دقائق') : tr('دقيقة')}`);
+  return tr('يفتح بعد {0}', bits.join(tr(' و')));
 }

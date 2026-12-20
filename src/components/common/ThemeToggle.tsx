@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Contrast, Moon, SunMoon, Sun } from 'lucide-react';
 import { applyThemePref, MajalTheme, readThemePref, resolveTheme, systemPrefersDark, THEME_EVENT, THEME_PREFS, ThemePref, watchSystemTheme } from '../../lib/theme';
+import { tr, LANG, LANG_OPTIONS, setLang } from '../../i18n';
+import type { Lang } from '../../i18n';
 
 const ICONS: Record<ThemePref, React.ReactNode> = {
   auto: <SunMoon className="w-4 h-4" aria-hidden="true" />,
@@ -8,7 +10,7 @@ const ICONS: Record<ThemePref, React.ReactNode> = {
   light: <Sun className="w-4 h-4" aria-hidden="true" />,
   contrast: <Contrast className="w-4 h-4" aria-hidden="true" />
 };
-const RESOLVED_LABEL: Record<MajalTheme, string> = { light: 'نهاري', dark: 'ليلي', contrast: 'تباين عالٍ' };
+const RESOLVED_LABEL: Record<MajalTheme, string> = { light: tr('نهاري'), dark: tr('ليلي'), contrast: tr('تباين عالٍ') };
 
 /** Current preference, kept in step with other toggles and with the device setting. */
 export function useThemePref(): ThemePref {
@@ -54,7 +56,7 @@ export const ThemeToggle: React.FC = () => {
 
   const current = THEME_PREFS.find(t => t.id === pref)!;
   const effective = RESOLVED_LABEL[resolveTheme(pref, systemDark)];
-  const summary = pref === 'auto' ? `${current.label} (${effective} الآن)` : current.label;
+  const summary = pref === 'auto' ? tr('{0} ({1} الآن)', current.label, effective) : current.label;
 
   return (
     <div className="majal-theme-toggle relative" ref={wrapRef}>
@@ -63,21 +65,21 @@ export const ThemeToggle: React.FC = () => {
         type="button"
         onClick={() => setOpen(v => !v)}
         className="grid place-items-center w-11 h-11 max-[374px]:w-10 rounded-xl text-slate-300 hover:text-slate-100 hover:bg-white/5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
-        aria-label={`المظهر: ${summary}. اختيار المظهر`}
+        aria-label={tr('المظهر: {0}. اختيار المظهر', summary)}
         aria-haspopup="menu"
         aria-expanded={open}
-        title={`المظهر: ${summary}`}
+        title={tr('المظهر: {0}', summary)}
       >
         {ICONS[pref]}
       </button>
       {open && (
         <div
           role="menu"
-          aria-label="المظهر"
+          aria-label={tr('المظهر')}
           onKeyDown={onMenuKey}
           className="majal-duo-pop majal-theme-menu fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:top-auto sm:end-0 mt-2 sm:w-64 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-10rem)] overflow-y-auto overscroll-contain bg-ink-700 border border-white/10 rounded-2xl shadow-2xl p-1.5 z-50 text-sm text-slate-200"
         >
-          <div className="px-3 pt-2 pb-1.5 text-xs font-bold text-slate-400">المظهر</div>
+          <div className="px-3 pt-2 pb-1.5 text-xs font-bold text-slate-400">{tr('المظهر')}</div>
           {THEME_PREFS.map(t => {
             const active = t.id === pref;
             return (
@@ -92,8 +94,27 @@ export const ThemeToggle: React.FC = () => {
                 <span className={active ? 'text-gold-300' : 'text-slate-400'}>{ICONS[t.id]}</span>
                 <span className="flex-1 min-w-0">
                   <span className="block font-bold leading-tight">{t.label}</span>
-                  <span className="block text-xs text-slate-400 leading-snug">{t.id === 'auto' ? `${t.hint} · ${effective} الآن` : t.hint}</span>
+                  <span className="block text-xs text-slate-400 leading-snug">{t.id === 'auto' ? tr('{0} · {1} الآن', t.hint, effective) : t.hint}</span>
                 </span>
+                {active && <Check className="w-4 h-4 text-gold-300 shrink-0" aria-hidden="true" />}
+              </button>
+            );
+          })}
+          <div className="mx-3 my-1.5 border-t border-white/10" role="separator" />
+          <div className="px-3 pt-1 pb-1.5 text-xs font-bold text-slate-400">{tr('اللغة')} · Language</div>
+          {LANG_OPTIONS.map(option => {
+            const active = option.id === LANG;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                role="menuitemradio"
+                aria-checked={active}
+                lang={option.id}
+                onClick={() => { if (!active) setLang(option.id as Lang); else setOpen(false); }}
+                className={`w-full min-h-11 flex items-center gap-3 px-3 py-2 rounded-xl text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300 ${active ? 'bg-gold-500/12 text-gold-200' : 'hover:bg-white/5 text-slate-200'}`}
+              >
+                <span className="flex-1 min-w-0 font-bold leading-tight">{option.label}</span>
                 {active && <Check className="w-4 h-4 text-gold-300 shrink-0" aria-hidden="true" />}
               </button>
             );

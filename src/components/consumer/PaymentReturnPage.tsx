@@ -3,6 +3,7 @@ import { BadgeCheck, Clock, XCircle } from 'lucide-react';
 import { MajalMark } from '../brand/MajalMark';
 import { usePrivatePage } from '../../lib/privatePage';
 import { request } from '../../lib/domainClient';
+import { tr } from '../../i18n';
 
 type Phase = 'CHECKING' | 'PAID' | 'PENDING' | 'FAILED' | 'UNKNOWN';
 
@@ -38,11 +39,11 @@ export const PaymentReturnPage: React.FC<{ orderId: string | null; onDone: () =>
   }, [orderId]);
 
   const view = {
-    CHECKING: { icon: <Clock className="w-12 h-12 mx-auto text-gold-300" aria-hidden="true" />, text: 'جارٍ تأكيد الدفع مع المزوّد… لا تغلق هذه الصفحة.' },
-    PAID: { icon: <BadgeCheck className="w-12 h-12 mx-auto text-emerald-300" aria-hidden="true" />, text: 'تم استلام دفعتك وتأكيد طلبك. ستجده في لوحتك، وستصلك تحديثات التجهيز.' },
-    PENDING: { icon: <Clock className="w-12 h-12 mx-auto text-amber-300" aria-hidden="true" />, text: 'لم يصلنا تأكيد الدفع بعد. إن خُصم المبلغ فسيُحدَّث طلبك تلقائيًا خلال دقائق، ولا حاجة لإعادة الدفع.' },
-    FAILED: { icon: <XCircle className="w-12 h-12 mx-auto text-rose-300" aria-hidden="true" />, text: 'لم تكتمل عملية الدفع وأُلغي الطلب. يمكنك المحاولة من جديد من صفحة الإطلاق.' },
-    UNKNOWN: { icon: <XCircle className="w-12 h-12 mx-auto text-slate-300" aria-hidden="true" />, text: 'تعذّر عرض حالة الطلب. سجّل الدخول بنفس الحساب الذي أجريت به الطلب وافتح لوحتك.' }
+    CHECKING: { icon: <Clock className="w-12 h-12 mx-auto text-gold-300" aria-hidden="true" />, text: tr('جارٍ تأكيد الدفع مع المزوّد… لا تغلق هذه الصفحة.') },
+    PAID: { icon: <BadgeCheck className="w-12 h-12 mx-auto text-emerald-300" aria-hidden="true" />, text: tr('تم استلام دفعتك وتأكيد طلبك. ستجده في لوحتك، وستصلك تحديثات التجهيز.') },
+    PENDING: { icon: <Clock className="w-12 h-12 mx-auto text-amber-300" aria-hidden="true" />, text: tr('لم يصلنا تأكيد الدفع بعد. إن خُصم المبلغ فسيُحدَّث طلبك تلقائيًا خلال دقائق، ولا حاجة لإعادة الدفع.') },
+    FAILED: { icon: <XCircle className="w-12 h-12 mx-auto text-rose-300" aria-hidden="true" />, text: tr('لم تكتمل عملية الدفع وأُلغي الطلب. يمكنك المحاولة من جديد من صفحة الإطلاق.') },
+    UNKNOWN: { icon: <XCircle className="w-12 h-12 mx-auto text-slate-300" aria-hidden="true" />, text: tr('تعذّر عرض حالة الطلب. سجّل الدخول بنفس الحساب الذي أجريت به الطلب وافتح لوحتك.') }
   }[phase];
 
   return (
@@ -50,12 +51,12 @@ export const PaymentReturnPage: React.FC<{ orderId: string | null; onDone: () =>
       <div className="majal-leaf-aside majal-leaf-title mj-status-head flex flex-col items-center gap-3 text-center">
         <span className="mj-status-medal" aria-hidden="true"><MajalMark size={44} /></span>
         <span className="mj-status-eyebrow">MAJAL · PAY</span>
-        <h1 className="text-2xl font-black">حالة الدفع</h1>
+        <h1 className="text-2xl font-black">{tr('حالة الدفع')}</h1>
       </div>
       <div className="mj-status-card rounded-[28px] p-6 sm:p-8 text-center space-y-5">
         <div className="mj-status-icon">{view.icon}</div>
         <p role="status" className="text-[15px] leading-8 text-slate-200">{view.text}</p>
-        <button type="button" onClick={onDone} className="w-full sm:w-auto px-6 py-3.5 rounded-2xl mj2-btn-primary text-sm font-black">العودة إلى مجال</button>
+        <button type="button" onClick={onDone} className="w-full sm:w-auto px-6 py-3.5 rounded-2xl mj2-btn-primary text-sm font-black">{tr('العودة إلى مجال')}</button>
       </div>
     </div>
   );

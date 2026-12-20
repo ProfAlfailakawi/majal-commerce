@@ -3,6 +3,7 @@ import { IS_DEMO_MODE } from './runtime';
 import type { AdAudience } from './adAudience';
 import type { SurfaceType } from '../types/majal';
 import { apiFetch } from './apiFetch';
+import { tr } from '../i18n';
 
 export interface DailyPoint { day: string; browsers: number; views: number }
 export interface Traffic {
@@ -37,7 +38,7 @@ async function request<T>(path: string, init: RequestInit = {}) {
     headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...(method !== 'GET' ? { 'X-CSRF-Token': authCsrfToken() } : {}), ...init.headers }
   });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.error || 'تعذّر إكمال الطلب.');
+  if (!response.ok) throw new Error(payload.error || tr('تعذّر إكمال الطلب.'));
   return payload as T;
 }
 
@@ -98,7 +99,7 @@ const demoSlots: SlotLoad[] = [{ slot: 'SPONSOR', capacity: 1, live: 1 }, { slot
 export const fetchAudienceOverview = (): Promise<AudienceOverview> => IS_DEMO_MODE
   ? Promise.resolve({
     traffic: demoTraffic(), facts: demoFacts, slots: demoSlots, demo: true,
-    gates: { listingOpens: 214, listingContacts: 37, supplierContacts: 52, topListings: [{ id: 'd1', title: 'مقهى مختص في حولي — جاهز للتشغيل', opens: 61, contacts: 12 }, { id: 'd2', title: 'مطبخ سحابي للوجبات البيتية', opens: 48, contacts: 9 }, { id: 'd3', title: 'مخبز حرفي بعلامة معروفة', opens: 39, contacts: 7 }], topSuppliers: [{ id: 's1', title: 'الندى للتغليف الغذائي', opens: 0, contacts: 18 }, { id: 's2', title: 'بهارات الديرة', opens: 0, contacts: 14 }] },
+    gates: { listingOpens: 214, listingContacts: 37, supplierContacts: 52, topListings: [{ id: 'd1', title: tr('مقهى مختص في حولي — جاهز للتشغيل'), opens: 61, contacts: 12 }, { id: 'd2', title: tr('مطبخ سحابي للوجبات البيتية'), opens: 48, contacts: 9 }, { id: 'd3', title: tr('مخبز حرفي بعلامة معروفة'), opens: 39, contacts: 7 }], topSuppliers: [{ id: 's1', title: tr('الندى للتغليف الغذائي'), opens: 0, contacts: 18 }, { id: 's2', title: tr('بهارات الديرة'), opens: 0, contacts: 14 }] },
     ads: { impressions: 12_740, clicks: 514, ctr: 4, liveCampaigns: 5 }, revenue: { paid30: 1_150, paidTotal: 3_400, awaitingBilling: 1, complimentary: 0 }, kit: { exists: true, createdAt: new Date().toISOString() },
   })
   : request('/admin/overview');
@@ -115,7 +116,7 @@ export interface GateReport {
 export const fetchGateReport = (token: string): Promise<GateReport> => {
   if (IS_DEMO_MODE) {
     const daily = demoTraffic().daily.map((d, i) => ({ day: d.day, opens: Math.round(d.browsers / 9) + (i % 3), contacts: i % 4 === 0 ? 2 : i % 5 === 0 ? 1 : 0 }));
-    return Promise.resolve({ kind: 'listing', title: 'مشروعك التجريبي', status: 'APPROVED', totals: { opens: daily.reduce((a, d) => a + d.opens, 0), contacts: daily.reduce((a, d) => a + d.contacts, 0) }, daily, note: 'أرقام تجريبية مولّدة للعرض.', demo: true });
+    return Promise.resolve({ kind: 'listing', title: tr('مشروعك التجريبي'), status: 'APPROVED', totals: { opens: daily.reduce((a, d) => a + d.opens, 0), contacts: daily.reduce((a, d) => a + d.contacts, 0) }, daily, note: tr('أرقام تجريبية مولّدة للعرض.'), demo: true });
   }
   return request(`/gate-report/${encodeURIComponent(token)}`);
 };

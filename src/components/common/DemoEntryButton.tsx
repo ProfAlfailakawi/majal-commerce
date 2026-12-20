@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { FlaskConical } from 'lucide-react';
 import { DEMO_AVAILABLE, enterDemoMode } from '../../lib/runtime';
+import { tr } from '../../i18n';
 
 /**
  * زر نصي ظاهر لدخول البيئة التجريبية المعزولة (بلا حساب وبلا بيانات حقيقية).
@@ -14,7 +15,7 @@ export const DemoEntryButton: React.FC<{ className?: string }> = ({ className = 
     setBusy(true);
     setError('');
     const result = await enterDemoMode();
-    if (!result.ok) { setError(result.message ?? 'تعذّر الدخول إلى البيئة التجريبية.'); setBusy(false); }
+    if (!result.ok) { setError(result.message ?? tr('تعذّر الدخول إلى البيئة التجريبية.')); setBusy(false); }
   };
   return (
     <div className={className}>
@@ -27,9 +28,9 @@ export const DemoEntryButton: React.FC<{ className?: string }> = ({ className = 
         className="w-full min-h-11 px-4 py-3 rounded-2xl border border-amber-400/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 font-bold text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
       >
         <FlaskConical className="w-4 h-4" aria-hidden="true" />
-        <span>{busy ? 'جارٍ تجهيز البيئة التجريبية…' : 'تجربة العرض بلا حساب'}</span>
+        <span>{busy ? tr('جارٍ تجهيز البيئة التجريبية…') : tr('تجربة العرض بلا حساب')}</span>
       </button>
-      <p className="mt-1.5 text-center text-xs text-slate-400 leading-5">بيئة تجريبية معزولة ببيانات مصطنعة — لا تمسّ أي حساب أو بيانات حقيقية.</p>
+      <p className="mt-1.5 text-center text-xs text-slate-400 leading-5">{tr('بيئة تجريبية معزولة ببيانات مصطنعة — لا تمسّ أي حساب أو بيانات حقيقية.')}</p>
       {error && <p role="alert" className="mt-1.5 text-center text-xs text-rose-300">{error}</p>}
     </div>
   );

@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import { drawOptions, useDrawIn } from '../dna/useDrawIn';
+import { tr } from '../../i18n';
 
 export interface ShareSegment {
   key: string;
@@ -44,7 +45,7 @@ export const ShareDonut: React.FC<ShareDonutProps> = ({ segments, total, size = 
   let offset = 0;
   return (
     <div className={`flex flex-wrap items-center gap-x-6 gap-y-3 w-full ${legendBeside ? 'justify-start' : 'justify-center'} ${formatValue ? 'gap-x-10 max-w-xl md:max-w-3xl md:justify-center md:gap-x-20 mx-auto rounded-2xl border border-white/10 bg-white/[0.03] p-5' : ''}`}>
-      <div ref={drawProps.ref as React.Ref<HTMLDivElement>} data-draw={drawProps['data-draw']} role="img" aria-label={centerValue !== undefined ? `${ariaLabel}، الإجمالي ${centerValue}${centerLabel ? ' ' + centerLabel : ''}` : ariaLabel} className="relative shrink-0" style={{ inlineSize: size, blockSize: size }}>
+      <div ref={drawProps.ref as React.Ref<HTMLDivElement>} data-draw={drawProps['data-draw']} role="img" aria-label={centerValue !== undefined ? tr('{0}، الإجمالي {1}{2}', ariaLabel, centerValue, centerLabel ? ' ' + centerLabel : '') : ariaLabel} className="relative shrink-0" style={{ inlineSize: size, blockSize: size }}>
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" className="-rotate-90">
           <defs>
             {/* One sweep over the whole ring (a single transition on the shared curve) instead of one eased

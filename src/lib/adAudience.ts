@@ -1,4 +1,5 @@
 import type { User } from '../types/majal';
+import { tr } from '../i18n';
 
 /**
  * The only thing ad targeting ever knows about a viewer: which kind of participant they are.
@@ -7,11 +8,11 @@ import type { User } from '../types/majal';
 export type AdAudience = 'VISITOR' | 'CONSUMER' | 'CREATOR' | 'HOST' | 'SUPPLIER';
 
 export const AD_AUDIENCE_LABEL: Record<AdAudience, string> = {
-  VISITOR: 'زوّار', CONSUMER: 'متسوّقون', CREATOR: 'مبدعون', HOST: 'منشآت', SUPPLIER: 'موردون',
+  VISITOR: tr('زوّار'), CONSUMER: tr('متسوّقون'), CREATOR: tr('مبدعون'), HOST: tr('منشآت'), SUPPLIER: tr('موردون'),
 };
 export const AD_AUDIENCES: readonly AdAudience[] = ['VISITOR', 'CONSUMER', 'CREATOR', 'HOST', 'SUPPLIER'];
 /** Product categories a campaign can follow; they are the marketplace's own categories. */
-export const AD_TOPICS = ['حلويات', 'مخبوزات', 'مشروبات', 'وجبات', 'صلصات', 'مقبلات'] as const;
+export const AD_TOPICS = [tr('حلويات'), tr('مخبوزات'), tr('مشروبات'), tr('وجبات'), tr('صلصات'), tr('مقبلات')] as const;
 
 export function audienceOf(user: Pick<User, 'id' | 'role' | 'accountType'> | null | undefined): AdAudience {
   if (!user || user.id === 'anonymous') return 'VISITOR';

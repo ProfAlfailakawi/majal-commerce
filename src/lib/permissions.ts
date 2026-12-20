@@ -1,4 +1,5 @@
 import { SurfaceType, User, UserRole } from '../types/majal';
+import { tr } from '../i18n';
 
 export type PermissionAction =
   | 'VIEW_CREATOR_PORTAL'
@@ -57,25 +58,25 @@ const rolePermissions: Record<UserRole, PermissionAction[]> = {
 };
 
 export const roleLabel = (role: UserRole): string => ({
-  SUPER_ADMIN: 'سوبر أدمن',
-  ADMIN: 'أدمن',
-  CREATOR: 'مبدع',
-  HOST_OWNER: 'مالك المنشأة',
-  HOST_OPERATIONS: 'تشغيل المنشأة',
-  HOST_CHEF: 'الشيف / تطوير المنتج',
-  HOST_FINANCE: 'المالية',
-  HOST_MARKETING: 'التسويق',
-  HOST_SUPPORT: 'الدعم',
-  CONSUMER: 'عميل'
+  SUPER_ADMIN: tr('سوبر أدمن'),
+  ADMIN: tr('أدمن'),
+  CREATOR: tr('مبدع'),
+  HOST_OWNER: tr('مالك المنشأة'),
+  HOST_OPERATIONS: tr('تشغيل المنشأة'),
+  HOST_CHEF: tr('الشيف / تطوير المنتج'),
+  HOST_FINANCE: tr('المالية'),
+  HOST_MARKETING: tr('التسويق'),
+  HOST_SUPPORT: tr('الدعم'),
+  CONSUMER: tr('عميل')
 }[role]);
 
 /** Arabic display names for permission codes (display only). */
 export const permissionLabel = (action: PermissionAction): string => ({
-  VIEW_CREATOR_PORTAL: 'دخول بوابة المبدع', VIEW_HOST_PORTAL: 'دخول بوابة المنشأة', VIEW_ADMIN_PORTAL: 'دخول لوحة الأدمن', VIEW_SUPER_ADMIN_PORTAL: 'دخول لوحة السوبر أدمن',
-  VIEW_RECIPE_L1: 'اطلاع وصفة — مستوى 1', VIEW_RECIPE_L2: 'اطلاع وصفة — مستوى 2', VIEW_RECIPE_L3: 'اطلاع وصفة — مستوى 3', MANAGE_RECIPE_GRANTS: 'إدارة أذونات الوصفات',
-  MANAGE_CHALLENGES: 'إدارة التحديات', MANAGE_LAB: 'إدارة المختبر', MANAGE_OFFERS: 'إدارة العروض', SIGN_CONTRACT: 'توقيع العقود', VIEW_HOST_FINANCE: 'اطلاع على مالية المنشأة',
-  RUN_SETTLEMENTS: 'تشغيل التسويات', MANAGE_COMPLIANCE: 'إدارة الامتثال', MANAGE_DISPUTES: 'إدارة النزاعات', MANAGE_USERS: 'إدارة المستخدمين', MANAGE_ROLES: 'إدارة الأدوار',
-  CHANGE_PLATFORM_POLICY: 'تغيير سياسة المنصة', PAUSE_PRODUCT: 'إيقاف منتج', VIEW_AUDIT_LOGS: 'اطلاع على سجل التدقيق', VIEW_RISK_ENGINE: 'اطلاع على محرك المخاطر'
+  VIEW_CREATOR_PORTAL: tr('دخول بوابة المبدع'), VIEW_HOST_PORTAL: tr('دخول بوابة المنشأة'), VIEW_ADMIN_PORTAL: tr('دخول لوحة الأدمن'), VIEW_SUPER_ADMIN_PORTAL: tr('دخول لوحة السوبر أدمن'),
+  VIEW_RECIPE_L1: tr('اطلاع وصفة — مستوى 1'), VIEW_RECIPE_L2: tr('اطلاع وصفة — مستوى 2'), VIEW_RECIPE_L3: tr('اطلاع وصفة — مستوى 3'), MANAGE_RECIPE_GRANTS: tr('إدارة أذونات الوصفات'),
+  MANAGE_CHALLENGES: tr('إدارة التحديات'), MANAGE_LAB: tr('إدارة المختبر'), MANAGE_OFFERS: tr('إدارة العروض'), SIGN_CONTRACT: tr('توقيع العقود'), VIEW_HOST_FINANCE: tr('اطلاع على مالية المنشأة'),
+  RUN_SETTLEMENTS: tr('تشغيل التسويات'), MANAGE_COMPLIANCE: tr('إدارة الامتثال'), MANAGE_DISPUTES: tr('إدارة النزاعات'), MANAGE_USERS: tr('إدارة المستخدمين'), MANAGE_ROLES: tr('إدارة الأدوار'),
+  CHANGE_PLATFORM_POLICY: tr('تغيير سياسة المنصة'), PAUSE_PRODUCT: tr('إيقاف منتج'), VIEW_AUDIT_LOGS: tr('اطلاع على سجل التدقيق'), VIEW_RISK_ENGINE: tr('اطلاع على محرك المخاطر')
 }[action] ?? action);
 
 export function hasPermission(user: User, action: PermissionAction): boolean {

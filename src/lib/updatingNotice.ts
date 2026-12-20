@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * «نُحدّث البرنامج» داخل التطبيق.
  *
@@ -16,10 +17,10 @@ const UPDATING_STATUSES = new Set([500, 502, 503, 504]);
 export const READY_URL = '/api/ready';
 
 /* بلا رموز تعبيرية: قواعد واجهة النظام (DESIGN.md). */
-export const UPDATING_MESSAGE = 'نُحدّث مجال الآن، وتُفتح البوابة من جديد بعد قليل.';
+export const UPDATING_MESSAGE = tr('نُحدّث مجال الآن، وتُفتح البوابة من جديد بعد قليل.');
 /** السطر الثاني في الشريط: يعود من تلقاء نفسه. */
-export const UPDATING_NOTICE_DETAIL = 'نُكمل معك من حيث توقّفت حين تُفتح، دون أن تفعل شيئاً.';
-export const UPDATING_WRITE_MESSAGE = `${UPDATING_MESSAGE} إن كنت تحفظ تغييراً فتأكّد من حالته بعد عودتنا.`;
+export const UPDATING_NOTICE_DETAIL = tr('نُكمل معك من حيث توقّفت حين تُفتح، دون أن تفعل شيئاً.');
+export const UPDATING_WRITE_MESSAGE = tr('{0} إن كنت تحفظ تغييراً فتأكّد من حالته بعد عودتنا.', UPDATING_MESSAGE);
 export const UPDATING_CODE = 'PLATFORM_UPDATING';
 /** يُطلق على window حين يعود الخادم. */
 export const SERVER_BACK_EVENT = 'majal:server-back';

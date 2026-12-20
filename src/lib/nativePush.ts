@@ -5,6 +5,7 @@
  */
 import { authCsrfToken } from './authClient';
 import { apiFetch } from './apiFetch';
+import { tr } from '../i18n';
 
 export type NativePushPermission = 'granted' | 'denied' | 'default' | 'unsupported';
 
@@ -76,7 +77,7 @@ export async function enableNativePush(): Promise<NativePushPermission> {
   }
   if (permission !== 'granted') return permission;
   const token = await registerToken(plugin);
-  if (!token || !(await sendToken('subscribe-native', token).catch(() => false))) throw new Error('تعذّر تسجيل الجهاز للتنبيهات. حاول مرة أخرى.');
+  if (!token || !(await sendToken('subscribe-native', token).catch(() => false))) throw new Error(tr('تعذّر تسجيل الجهاز للتنبيهات. حاول مرة أخرى.'));
   try { localStorage.setItem(TOKEN_KEY, token); } catch { /* optional */ }
   return 'granted';
 }

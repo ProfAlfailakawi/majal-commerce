@@ -1,6 +1,6 @@
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
-import App from './App.tsx';
+import {loadDictionary} from './i18n';
 import './index.css';
 import './components/dna/dna-theme.css';
 import './motion.css';
@@ -49,11 +49,14 @@ function dismissBootSplash() {
 installThemeSync();
 installDuoMarkers();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// The interface language is decided before any screen module runs, so constants that hold labels are built in it.
+void loadDictionary().then(() => import('./App.tsx')).then(({default: App}) => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+});
 
 // التحديث الذاتي الصامت: بصمة الإصدار، منارتها، ثم التحديث والتصعيد عند اللزوم.
 installAppUpdate();

@@ -1,4 +1,5 @@
 import React, { useId } from 'react';
+import { tr } from '../../i18n';
 
 /**
  * MAJAL — the brand mark.
@@ -125,7 +126,7 @@ const lockupScale = {
  */
 export const MajalLockup: React.FC<MajalLockupProps> = ({
   size = 'md',
-  tagline = 'منصة الحاضن التجاري المرخّص',
+  tagline = tr('منصة الحاضن التجاري المرخّص'),
   showLatin = false,
   animated = false,
   className = ''
@@ -135,10 +136,9 @@ export const MajalLockup: React.FC<MajalLockupProps> = ({
     <span className={`flex items-center ${scale.gap} ${className}`}>
       <MajalMark size={scale.mark} animated={animated} withGround={size === 'lg'} />
       <span className="min-w-0 text-start">
-        <span className={`block ${scale.word} font-black leading-tight majal-wordmark truncate`}>مجال</span>
+        <span className={`block ${scale.word} font-black leading-tight majal-wordmark truncate`}>{tr('مجال')}</span>
         {showLatin && (
-          <span className="block text-xs font-semibold text-gold-500/70 leading-none mt-1">
-            الابتكار الغذائي
+          <span className="block text-xs font-semibold text-gold-500/70 leading-none mt-1">{tr('الابتكار الغذائي')}
           </span>
         )}
         {tagline && <span className={`block ${scale.tagline} text-slate-400 font-medium truncate mt-0.5`}>{tagline}</span>}

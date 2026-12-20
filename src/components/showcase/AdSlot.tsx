@@ -4,6 +4,7 @@ import { adClickHref, adImageSrc, fetchAds, noteDemoAdClick, reportAdImpression 
 import { audienceOf, type AdAudience } from '../../lib/adAudience';
 import { store } from '../../lib/store';
 import type { AdAccent, AdSlot as AdSlotType, PublicAd, SurfaceType } from '../../types/majal';
+import { tr } from '../../i18n';
 
 export const AD_ICON_KEYS = ['megaphone', 'store', 'coffee', 'truck', 'package', 'sparkles', 'utensils', 'shopping-bag', 'printer', 'credit-card', 'leaf', 'gift'] as const;
 export const AD_ACCENT_KEYS: AdAccent[] = ['gold', 'emerald', 'sky', 'rose', 'violet'];
@@ -65,7 +66,7 @@ const AdCard: React.FC<{ ad: PublicAd; audience: AdAudience; compact?: boolean; 
           : <span className={`shrink-0 grid place-items-center rounded-xl border ${tone.chip} ${compact ? 'w-9 h-9' : 'w-11 h-11'}`}><Icon className={`${compact ? 'w-4 h-4' : 'w-5 h-5'} ${tone.text}`} /></span>}
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2 text-xs">
-            <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300 font-black shrink-0">إعلان</span>
+            <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300 font-black shrink-0">{tr('إعلان')}</span>
             <span className={`font-black truncate ${tone.text}`}>{ad.company}</span>
           </span>
           <strong className={`block text-slate-100 leading-6 ${compact ? 'text-xs truncate' : 'text-sm mt-1'}`}>{ad.headline}</strong>
@@ -73,7 +74,7 @@ const AdCard: React.FC<{ ad: PublicAd; audience: AdAudience; compact?: boolean; 
         </span>
         <ExternalLink className="w-4 h-4 text-slate-400 shrink-0 opacity-60 group-hover:opacity-100" aria-hidden="true" />
       </a>
-      {onHide && <button type="button" onClick={onHide} aria-label={`إخفاء إعلان ${ad.company}`} className="absolute top-1.5 end-1.5 p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"><X className="w-3.5 h-3.5" aria-hidden="true" /></button>}
+      {onHide && <button type="button" onClick={onHide} aria-label={tr('إخفاء إعلان {0}', ad.company)} className="absolute top-1.5 end-1.5 p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"><X className="w-3.5 h-3.5" aria-hidden="true" /></button>}
     </div>
   );
 };
@@ -81,18 +82,18 @@ const AdCard: React.FC<{ ad: PublicAd; audience: AdAudience; compact?: boolean; 
 /* ───────── house cards: our own free gates, shown only when no sponsor fits ───────── */
 interface HouseCard { id: string; title: string; body: string; go: SurfaceType; Icon: React.ComponentType<{ className?: string }> }
 const HOUSE: Record<AdAudience, HouseCard> = {
-  VISITOR: { id: 'house-sell', title: 'عندك مشروع تبي تبيعه؟', body: 'اعرضه مجانًا أمام جمهور مجال.', go: 'SHOWCASE', Icon: Tag },
-  CONSUMER: { id: 'house-sell', title: 'عندك مشروع تبي تبيعه؟', body: 'اعرضه مجانًا أمام جمهور مجال.', go: 'SHOWCASE', Icon: Tag },
-  CREATOR: { id: 'house-dir-creator', title: 'تحتاج مورد تغليف أو مكونات؟', body: 'ابحث في دليل الموردين المجاني.', go: 'DIRECTORY', Icon: Truck },
-  HOST: { id: 'house-dir-host', title: 'تبحث عن مورد جديد؟', body: 'دليل الموردين المجاني: ابحث وتواصل مباشرة.', go: 'DIRECTORY', Icon: Truck },
-  SUPPLIER: { id: 'house-dir-supplier', title: 'سجّل نشاطك في الدليل', body: 'اظهر لأصحاب المطابخ والمشاريع مجانًا.', go: 'DIRECTORY', Icon: Truck },
+  VISITOR: { id: 'house-sell', title: tr('عندك مشروع تبي تبيعه؟'), body: tr('اعرضه مجانًا أمام جمهور مجال.'), go: 'SHOWCASE', Icon: Tag },
+  CONSUMER: { id: 'house-sell', title: tr('عندك مشروع تبي تبيعه؟'), body: tr('اعرضه مجانًا أمام جمهور مجال.'), go: 'SHOWCASE', Icon: Tag },
+  CREATOR: { id: 'house-dir-creator', title: tr('تحتاج مورد تغليف أو مكونات؟'), body: tr('ابحث في دليل الموردين المجاني.'), go: 'DIRECTORY', Icon: Truck },
+  HOST: { id: 'house-dir-host', title: tr('تبحث عن مورد جديد؟'), body: tr('دليل الموردين المجاني: ابحث وتواصل مباشرة.'), go: 'DIRECTORY', Icon: Truck },
+  SUPPLIER: { id: 'house-dir-supplier', title: tr('سجّل نشاطك في الدليل'), body: tr('اظهر لأصحاب المطابخ والمشاريع مجانًا.'), go: 'DIRECTORY', Icon: Truck },
 };
 const HouseCardView: React.FC<{ card: HouseCard; compact?: boolean }> = ({ card, compact }) => (
   <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('majal:navigate', { detail: card.go }))}
     className={`w-full text-start flex items-center gap-3 rounded-2xl border border-dashed border-gold-300/25 bg-gold-500/[0.04] ${compact ? 'px-3 py-2' : 'p-4'} hover:border-gold-300/50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300`}>
     <span className={`shrink-0 grid place-items-center rounded-xl border border-gold-300/25 bg-gold-500/10 ${compact ? 'w-9 h-9' : 'w-11 h-11'}`}><card.Icon className={`${compact ? 'w-4 h-4' : 'w-5 h-5'} text-gold-300`} /></span>
     <span className="min-w-0 flex-1">
-      <span className="block text-xs text-slate-400 font-black">من مجال</span>
+      <span className="block text-xs text-slate-400 font-black">{tr('من مجال')}</span>
       <strong className={`block text-slate-100 leading-6 ${compact ? 'text-xs truncate' : 'text-sm'}`}>{card.title}</strong>
       {!compact && <span className="block text-xs text-slate-300 leading-5">{card.body}</span>}
     </span>
@@ -123,13 +124,13 @@ export const AdSlot: React.FC<{ slot: AdSlotType; topic?: string; className?: st
 
   if (slot === 'SPONSOR') {
     if (!visible.length) return null;
-    return <aside aria-label="رعاة مجال" className={`w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 ${className}`}><AdCard ad={visible[0]} audience={audience} compact onHide={() => hide(visible[0].id)} /></aside>;
+    return <aside aria-label={tr('رعاة مجال')} className={`w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 ${className}`}><AdCard ad={visible[0]} audience={audience} compact onHide={() => hide(visible[0].id)} /></aside>;
   }
   if (!visible.length) {
-    return <aside aria-label="من مجال" className={`grid gap-3 sm:grid-cols-2 xl:grid-cols-3 [&>*:only-child]:col-span-full ${className}`}><HouseCardView card={HOUSE[audience]} compact={compactSlot} /></aside>;
+    return <aside aria-label={tr('من مجال')} className={`grid gap-3 sm:grid-cols-2 xl:grid-cols-3 [&>*:only-child]:col-span-full ${className}`}><HouseCardView card={HOUSE[audience]} compact={compactSlot} /></aside>;
   }
   return (
-    <aside aria-label="إعلانات الشركاء" className={`grid gap-3 sm:grid-cols-2 xl:grid-cols-3 [&>*:only-child]:col-span-full ${className}`}>
+    <aside aria-label={tr('إعلانات الشركاء')} className={`grid gap-3 sm:grid-cols-2 xl:grid-cols-3 [&>*:only-child]:col-span-full ${className}`}>
       {(slot === 'PORTAL' ? visible.slice(0, 2) : visible).map((ad, i) => (
         // On phones a portal shows one sponsor line, not a stack above the page's own content.
         <div key={ad.id} className={slot === 'PORTAL' && i > 0 ? 'hidden sm:block' : ''}><AdCard ad={ad} audience={audience} compact={compactSlot} onHide={() => hide(ad.id)} /></div>
@@ -143,11 +144,11 @@ export const AdPreview: React.FC<{ ad: Pick<PublicAd, 'company' | 'headline' | '
   const tone = TONES[ad.accent] ?? TONES.gold;
   const Icon = ICONS[ad.icon] ?? Megaphone;
   return (
-    <div className={`flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] ${compact ? 'px-3 py-2' : 'p-4'} min-w-0`} aria-label="معاينة الإعلان" role="img">
+    <div className={`flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] ${compact ? 'px-3 py-2' : 'p-4'} min-w-0`} aria-label={tr('معاينة الإعلان')} role="img">
       <span className={`shrink-0 grid place-items-center rounded-xl border ${tone.chip} ${compact ? 'w-9 h-9' : 'w-11 h-11'}`}><Icon className={`${compact ? 'w-4 h-4' : 'w-5 h-5'} ${tone.text}`} /></span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2 text-xs"><span className="px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300 font-black shrink-0">إعلان</span><span className={`font-black truncate ${tone.text}`}>{ad.company || 'اسم شركتك'}</span></span>
-        <strong className={`block text-slate-100 leading-6 ${compact ? 'text-xs truncate' : 'text-sm mt-1'}`}>{ad.headline || 'عنوان إعلانك يظهر هنا'}</strong>
+        <span className="flex items-center gap-2 text-xs"><span className="px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300 font-black shrink-0">{tr('إعلان')}</span><span className={`font-black truncate ${tone.text}`}>{ad.company || tr('اسم شركتك')}</span></span>
+        <strong className={`block text-slate-100 leading-6 ${compact ? 'text-xs truncate' : 'text-sm mt-1'}`}>{ad.headline || tr('عنوان إعلانك يظهر هنا')}</strong>
         {!compact && ad.tagline && <span className="block text-xs text-slate-300 leading-5 mt-0.5 line-clamp-2">{ad.tagline}</span>}
       </span>
       <ExternalLink className="w-4 h-4 text-slate-400 shrink-0 opacity-60" aria-hidden="true" />
