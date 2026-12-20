@@ -164,6 +164,7 @@ struct MajalWarRoomScreen: View {
             }
         }
         .task(id: native.account) { await model.loadAll() }
+        .majalRailRefresh { Task { await model.loadAll(force: true) } }
         .task(id: native.account) { await majalRefreshUnread() }
         // A launch is live while the room is open: the lists read again every 30 seconds, as the page does.
         .task(id: native.account) {

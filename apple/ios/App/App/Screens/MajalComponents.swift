@@ -149,7 +149,14 @@ struct MajalContent: View {
     /// screens, so going web-first keeps the rail. Elsewhere the navigation bar stays hidden: one header only.
     @ViewBuilder private var webPage: some View {
         #if canImport(UIKit)
-        if placement == .tabs {
+        if placement == .tabs && model.customRail {
+            // iPhone Duo open: the app's own rail (DuoRailShell) carries search, bell and refresh. The page runs
+            // under the top safe area, with no navigation bar of its own, and keeps the web's rail hook on.
+            let mark = railMark
+            plainPage
+                .task(id: mark) { model.showRail(railOwner, mark: mark) }
+                .onDisappear { model.hideRail(railOwner) }
+        } else if placement == .tabs {
             let railUp = ShellTabRail.showsBar(tabsOnSide: model.tabsOnSide, drawn: ShellRailButtons.drawnCount(bell: false, extra: data.isSignedIn || data.settled ? 1 : 0))
             NavigationStack {
                 // While the rail bar is up the page starts below it (a clear bar still takes taps across its frame).
@@ -191,6 +198,11 @@ struct MajalContent: View {
         #else
         plainPage
         #endif
+    }
+
+    /// What the Duo-open rail draws for the page: search when the page offers it, the bell for an account.
+    private var railMark: String {
+        [model.canSearch ? "search" : nil, data.isSignedIn ? "bell" : nil].compactMap { $0 }.joined(separator: " ")
     }
 
     private var plainPage: some View {
@@ -249,9 +261,16 @@ struct MajalMenu: ToolbarContent {
     var openWeb: (() -> Void)?
     var showNotifications: () -> Void
     @ObservedObject private var native = MajalNative.shared
+    #if canImport(UIKit)
+    /// Duo open draws the rail: its commands (refresh, search, bell) replace this bar's, one copy per screen.
+    @ObservedObject private var shell = ShellModel.shared
+    private var onRail: Bool { shell.customRail }
+    #else
+    private var onRail: Bool { false }
+    #endif
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
-            if refresh != nil {
+            if refresh != nil && !onRail {
                 Menu {
                     if let refresh {
                         Button { refresh() } label: { Label("تحديث", systemImage: "arrow.clockwise") }
@@ -265,16 +284,34 @@ struct MajalMenu: ToolbarContent {
 #if canImport(UIKit) // Duo rail: the shell that defines these buttons is iPhone/iPad only
         ShellRailSpacer()
         ToolbarItemGroup(placement: .primaryAction) {
-            ShellRailButtons(bell: false)
-            Button(action: showNotifications) {
-                Image(systemName: native.unread > 0 ? "bell.badge.fill" : "bell")
-                    .symbolRenderingMode(native.unread > 0 ? .multicolor : .monochrome)
+            if !onRail {
+                ShellRailButtons(bell: false)
+                Button(action: showNotifications) {
+                    Image(systemName: native.unread > 0 ? "bell.badge.fill" : "bell")
+                        .symbolRenderingMode(native.unread > 0 ? .multicolor : .monochrome)
+                }
+                .accessibilityLabel(native.unread > 0 ? "الإشعارات، \(native.unread) غير مقروءة" : "الإشعارات")
             }
-            .accessibilityLabel(native.unread > 0 ? "الإشعارات، \(native.unread) غير مقروءة" : "الإشعارات")
         }
 #endif
     }
 }
+
+#if canImport(UIKit)
+/// A native screen offers its refresh to the Duo-open rail while it is on screen (its own bar hides it there).
+struct MajalRailRefresh: ViewModifier {
+    let action: () -> Void
+    @State private var token = UUID().uuidString
+    func body(content: Content) -> some View {
+        content
+            .onAppear { ShellModel.shared.setRailRefresh(token, action) }
+            .onDisappear { ShellModel.shared.clearRailRefresh(token) }
+    }
+}
+extension View { func majalRailRefresh(_ action: @escaping () -> Void) -> some View { modifier(MajalRailRefresh(action: action)) } }
+#else
+extension View { func majalRailRefresh(_ action: @escaping () -> Void) -> some View { self } }
+#endif
 
 /// A failed action, inline; the screen stays as it was.
 struct MajalBanner: View {

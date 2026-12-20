@@ -1,4 +1,4 @@
-// DuoLayoutRules.swift — iPhone Duo layout rules v1.0 (owner, 11 Dec 2026).
+// DuoLayoutRules.swift — iPhone Duo layout rules v1.1 (owner, 20 Dec 2026).
 // ONE FILE, COPIED VERBATIM INTO EVERY APP. Do not edit it in a single app:
 // change the rules version and copy it to all of them (apple/duo-check.sh fails otherwise).
 import Foundation
@@ -10,11 +10,17 @@ import WebKit
 
 /// The numbers (rules ق1–ق3, ق17, ق19). Foundation only, so it is testable anywhere.
 public enum DuoLayoutRules {
-    public static let version = "1.0"
+    public static let version = "1.1"
     public static let railCapsuleWidth: Double = 48
     public static let railColumnWidth: Double = 84
     public static let capsuleGap: Double = 29
     public static let maxTabs = 5
+    /// v1.1 (ق1b): the same rail in EVERY Duo posture. Capsule 48, 24 from the edge, 12 from the page.
+    public static let railEdgeGap: Double = 24
+    public static let railPageGap: Double = 12
+    public static let railTabStep: Double = 50
+    public static let railButton: Double = 44
+    public static let railClearance: Double = 12
     public static let maxRailActions = 2
     public static let spacing: [Double] = [4, 8, 12, 16, 24]
     public static let radii: [Double] = [8, 14, 20]
@@ -156,6 +162,182 @@ private struct DuoMenuBarModifier<Trailing: View>: ViewModifier {
             }
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+}
+
+// MARK: - v1.1 rail drawn by the app (iPhone Duo open, any orientation)
+
+/// One destination in the rail's tab capsule.
+public struct DuoRailTab: Identifiable {
+    public let id: String
+    public let symbol: String
+    public let label: String
+    public let badge: Int
+    public init(id: String, symbol: String, label: String, badge: Int = 0) {
+        self.id = id; self.symbol = symbol; self.label = label; self.badge = badge
+    }
+}
+
+/// Where the rail may start: below whatever the system reserves in its column (clock, battery, camera island).
+/// UIKit is the source of truth (`reservedRegions`, iOS 27.1+); older systems fall back to the safe area.
+public struct DuoRailInsets: Equatable {
+    public var top: CGFloat = 0
+    public var bottom: CGFloat = 0
+    public init(top: CGFloat = 0, bottom: CGFloat = 0) { self.top = top; self.bottom = bottom }
+}
+
+public struct DuoRailProbe: UIViewRepresentable {
+    @Binding var insets: DuoRailInsets
+    public init(insets: Binding<DuoRailInsets>) { _insets = insets }
+    public func makeUIView(context: Context) -> Probe { Probe { insets = $0 } }
+    public func updateUIView(_ uiView: Probe, context: Context) {}
+
+    public final class Probe: UIView {
+        let report: (DuoRailInsets) -> Void
+        private var last: DuoRailInsets?
+        init(report: @escaping (DuoRailInsets) -> Void) {
+            self.report = report
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
+        }
+        required init?(coder: NSCoder) { fatalError() }
+
+        public override func didMoveToWindow() {
+            super.didMoveToWindow()
+            setNeedsLayout()
+        }
+
+        public override func layoutSubviews() {
+            super.layoutSubviews()
+            let bounds = self.bounds
+            let column = CGFloat(DuoLayoutRules.railColumnWidth)
+            var top = safeAreaInsets.top
+            var bottom = safeAreaInsets.bottom
+            if #available(iOS 27.1, *), let root = window?.rootViewController?.view ?? window {
+                // Asked of the window's root, like the page's own geometry bridge: a small nested view gets no regions.
+                // The probe may sit inside the safe area, so test against the root's bounds, not its own.
+                let rootBounds = root.bounds
+                for region in root.reservedRegions(kind: .occlusion) where region.isActive {
+                    let r: CGRect = region.frame.intersection(rootBounds)
+                    guard r.width > 0, r.height > 0, r.maxX > rootBounds.maxX - column else { continue }
+                    // Anything in the top half pushes the rail down; anything in the bottom half pushes it up.
+                    if r.midY < rootBounds.midY { top = max(top, convert(r, from: root).maxY) }
+                    else { bottom = max(bottom, bounds.maxY - convert(r, from: root).minY) }
+                }
+            }
+            let value = DuoRailInsets(top: top, bottom: bottom)
+            if value == last { return }
+            last = value
+            DispatchQueue.main.async { [report] in report(value) }
+        }
+    }
+}
+
+private struct DuoRailGlass: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular, in: Capsule())
+        } else {
+            content.background(.regularMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5))
+        }
+    }
+}
+
+/// The rail itself: two capsules (commands above, tabs below), always the same, in every tab (ق4).
+/// Placed by `DuoRailShell`; knows nothing about the app.
+public struct DuoRail<Commands: View>: View {
+    let tabs: [DuoRailTab]
+    let selection: String
+    let select: (String) -> Void
+    let insets: DuoRailInsets
+    let commands: () -> Commands
+
+    public init(tabs: [DuoRailTab], selection: String, insets: DuoRailInsets,
+                select: @escaping (String) -> Void, @ViewBuilder commands: @escaping () -> Commands) {
+        self.tabs = tabs; self.selection = selection; self.insets = insets
+        self.select = select; self.commands = commands
+    }
+
+    public var body: some View {
+        // Exactly the closed rail: commands right under the system's reserved column, tabs at the bottom.
+        VStack(spacing: 0) {
+            VStack(spacing: 4) { commands() }
+                .buttonStyle(DuoRailButtonStyle())
+                .padding(.vertical, 6)
+                .frame(width: DuoLayoutRules.railCapsuleWidth)
+                .modifier(DuoRailGlass())
+            Spacer(minLength: CGFloat(DuoLayoutRules.capsuleGap))
+            VStack(spacing: 6) {
+                ForEach(tabs.prefix(DuoLayoutRules.maxTabs)) { tab in
+                    Button { select(tab.id) } label: {
+                        Image(systemName: tab.symbol)
+                            .font(.system(size: 20, weight: .semibold))
+                            .frame(width: DuoLayoutRules.railButton, height: DuoLayoutRules.railTabStep - 2)
+                            .background(Capsule().fill(tab.id == selection ? AnyShapeStyle(.tint.opacity(0.18)) : AnyShapeStyle(Color.clear)))
+                            .overlay(alignment: .topTrailing) {
+                                if tab.badge > 0 { Circle().fill(Color.red).frame(width: 9, height: 9).offset(x: -4, y: 6) }
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(tab.id == selection ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.primary.opacity(0.75)))
+                    .accessibilityLabel(tab.label)
+                    .accessibilityAddTraits(tab.id == selection ? [.isSelected, .isButton] : .isButton)
+                }
+            }
+            .padding(.vertical, 5)
+            .frame(width: DuoLayoutRules.railCapsuleWidth)
+            .modifier(DuoRailGlass())
+        }
+        .padding(.top, insets.top + CGFloat(DuoLayoutRules.railEdgeGap))
+        .padding(.bottom, max(CGFloat(DuoLayoutRules.railEdgeGap), insets.bottom + CGFloat(DuoLayoutRules.railClearance)))
+        .frame(width: CGFloat(DuoLayoutRules.railColumnWidth), alignment: .center)
+    }
+}
+
+private struct DuoRailButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 18, weight: .semibold))
+            .frame(width: CGFloat(DuoLayoutRules.railButton), height: CGFloat(DuoLayoutRules.railButton))
+            .contentShape(Rectangle())
+            .foregroundStyle(.tint)
+            .opacity(configuration.isPressed ? 0.5 : 1)
+    }
+}
+
+/// Page on the left, rail column on the right — physically, whatever the language direction.
+/// Full-bleed: the rail column sits where the system reserved its clock column, below the clock.
+public struct DuoRailShell<Page: View, Commands: View>: View {
+    let tabs: [DuoRailTab]
+    let selection: String
+    let select: (String) -> Void
+    let page: () -> Page
+    let commands: () -> Commands
+    @State private var insets = DuoRailInsets()
+    @Environment(\.layoutDirection) private var direction
+
+    public init(tabs: [DuoRailTab], selection: String, select: @escaping (String) -> Void,
+                @ViewBuilder page: @escaping () -> Page, @ViewBuilder commands: @escaping () -> Commands) {
+        self.tabs = tabs; self.selection = selection; self.select = select
+        self.page = page; self.commands = commands
+    }
+
+    public var body: some View {
+        HStack(spacing: 0) {
+            page()
+                .environment(\.layoutDirection, direction)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.trailing, CGFloat(DuoLayoutRules.railPageGap))
+            DuoRail(tabs: tabs, selection: selection, insets: insets, select: select,
+                    commands: { commands().environment(\.layoutDirection, direction) })
+                .frame(maxHeight: .infinity)
+        }
+        // Physical layout: page left, rail right. Only the right edge is full-bleed (the reserved clock column).
+        // Order matters: the safe-area edge must be read in the same (left-to-right) direction as the HStack.
+        .ignoresSafeArea(.container, edges: .trailing)
+        .background(DuoRailProbe(insets: $insets))
+        .environment(\.layoutDirection, .leftToRight)
     }
 }
 
