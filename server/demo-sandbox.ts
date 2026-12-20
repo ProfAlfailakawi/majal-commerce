@@ -44,7 +44,7 @@ export function createDemoIdSigner(secret?: string) {
   };
 }
 export const DEMO_TTL_MS = 30 * 60_000;
-export const DEMO_MAX_SANDBOXES = 40;
+export const DEMO_MAX_SANDBOXES = 60;
 
 export const DEMO_BLOCKED_MESSAGE = 'هذه العملية غير متاحة في البيئة التجريبية المعزولة.';
 
@@ -90,16 +90,25 @@ export function createDemoRegistry(options: DemoRegistryOptions = {}) {
     for (const [id, box] of [...sandboxes]) if (box.expiresAt <= t) await destroy(id);
   }
 
+  async function evictOldest() {
+    let oldest: string | undefined, at = Infinity;
+    for (const [key, box] of sandboxes) if (box.expiresAt < at) { at = box.expiresAt; oldest = key; }
+    if (oldest) await destroy(oldest); else sandboxes.clear();
+  }
+
   async function create(id: string): Promise<boolean> {
     // لا يُحجز شيء لمعرّف لم يصدره الخادم.
     if (!signer.verify(id)) return false;
     await sweep();
     const existing = sandboxes.get(id);
     if (existing) { existing.expiresAt = now() + ttlMs; return true; }
-    if (sandboxes.size >= maxSandboxes) return false;
+    // الصندوق ممتلئ: يُطرد الأقدم نشاطًا (الأقرب انتهاءً) بدل رفض الداخل الجديد، فلا يستطيع عنوانان
+    // حجز كل الأماكن وحجب مراجعي المتاجر؛ الجلسات النشطة تجدّد مهلتها فلا تكون الأقدم.
+    while (sandboxes.size >= maxSandboxes) await evictOldest();
     const db = await open();
     // قد يسبقنا طلب متزامن بالمعرّف نفسه.
-    if (sandboxes.has(id) || sandboxes.size >= maxSandboxes) { await db.close(); return sandboxes.has(id); }
+    if (sandboxes.has(id)) { await db.close(); return true; }
+    while (sandboxes.size >= maxSandboxes) await evictOldest();
     sandboxes.set(id, { db, expiresAt: now() + ttlMs, createdAt: now() });
     return true;
   }

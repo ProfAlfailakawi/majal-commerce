@@ -2,11 +2,11 @@ import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto
 import { Request, Response, Router } from 'express';
 import { AuthConfig, AuthenticatedRequest, requireAuth, requireCsrf } from './auth';
 import { MajalDatabase, withTransaction } from './database';
-import { releaseOrderReservation } from './checkout';
+import { releaseOrderReservation, reserveBranchStock } from './checkout';
 import { appendLedgerEntry } from './ledger';
 import { isKillSwitchEngaged } from './kill-switch';
 
-import { SURFACE, launchParties, notify } from './notify';
+import { SURFACE, launchParties, notify, notifyAdmins } from './notify';
 
 export type PaymentIntentStatus =
   | 'PENDING_PROVIDER'
@@ -25,6 +25,8 @@ export interface PaymentCreateInput {
   customerReference: string;
   idempotencyKey: string;
   returnUrl: string;
+  /** ISO instant after which the provider invoice must no longer be payable (the 15-minute stock hold). */
+  expiresAt?: string;
 }
 
 export interface PaymentCreateResult {
@@ -60,6 +62,13 @@ class DisabledPaymentGateway implements PaymentGateway {
   }
 }
 
+
+/** MyFatoorah reads ExpiryDate in Kuwait local time (UTC+3, no DST), without a zone suffix. */
+export function kuwaitLocalIso(iso: string) {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) throw new Error('INVALID_EXPIRY');
+  return new Date(t + 3 * 3_600_000).toISOString().slice(0, 19);
+}
 
 function paymentSafeEqual(actual: string, expected: string) {
   const a = Buffer.from(actual);
@@ -109,7 +118,8 @@ class MyFatoorahGateway implements PaymentGateway {
         DisplayCurrencyIso: 'KWD',
         Language: 'AR',
         CustomerReference: input.orderPublicId,
-        UserDefinedField: input.intentId
+        UserDefinedField: input.intentId,
+        ...(input.expiresAt ? { ExpiryDate: kuwaitLocalIso(input.expiresAt) } : {})
       }),
       signal: AbortSignal.timeout(12_000)
     });
@@ -406,10 +416,16 @@ const allowedTransitions: Record<PaymentIntentStatus, PaymentIntentStatus[]> = {
   REDIRECT_REQUIRED: ['AUTHORIZED', 'PAID', 'FAILED', 'CANCELLED'],
   AUTHORIZED: ['PAID', 'FAILED', 'CANCELLED'],
   PAID: ['REFUNDED'],
-  FAILED: [],
-  CANCELLED: [],
+  // A captured payment can still arrive after the hold expired or a failure was recorded
+  // (the customer paid just as the 15-minute window closed): that is handled as a late payment,
+  // never rejected, because the money has already left the customer.
+  FAILED: ['PAID'],
+  CANCELLED: ['PAID'],
   REFUNDED: []
 };
+
+/** failure_code written on an intent whose money was captured after its order was released. */
+export const LATE_PAYMENT_REFUND_DUE = 'LATE_PAYMENT_REFUND_DUE';
 
 /** Notification wording only (2026-12-19): launch, units and amount when known; the old generic line otherwise. */
 function paidOrderText(launchTitle: string, units: unknown, totalFils: unknown) {
@@ -420,8 +436,31 @@ function paidOrderText(launchTitle: string, units: unknown, totalFils: unknown) 
   return { title: `طلب مدفوع | ${name} · ${u} وحدات · ${amount} د.ك`, body: `وصل طلب مدفوع على «${launchTitle}»: ${u} وحدات بمبلغ ${amount} د.ك.` };
 }
 
+type AccrualOrder = { id: string; launch_id: string; units: number | string; unit_price_fils: number | string };
+async function createAccrualIfMissing(tx: MajalDatabase, order: AccrualOrder, now: string) {
+  const existingAccrual = await tx.prepare('SELECT id FROM accruals WHERE order_id = ? LIMIT 1').get<{ id: string }>(order.id);
+  if (existingAccrual) return;
+  const launch = await tx.prepare('SELECT collaboration_id FROM launches WHERE id = ?').get<{ collaboration_id: string }>(order.launch_id);
+  if (!launch) return;
+  const collab = await tx.prepare('SELECT creator_id FROM collaborations WHERE id = ?').get<{ creator_id: string }>(launch.collaboration_id);
+  const offer = await tx.prepare("SELECT creator_royalty_basis_points FROM offer_versions WHERE collaboration_id = ? AND status = 'ACCEPTED' ORDER BY version_number DESC LIMIT 1").get<{ creator_royalty_basis_points: number | string }>(launch.collaboration_id);
+  if (!collab || !offer) return;
+  // The accrual starts PENDING: it becomes ELIGIBLE for settlement only once the establishment marks the
+  // order fulfilled, so a creator is never paid for an order that was not delivered. A refund reverses it.
+  // Royalty base is the product sale only; the delivery fee is not creator revenue.
+  const orderTotal = Number(order.units) * Number(order.unit_price_fils);
+  const royaltyFils = Math.round((orderTotal * Number(offer.creator_royalty_basis_points)) / 10_000);
+  await tx.prepare(`
+    INSERT INTO accruals(id, order_id, creator_id, amount_fils, status, created_at, updated_at)
+    VALUES(?, ?, ?, ?, 'PENDING', ?, ?)
+  `).run(`acc_${randomUUID()}`, order.id, collab.creator_id, royaltyFils, now, now);
+}
+
 export async function applyVerifiedPaymentEvent(db: MajalDatabase, event: VerifiedPaymentEvent, rawBody: Buffer) {
   const result = await applyVerifiedPaymentEventInner(db, event, rawBody);
+  if (!('duplicate' in result && result.duplicate) && (result as { lateRefundDue?: boolean }).lateRefundDue) {
+    await notifyAdmins(db, 'late-payment', 'دفعة متأخرة تحتاج استرجاعًا', 'وصلت دفعة بعد انتهاء مهلة الحجز ونفد المخزون؛ الطلب ملغى والمبلغ محجوز بانتظار الاسترجاع من لوحة المزوّد.');
+  }
   // Told after the transaction commits, and only for the first delivery: a replayed webhook is a duplicate.
   if (!('duplicate' in result && result.duplicate) && event.status === 'PAID') {
     try {
@@ -469,38 +508,38 @@ async function applyVerifiedPaymentEventInner(db: MajalDatabase, event: Verified
     if (intent.status !== event.status && !allowedTransitions[intent.status].includes(event.status)) throw new Error('INVALID_PAYMENT_STATE_TRANSITION');
 
     const now = new Date().toISOString();
+    const late = event.status === 'PAID' && (intent.status === 'CANCELLED' || intent.status === 'FAILED');
+    let lateRefundDue = false;
     if (intent.status !== event.status) {
       await tx.prepare('UPDATE payment_intents SET status = ?, updated_at = ? WHERE id = ?').run(event.status, now, intent.id);
       // Commit money movement to the tamper-evident ledger in the SAME transaction as the
       // state change: a captured payment is +in, a refund is -out. Because the webhook
       // receipt is unique per (provider,eventId), this append happens exactly once per event.
       if (event.status === 'PAID') {
-        await appendLedgerEntry(tx, { scope: 'PAYMENT', entryType: 'PAYMENT_CAPTURED', entityType: 'PAYMENT_INTENT', entityId: intent.id, amountFils: intent.amount_fils, currency: 'KWD', occurredAt: now, meta: { provider: event.provider, eventId: event.eventId } });
-        const order = await tx.prepare('SELECT id, launch_id, total_fils, units, unit_price_fils FROM orders WHERE payment_intent_id = ? LIMIT 1').get<{ id: string; launch_id: string; total_fils: number | string; units: number | string; unit_price_fils: number | string }>(intent.id);
+        await appendLedgerEntry(tx, { scope: 'PAYMENT', entryType: 'PAYMENT_CAPTURED', entityType: 'PAYMENT_INTENT', entityId: intent.id, amountFils: intent.amount_fils, currency: 'KWD', occurredAt: now, meta: { provider: event.provider, eventId: event.eventId, ...(late ? { late: true } : {}) } });
+        const order = await tx.prepare('SELECT id, launch_id, branch_id, status, total_fils, units, unit_price_fils FROM orders WHERE payment_intent_id = ? LIMIT 1').get<{ id: string; launch_id: string; branch_id: string | null; status: string; total_fils: number | string; units: number | string; unit_price_fils: number | string }>(intent.id);
         if (order) {
-          await tx.prepare("UPDATE orders SET status = 'PAID', hold_expires_at = NULL, updated_at = ? WHERE id = ?").run(now, order.id);
-          const existingAccrual = await tx.prepare('SELECT id FROM accruals WHERE order_id = ? LIMIT 1').get<{ id: string }>(order.id);
-          if (!existingAccrual) {
-            const launch = await tx.prepare('SELECT collaboration_id FROM launches WHERE id = ?').get<{ collaboration_id: string }>(order.launch_id);
-            if (launch) {
-              const collab = await tx.prepare('SELECT creator_id FROM collaborations WHERE id = ?').get<{ creator_id: string }>(launch.collaboration_id);
-              const offer = await tx.prepare("SELECT creator_royalty_basis_points FROM offer_versions WHERE collaboration_id = ? AND status = 'ACCEPTED' ORDER BY version_number DESC LIMIT 1").get<{ creator_royalty_basis_points: number | string }>(launch.collaboration_id);
-              if (collab && offer) {
-                const royaltyBp = Number(offer.creator_royalty_basis_points);
-                // The accrual starts PENDING: it becomes ELIGIBLE for settlement only once the
-                // establishment marks the order fulfilled (POST /commerce/orders/:id/fulfil), so a
-                // creator is never paid for an order that was not delivered. A refund reverses it.
-                // Royalty base is the product sale only; the delivery fee is not creator revenue.
-                const orderTotal = Number(order.units) * Number(order.unit_price_fils);
-                const royaltyFils = Math.round((orderTotal * royaltyBp) / 10_000);
-                const accrualId = `acc_${randomUUID()}`;
-                await tx.prepare(`
-                  INSERT INTO accruals(id, order_id, creator_id, amount_fils, status, created_at, updated_at)
-                  VALUES(?, ?, ?, ?, 'PENDING', ?, ?)
-                `).run(accrualId, order.id, collab.creator_id, royaltyFils, now, now);
-              }
+          let settle = order.status === 'PENDING_PAYMENT';
+          if (late && order.status === 'CANCELLED') {
+            // Hold already released. Take the stock again atomically; if it is gone the money is parked
+            // (intent PAID + LATE_PAYMENT_REFUND_DUE, order stays cancelled) and operators are alerted.
+            const back = order.branch_id ? await reserveBranchStock(tx, order.launch_id, order.branch_id, Number(order.units), now) : 'RESERVED' as const;
+            if (back === 'RESERVED') {
+              const moved = await tx.prepare("UPDATE orders SET status = 'PAID', hold_expires_at = NULL, updated_at = ? WHERE id = ? AND status = 'CANCELLED'").run(now, order.id);
+              settle = moved.changes === 1;
+              if (settle) await tx.prepare('UPDATE payment_intents SET failure_code = NULL WHERE id = ?').run(intent.id);
             }
+            if (!settle) {
+              await tx.prepare('UPDATE payment_intents SET failure_code = ? WHERE id = ?').run(LATE_PAYMENT_REFUND_DUE, intent.id);
+              lateRefundDue = true;
+            }
+          } else if (settle) {
+            // PAID may only follow PENDING_PAYMENT: a stale or replayed event must never resurrect a
+            // fulfilled, refunded or otherwise settled order.
+            const moved = await tx.prepare("UPDATE orders SET status = 'PAID', hold_expires_at = NULL, updated_at = ? WHERE id = ? AND status = 'PENDING_PAYMENT'").run(now, order.id);
+            settle = moved.changes === 1;
           }
+          if (settle) await createAccrualIfMissing(tx, order, now);
         }
       } else if (event.status === 'REFUNDED') {
         await appendLedgerEntry(tx, { scope: 'REFUND', entryType: 'PAYMENT_REFUNDED', entityType: 'PAYMENT_INTENT', entityId: intent.id, amountFils: -intent.amount_fils, currency: 'KWD', occurredAt: now, meta: { provider: event.provider, eventId: event.eventId } });
@@ -523,7 +562,7 @@ async function applyVerifiedPaymentEventInner(db: MajalDatabase, event: Verified
       UPDATE payment_webhook_receipts SET processed = 1, processed_at = ?
       WHERE provider = ? AND provider_event_id = ?
     `).run(now, event.provider, event.eventId);
-    return { duplicate: false, processed: true, intentId: intent.id, status: event.status };
+    return { duplicate: false, processed: true, intentId: intent.id, status: event.status, ...(lateRefundDue ? { lateRefundDue: true } : {}) };
   });
 }
 
@@ -536,56 +575,9 @@ export function createPaymentRouter(db: MajalDatabase, authConfig: AuthConfig, r
     res.json({ ...registry.readiness, legalEffect: 'NONE_UNTIL_PROVIDER_VERIFIED' });
   });
 
-  router.post('/create-charge', authenticated, csrfProtected, async (req: AuthenticatedRequest, res) => {
-    if (!req.auth) return jsonError(res, 401, 'يلزم تسجيل الدخول.', 'AUTH_REQUIRED');
-    if (!registry.active.configured) return jsonError(res, 503, 'بوابة الدفع مجهزة برمجيًا لكنها غير مربوطة بمزوّد بعد.', 'PAYMENT_NOT_CONFIGURED');
-
-    const amountFils = parseKwdToFils(req.body?.amountKwd);
-    const orderPublicId = textValue(req.body?.orderPublicId, 6, 120);
-    const idempotencyKey = textValue(req.header('idempotency-key'), 16, 128);
-    if (!amountFils || !orderPublicId || !idempotencyKey) return jsonError(res, 400, 'المبلغ أو رقم الطلب أو مفتاح منع التكرار غير صالح.');
-
-    const existing = await db.prepare('SELECT * FROM payment_intents WHERE idempotency_key = ? LIMIT 1').get(idempotencyKey) as
-      | { id: string; order_public_id: string; amount_fils: number; status: string; checkout_url: string | null }
-      | undefined;
-    if (existing) {
-      if (existing.order_public_id !== orderPublicId || existing.amount_fils !== amountFils) {
-        return jsonError(res, 409, 'مفتاح منع التكرار مستخدم لطلب مختلف.', 'IDEMPOTENCY_CONFLICT');
-      }
-      return res.json({ intentId: existing.id, status: existing.status, checkoutUrl: existing.checkout_url, replayed: true });
-    }
-
-    const intentId = `pay_${randomUUID()}`;
-    const now = new Date().toISOString();
-    await db.prepare(`
-      INSERT INTO payment_intents(
-        id, order_public_id, user_id, provider, amount_fils, currency,
-        status, idempotency_key, created_at, updated_at
-      ) VALUES(?, ?, ?, ?, ?, 'KWD', 'PENDING_PROVIDER', ?, ?, ?)
-    `).run(intentId, orderPublicId, req.auth.user.id, registry.active.provider, amountFils, idempotencyKey, now, now);
-
-    try {
-      const result = await registry.active.createIntent({
-        intentId,
-        orderPublicId,
-        amountFils,
-        currency: 'KWD',
-        customerReference: req.auth.user.id,
-        idempotencyKey,
-        returnUrl: new URL(`/payment/return?order=${encodeURIComponent(orderPublicId)}`, process.env.APP_URL || `${req.protocol}://${req.get('host')}`).toString()
-      });
-      await db.prepare(`
-        UPDATE payment_intents
-        SET provider_reference = ?, status = ?, checkout_url = ?, updated_at = ?
-        WHERE id = ?
-      `).run(result.providerReference, result.status, result.checkoutUrl ?? null, new Date().toISOString(), intentId);
-      return res.status(201).json({ intentId, status: result.status, checkoutUrl: result.checkoutUrl ?? null });
-    } catch {
-      await db.prepare(`UPDATE payment_intents SET status = 'FAILED', failure_code = 'PROVIDER_CREATE_FAILED', updated_at = ? WHERE id = ?`)
-        .run(new Date().toISOString(), intentId);
-      return jsonError(res, 502, 'تعذّر إنشاء عملية الدفع لدى المزوّد.', 'PAYMENT_PROVIDER_ERROR');
-    }
-  });
+  // POST /create-charge was removed (2026-12-20): it let any signed-in user mint provider invoices for an
+  // amount and order id of their own choosing. Charges are created only by POST /api/v1/orders, which prices
+  // the order on the server from the accepted offer and reserves stock first.
 
   return router;
 }

@@ -145,7 +145,10 @@ test('enter issues a sandbox; cap, TTL expiry, reset and exit behave', async () 
     assert.match(body.sessionId, /^demo_[0-9a-f]{64}$/);
     assert.equal(body.sandbox, true);
     assert.equal((await enter()).status, 200);
-    assert.equal((await enter()).status, 503, 'cap reached');
+    // الممتلئ لا يرفض الداخل الجديد: يُطرد الأقدم نشاطًا، فلا يحجب عنوانان المراجعين.
+    assert.equal((await enter()).status, 200, 'full registry evicts the least recently used sandbox');
+    assert.equal(h.registry.size(), 2);
+    assert.equal(h.registry.has(body.sessionId), false, 'oldest sandbox was evicted');
 
     // انتهاء المهلة يحرّر مكانًا.
     clock += h.registry.ttlMs + 1;
@@ -213,7 +216,8 @@ test('forged and tampered ids are rejected before reserving anything; the cap ca
     assert.equal(await h.registry.create(forgedId()), false);
     // legitimate entries still fill the cap exactly, unaffected by the forged traffic
     for (let i = 0; i < 3; i++) assert.equal((await fetch(`${h.base}/api/v1/demo/enter`, { method: 'POST' })).status, 200);
-    assert.equal((await fetch(`${h.base}/api/v1/demo/enter`, { method: 'POST' })).status, 503);
+    assert.equal((await fetch(`${h.base}/api/v1/demo/enter`, { method: 'POST' })).status, 200, 'a full registry evicts the oldest instead of locking reviewers out');
+    assert.equal(h.registry.size(), 3);
   } finally { await h.close(); }
 });
 

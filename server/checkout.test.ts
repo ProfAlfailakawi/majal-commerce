@@ -239,6 +239,47 @@ test('expired holds and failed payments release reserved stock; PAID keeps it', 
   } finally { await h.close(); }
 });
 
+test('late payment after the hold expired is reinstated when stock remains, parked for refund when it does not; stale PAID never resurrects an order', async () => {
+  const h = await harness();
+  try {
+    const host = await hostSession(h);
+    await call(h, 'PUT', '/api/v1/commerce/launches/lch_k/branches/br_salmiya/stock', host, { capacityUnits: 1 });
+    const buyer = await register(h.baseUrl);
+    const refOf = async (orderId: string) => h.db.prepare('SELECT p.id, p.provider_reference, p.amount_fils FROM orders o JOIN payment_intents p ON p.id=o.payment_intent_id WHERE o.id=?').get<{ id: string; provider_reference: string; amount_fils: number }>(orderId);
+    const a = await (await order(h, buyer, { units: 1 })).json() as { order: { id: string } };
+    await h.db.prepare("UPDATE orders SET hold_expires_at='2000-01-01T00:00:00.000Z' WHERE id=?").run(a.order.id);
+    assert.equal(await expireStaleHolds(h.db), 1);
+    const ra = await refOf(a.order.id);
+    assert.equal((await h.db.prepare('SELECT status FROM payment_intents WHERE id=?').get<{ status: string }>(ra!.id))?.status, 'CANCELLED');
+
+    // Stock is free again: the late capture reinstates the order instead of being rejected.
+    const late = await applyVerifiedPaymentEvent(h.db, { provider: 'STUB', eventId: 'evt_late_a', providerReference: ra!.provider_reference, status: 'PAID', amountFils: Number(ra!.amount_fils), currency: 'KWD' }, Buffer.from('late-a'));
+    assert.equal((late as { lateRefundDue?: boolean }).lateRefundDue, undefined);
+    assert.equal((await h.db.prepare('SELECT status FROM orders WHERE id=?').get<{ status: string }>(a.order.id))?.status, 'PAID');
+    assert.equal(Number((await h.db.prepare("SELECT reserved_units FROM launch_branch_stock WHERE branch_id='br_salmiya'").get<{ reserved_units: number }>())?.reserved_units), 1);
+    assert.equal((await h.db.prepare('SELECT count(*) AS c FROM accruals WHERE order_id=?').get<{ c: number }>(a.order.id))?.c, 1);
+
+    // A different buyer's hold expires, the unit is sold to someone else meanwhile: money parked, admins alerted.
+    await h.db.prepare("UPDATE launch_branch_stock SET capacity_units=2 WHERE branch_id='br_salmiya'").run();
+    const b = await (await order(h, buyer, { units: 1 })).json() as { order: { id: string } };
+    await h.db.prepare("UPDATE orders SET hold_expires_at='2000-01-01T00:00:00.000Z' WHERE id=?").run(b.order.id);
+    await expireStaleHolds(h.db);
+    const c = await (await order(h, buyer, { units: 1 })).json() as { order: { id: string } };
+    assert.ok(c.order.id);
+    const rb = await refOf(b.order.id);
+    const parked = await applyVerifiedPaymentEvent(h.db, { provider: 'STUB', eventId: 'evt_late_b', providerReference: rb!.provider_reference, status: 'PAID', amountFils: Number(rb!.amount_fils), currency: 'KWD' }, Buffer.from('late-b'));
+    assert.equal((parked as { lateRefundDue?: boolean }).lateRefundDue, true);
+    assert.equal((await h.db.prepare('SELECT status FROM orders WHERE id=?').get<{ status: string }>(b.order.id))?.status, 'CANCELLED');
+    assert.equal((await h.db.prepare('SELECT failure_code FROM payment_intents WHERE id=?').get<{ failure_code: string }>(rb!.id))?.failure_code, 'LATE_PAYMENT_REFUND_DUE');
+    assert.equal(Number((await h.db.prepare("SELECT reserved_units FROM launch_branch_stock WHERE branch_id='br_salmiya'").get<{ reserved_units: number }>())?.reserved_units), 2, 'no phantom stock taken');
+
+    // A replayed/stale PAID on an already settled intent is a no-op, never an error.
+    const again = await applyVerifiedPaymentEvent(h.db, { provider: 'STUB', eventId: 'evt_late_a2', providerReference: ra!.provider_reference, status: 'PAID', amountFils: Number(ra!.amount_fils), currency: 'KWD' }, Buffer.from('late-a2'));
+    assert.equal((again as { processed?: boolean }).processed, true);
+    assert.equal((await h.db.prepare('SELECT count(*) AS c FROM accruals WHERE order_id=?').get<{ c: number }>(a.order.id))?.c, 1);
+  } finally { await h.close(); }
+});
+
 test('delivery fee is excluded from the creator royalty; statement splits price/commission/host share', async () => {
   const h = await harness();
   try {

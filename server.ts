@@ -41,6 +41,7 @@ import { secureStorageReadiness } from './server/secure-storage';
 import { closeRateLimitStore, initRateLimitStore, rateLimitBackend, rateLimitStore } from './server/rate-limit-store';
 import { staticCompression } from './server/static-compression';
 import { updatingPageCsp } from './server/updating-page';
+import { MAIN_CSP, inlineStyleHashSources } from './server/csp-style';
 
 dotenv.config({ quiet: true });
 installProcessSafetyHandlers();
@@ -85,6 +86,8 @@ interface BootState {
   readyAt?: string;
   failureCode?: string;
 }
+// <style> elements must be self-hosted or hash-pinned (boot splash in index.html); only style ATTRIBUTES keep 'unsafe-inline'.
+let inlineStyleHashes = '';
 const boot: BootState = { phase: 'BOOTING', startedAt: new Date().toISOString() };
 
 function safeStartupCode(error: unknown) {
@@ -400,6 +403,7 @@ async function initializeApplication(app: express.Express) {
   } else {
     const distPath = path.join(process.cwd(), 'dist'), indexPath = path.join(distPath, 'index.html');
     if (!fs.existsSync(indexPath)) throw new Error('Production client bundle is missing. Run npm run build first.');
+    inlineStyleHashes = inlineStyleHashSources(fs.readFileSync(indexPath, 'utf8'));
     // Gzip/brotli for the built client and the HTML shell only. Every API, webhook and health
     // route is registered above, so none of them reaches this middleware; its filter also
     // refuses /api, /internal, webhook paths and text/event-stream (server/static-compression.ts).
@@ -488,7 +492,7 @@ async function startServer() {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
       // fonts.googleapis.com serves only the @font-face stylesheet and fonts.gstatic.com
       // only the font binaries; neither can execute script under this policy.
-      res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://images.unsplash.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://orbitq8.web.app; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+      res.setHeader('Content-Security-Policy', MAIN_CSP.replace('__STYLE_HASHES__', inlineStyleHashes));
     }
     if (req.path.startsWith('/api/')) res.setHeader('Cache-Control', 'no-store');
     next();
