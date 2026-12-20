@@ -77,3 +77,12 @@
 @media (prefers-reduced-motion: reduce) {
   .before\:animate-\[surface-shimmer_1\.4s_infinite\]::before { animation: none; }
 }
+
+/* Portal tab strip: the row scrolls sideways on narrow screens, so the edge fades hint that more tabs wait there
+   instead of cutting the last label mid-word. Only where the strip actually overflows (not the wrapped grid layout). */
+@media (max-width: 639px) {
+  .majal-portal-tabs {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 1.25rem, #000 calc(100% - 1.75rem), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 1.25rem, #000 calc(100% - 1.75rem), transparent 100%);
+  }
+}

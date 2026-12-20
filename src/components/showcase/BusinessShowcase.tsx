@@ -1,5 +1,6 @@
 import React, { FormEvent, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { IS_DEMO_MODE } from '../../lib/runtime';
 import { BadgeCheck, Banknote, CalendarClock, ChevronLeft, Eye, FileUp, Gift, Handshake, Info, Layers, Megaphone, MapPin, MessageCircle, Phone, ShieldCheck, Store, TrendingUp, X } from 'lucide-react';
 import type { AdAccent, AdSlot, BusinessListing, BusinessSector, SurfaceType } from '../../types/majal';
 import { AD_AUDIENCES, AD_AUDIENCE_LABEL, AD_TOPICS } from '../../lib/adAudience';
@@ -249,10 +250,12 @@ export const BusinessShowcase: React.FC<{ onSurfaceChange: (surface: SurfaceType
         ))}
       </section>
 
+      {!IS_DEMO_MODE && (
       <section className="majal-leaf-aside rounded-3xl border border-gold-300/20 bg-gold-500/[0.05] p-6 sm:p-8 grid md:grid-cols-[1fr_auto] gap-5 items-center">
         <div className="space-y-2"><h2 className="text-lg font-black flex items-center gap-2"><Store className="w-5 h-5 text-gold-300" aria-hidden="true" />جرّب مجال بكامل تفاصيله</h2><p className="text-xs sm:text-sm text-slate-300 leading-7">مبدعون ومنشآت وموردون وسوق في مكان واحد. ادخل واستكشف كيف نحوّل الوصفة إلى منتج تجاري.</p></div>
         <div className="flex flex-wrap gap-3"><button type="button" onClick={() => onSurfaceChange('CONSUMER')} className="px-5 py-3 rounded-xl bg-gold-500 text-slate-950 text-sm font-black">استكشف السوق</button><button type="button" onClick={() => onSurfaceChange('PUBLIC')} className="px-5 py-3 rounded-xl glass-card border border-slate-700/60 text-sm font-semibold">عن مجال</button></div>
       </section>
+      )}
 
       <section className="majal-leaf-aside flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4">
         <div className="flex items-center gap-3"><Megaphone className="w-5 h-5 text-gold-300" aria-hidden="true" /><p className="text-xs text-slate-300 leading-6">هل تمثل شركة؟ اعرض دعايتك أمام مبدعين ومنشآت وزبائن مجال، بوسم «إعلان» واضح وتقرير بأرقامك. الأسعار نتفق عليها معك.</p></div>
