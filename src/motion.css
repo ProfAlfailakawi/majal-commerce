@@ -71,3 +71,9 @@
 @media print {
   [data-reveal] { opacity: 1 !important; transform: none !important; animation: none !important; }
 }
+
+/* SurfaceFallback shimmer (moved out of an inline <style> so the CSP can drop 'unsafe-inline' for style elements). */
+@keyframes surface-shimmer { 100% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .before\:animate-\[surface-shimmer_1\.4s_infinite\]::before { animation: none; }
+}
