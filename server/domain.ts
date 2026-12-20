@@ -1,4 +1,5 @@
 import { notifyCreatorFollowers } from './commerce-ops';
+import { readPolicy } from './admin-overview';
 import { SURFACE, HOST_PRODUCT, collaborationSides, creatorUserId, notify, notifyAdmins, orgMemberIds } from './notify';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { Response, Router } from 'express';
@@ -883,7 +884,7 @@ export function createDomainRouter(db: MajalDatabase, authConfig: AuthConfig) {
   router.post('/collaborations/:id/offers', async (req: AuthenticatedRequest,res)=>{
     try { const col=await ensureCollabParty(db,req,req.params.id); if(!col)return jsonError(res,403,'التعاون غير متاح.','FORBIDDEN');
       if(!canActOnOffers(req,col))return jsonError(res,403,OFFER_PERMISSION_MESSAGE,'FORBIDDEN');
-      const price=integer(req.body?.sellingPriceFils,1,50_000_000), royalty=integer(req.body?.creatorRoyaltyBasisPoints,0,10_000), platform=integer(req.body?.platformFeeBasisPoints,0,3_000);
+      const price=integer(req.body?.sellingPriceFils,1,50_000_000), royalty=integer(req.body?.creatorRoyaltyBasisPoints,0,10_000), platform=integer(req.body?.platformFeeBasisPoints,0,(await readPolicy(db)).platformFeeCapPercent*100);
       if(price===undefined||royalty===undefined||platform===undefined||royalty+platform>=10_000)return jsonError(res,400,'شروط العرض غير صالحة.','INVALID_OFFER');
       const result=await withIdempotency(db,req,'OFFER_CREATE',async()=>withTransaction(db,async tx=>{
         const max=await tx.prepare('SELECT MAX(version_number) AS max_version FROM offer_versions WHERE collaboration_id=?').get<{max_version:number|string|null}>(col.id); const version=Number(max?.max_version||0)+1, id=`off_${randomUUID()}`, created=now();

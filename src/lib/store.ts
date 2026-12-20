@@ -113,6 +113,8 @@ export class Store {
     complianceWarningDays: 30,
     strongMatchThreshold: 85,
     settlementCycleDays: 30,
+    paymentHoldMinutes: 15,
+    platformFeeCapPercent: 30,
     updatedAt: new Date().toISOString(),
     updatedBy: 'system-default'
   };
@@ -1760,7 +1762,7 @@ export class Store {
     return batch;
   }
 
-  public updatePlatformPolicy(patch: Partial<Pick<PlatformPolicy, 'platformFeePercent' | 'recipeGrantDays' | 'maxOrderUnits' | 'complianceWarningDays' | 'strongMatchThreshold' | 'settlementCycleDays'>>) {
+  public updatePlatformPolicy(patch: Partial<Pick<PlatformPolicy, 'platformFeePercent' | 'recipeGrantDays' | 'maxOrderUnits' | 'complianceWarningDays' | 'strongMatchThreshold' | 'settlementCycleDays' | 'paymentHoldMinutes' | 'platformFeeCapPercent'>>) {
     if (!IS_DEMO_MODE) return this.fail('سياسة المنصة الإنتاجية لا تتغير إلا عبر API السوبر أدمن مع سجل التدقيق.');
     if (!hasPermission(this.activeUser, 'CHANGE_PLATFORM_POLICY')) return this.fail('تغيير سياسات المنصة محصور بالسوبر أدمن.');
     const next = { ...this.policy, ...patch };
@@ -1770,6 +1772,8 @@ export class Store {
     if (next.complianceWarningDays < 1 || next.complianceWarningDays > 120) return this.fail('نافذة تحذير الامتثال يجب أن تكون بين يوم و120 يومًا.');
     if (next.strongMatchThreshold < 50 || next.strongMatchThreshold > 100) return this.fail('عتبة المطابقة القوية يجب أن تكون بين 50 و100.');
     if (next.settlementCycleDays < 1 || next.settlementCycleDays > 90) return this.fail('دورة التسوية يجب أن تكون بين يوم و90 يومًا.');
+    if (next.paymentHoldMinutes < 5 || next.paymentHoldMinutes > 60) return this.fail('مدة حجز الدفع يجب أن تكون بين 5 و60 دقيقة.');
+    if (next.platformFeeCapPercent < 1 || next.platformFeeCapPercent > 30) return this.fail('سقف عمولة المنصة يجب أن يكون بين 1% و30%.');
     this.policy = { ...next, updatedAt: new Date().toISOString(), updatedBy: this.activeUser.id };
     this.addAuditLog('PLATFORM_POLICY_CHANGED', 'PLATFORM_POLICY', 'global', `تحديث سياسة المنصة بواسطة ${this.activeUser.name}`);
     this.notify();

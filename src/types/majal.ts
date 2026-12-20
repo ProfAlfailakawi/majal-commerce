@@ -556,6 +556,8 @@ export interface PlatformPolicy {
   complianceWarningDays: number;
   strongMatchThreshold: number;
   settlementCycleDays: number;
+  paymentHoldMinutes: number;
+  platformFeeCapPercent: number;
   updatedAt: string;
   updatedBy: string;
 }

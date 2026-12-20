@@ -7,6 +7,7 @@ import { MajalDatabase } from './database';
  */
 
 /** Pending-payment hold: the reservation lives this long before the sweeper releases it. */
+/** Default only: the live value is the platform policy's paymentHoldMinutes (admin-overview.ts). */
 export const PAYMENT_HOLD_MINUTES = 15;
 
 /**

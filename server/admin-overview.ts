@@ -8,11 +8,15 @@ import { MajalDatabase } from './database';
 const n = (value: unknown) => Number(value ?? 0) || 0;
 
 export const POLICY_DEFAULTS = {
-  platformFeePercent: 5, recipeGrantDays: 90, maxOrderUnits: 20, complianceWarningDays: 30, strongMatchThreshold: 85, settlementCycleDays: 30
+  platformFeePercent: 5, recipeGrantDays: 90, maxOrderUnits: 20, complianceWarningDays: 30, strongMatchThreshold: 85, settlementCycleDays: 30,
+  /** Minutes an unpaid order holds its stock (was the constant PAYMENT_HOLD_MINUTES). */
+  paymentHoldMinutes: 15,
+  /** Highest platform fee an offer may carry, in percent (was the hard-coded 3000 basis points). The DB CHECK stays 30. */
+  platformFeeCapPercent: 30
 } as const;
 export type PolicyKey = keyof typeof POLICY_DEFAULTS;
 export const POLICY_LIMITS: Record<PolicyKey, [number, number]> = {
-  platformFeePercent: [0, 30], recipeGrantDays: [1, 365], maxOrderUnits: [1, 100], complianceWarningDays: [1, 120], strongMatchThreshold: [50, 100], settlementCycleDays: [1, 90]
+  platformFeePercent: [0, 30], recipeGrantDays: [1, 365], maxOrderUnits: [1, 100], complianceWarningDays: [1, 120], strongMatchThreshold: [50, 100], settlementCycleDays: [1, 90], paymentHoldMinutes: [5, 60], platformFeeCapPercent: [1, 30]
 };
 
 export async function readPolicy(db: MajalDatabase) {
@@ -20,7 +24,12 @@ export async function readPolicy(db: MajalDatabase) {
   const policy: Record<string, number> = { ...POLICY_DEFAULTS };
   let updatedAt = '', updatedBy = 'system-default';
   for (const r of rows) {
-    if (r.key in POLICY_DEFAULTS) policy[r.key] = n(r.value);
+    // A stored value outside its range (or not a number) is ignored: the default stands, never a broken limit.
+    if (r.key in POLICY_DEFAULTS) {
+      const v = Number(r.value);
+      const [lo, hi] = POLICY_LIMITS[r.key as PolicyKey];
+      if (Number.isFinite(v) && v >= lo && v <= hi) policy[r.key] = v;
+    }
     if (r.updated_at > updatedAt) { updatedAt = r.updated_at; updatedBy = r.updated_by_user_id ?? 'system-default'; }
   }
   return { ...policy, updatedAt: updatedAt || new Date(0).toISOString(), updatedBy } as Record<PolicyKey, number> & { updatedAt: string; updatedBy: string };
