@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { isTheme, isThemePref, nativeThemePref, prefFromStorage, resolveTheme } from './theme';
 
@@ -22,6 +23,12 @@ test('stored preference is read; the auto-written legacy "light" is not a choice
   assert.equal(prefFromStorage(store({ 'majal-theme': 'dark' })), 'dark');
   assert.equal(prefFromStorage(store({ 'majal-theme': 'contrast' })), 'contrast');
   assert.equal(prefFromStorage(store({ 'majal-theme-pref': 'neon' })), 'auto');
+});
+
+test('light is declared as "only light" so Safari Adaptive Dark Mode leaves it alone', () => {
+  for (const file of ['../../public/boot.js', './theme.ts']) {
+    assert.match(readFileSync(new URL(file, import.meta.url), 'utf8'), /'only light' : 'dark'/, file);
+  }
 });
 
 test('native shell receives auto / light / dark only', () => {

@@ -73,7 +73,7 @@ export function applyResolvedTheme(theme: MajalTheme) {
   if (theme === 'dark') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', theme);
   document.querySelectorAll('meta[name="theme-color"]').forEach(meta => meta.setAttribute('content', THEME_COLOR[theme]));
   const scheme = document.querySelector('meta[name="color-scheme"]');
-  if (scheme) scheme.setAttribute('content', theme === 'light' ? 'light' : 'dark');
+  if (scheme) scheme.setAttribute('content', theme === 'light' ? 'only light' : 'dark');
   syncStatusBar(theme);
 }
 

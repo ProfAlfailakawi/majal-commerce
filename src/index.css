@@ -805,7 +805,7 @@ textarea:disabled {
    persisted by src/lib/theme.ts. */
 :root { color-scheme: dark; }
 :root[data-theme='light'] {
-  color-scheme: light;
+  color-scheme: only light;
   --color-white: #0b1220;
   --color-slate-50: #0b1220;
   --color-slate-100: #111827;
