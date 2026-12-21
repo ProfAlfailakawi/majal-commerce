@@ -1,0 +1,54 @@
+name: Android release
+
+# قاعدة المالك (22 ديسمبر 2026): أي تحديث يحتاجه تطبيق أندرويد يُنفَّذ فيه ويُنشر، ولا يُنسى.
+#   في طلب الدمج: يفشل إن مسّ التغيير أندرويد بلا رقم إصدار أحدث من المنشور، أو تغيّر Apple بلا ذكر أندرويد.
+#   على main وأسبوعياً: بلاغ واحد مفتوح ما دام في main إصدار لم يصل Google Play، ويُغلق وحده بعد النشر.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+  push:
+    branches: [ main ]
+    paths:
+      - 'google/**'
+      - 'android/**'
+      - 'pubspec.yaml'
+      - '.github/scripts/android_release.py'
+      - '.github/workflows/android-release.yml'
+  schedule:
+    - cron: '20 5 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pull-request:
+    name: Android is updated too
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Check Android version and coverage
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: python3 -B .github/scripts/android_release.py pr
+
+  store-drift:
+    name: Google Play serves the version on main
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Compare with Google Play
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B .github/scripts/android_release.py drift
