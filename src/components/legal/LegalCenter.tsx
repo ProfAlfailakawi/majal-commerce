@@ -34,7 +34,7 @@ interface LegalDocument {
  * (Lemon Squeezy among them) require reachable Terms, Privacy and Refund URLs
  * before a store is approved.
  */
-const SUPPORT_EMAIL = 'support@majal.app';
+const SUPPORT_EMAIL = 'info@skygateeducation.com';
 
 const documents: LegalDocument[] = [
   {
