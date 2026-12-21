@@ -34,11 +34,11 @@
                     <Grid Grid.Row="1">
                         <controls:WebView2 x:Name="Web" />
                         <Border x:Name="LoadingOverlay" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
-                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14" MaxWidth="320" Margin="16">
                                 <ProgressRing IsActive="True" Width="34" Height="34"
                                     Foreground="{StaticResource BrandAccentBrush}" />
                                 <TextBlock x:Name="LoadingTitle" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                                <TextBlock Text="جارٍ فتح التطبيق بأمان" Opacity="0.68" HorizontalAlignment="Center" />
+                                <TextBlock Text="جارٍ فتح التطبيق بأمان" Opacity="0.68" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
                             </StackPanel>
                         </Border>
                         <Border x:Name="ErrorOverlay" Visibility="Collapsed" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
