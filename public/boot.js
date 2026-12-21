@@ -25,7 +25,7 @@
     var metas = document.querySelectorAll('meta[name="theme-color"]');
     for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', color);
     var scheme = document.querySelector('meta[name="color-scheme"]');
-    if (scheme) scheme.setAttribute('content', theme === 'light' ? 'light' : 'dark');
+    if (scheme) scheme.setAttribute('content', theme === 'light' ? 'only light' : 'dark');
   } catch (e) { /* tokens fall back to the stylesheet */ }
   // Interface language (keep in step with src/i18n/index.ts): Arabic and right-to-left unless the visitor chose English.
   try {
