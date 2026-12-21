@@ -2,7 +2,7 @@
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
     xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
     xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" IgnorableNamespaces="uap rescap">
-  <Identity Name="WindowsApp.Majal" Publisher="CN=WindowsPublisherPending" Version="1.0.0.0" />
+  <Identity Name="WindowsApp.Majal" Publisher="CN=WindowsPublisherPending" Version="1.0.16.0" />
   <Properties>
     <DisplayName>مجال</DisplayName>
     <PublisherDisplayName>Windows publisher identity pending</PublisherDisplayName>
