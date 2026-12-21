@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react';
  * book-spread CSS uses). «وضع الوقفة»: half open with a horizontal fold — the app shell sets
  * html[data-duo-stand] and fires `duo-stand`. Neither is ever true on another phone, an iPad or a desktop.
  */
-const BOOK_QUERY = 'screen and (min-width: 860px) and (max-width: 1000px) and (min-height: 500px) and (max-height: 760px) and (orientation: landscape)';
+const BOOK_QUERY = 'screen and (min-width: 840px) and (max-width: 1000px) and (min-height: 500px) and (max-height: 760px) and (orientation: landscape)';
 
 const isDuo = () => typeof document !== 'undefined' && document.documentElement.dataset.device === 'duo';
 
