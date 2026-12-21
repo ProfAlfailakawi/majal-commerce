@@ -2005,7 +2005,7 @@ body { container: majal-page / inline-size; }
 /* Held sideways inside the app, iOS can report a zero right inset while the clock sits in the top-right corner
    (duo-markers.ts then calls the side "right"): the clock column is kept there, and the left edge gives up the same
    width, so the leaves still meet at the window centre (owner notes 2026-11-26). */
-@media screen and (orientation: landscape) and (min-width: 860px) and (max-width: 1000px) and (min-height: 500px) and (max-height: 760px) {
+@media screen and (orientation: landscape) and (min-width: 840px) and (max-width: 1000px) and (min-height: 500px) and (max-height: 760px) {
   :root[data-device='duo'][data-shell='app'][data-widget-side='right'] {
     --duo-widget-w: max(0px, calc(84px - env(safe-area-inset-right, 0px))) !important;
     --duo-widget-gap: 0px !important;
@@ -2186,7 +2186,7 @@ html[data-device="duo"][data-shell="app"] { --duo-clock-end: max(244px, calc(var
 @media screen and (orientation: landscape) and (max-width: 1000px) and (min-height: 481px) {
   html[data-device="duo"][data-shell="app"] { --duo-clock-end: 124px; }
 }
-@media screen and (orientation: landscape) and (min-width: 860px) and (max-width: 1000px) and (min-height: 500px) and (max-height: 760px) {
+@media screen and (orientation: landscape) and (min-width: 840px) and (max-width: 1000px) and (min-height: 500px) and (max-height: 760px) {
   html[data-device="duo"][data-shell="app"][data-widget-side="right"] { --duo-col-r: max(env(safe-area-inset-right, 0px), 84px); }
 }
 @media screen and (orientation: portrait) and (max-width: 560px), screen and (orientation: landscape) and (max-width: 1000px) and (min-height: 421px) {
@@ -2737,3 +2737,8 @@ header.glass-nav.mj2-nav { background: transparent; border-bottom: 0; box-shadow
 .mj-date > input:disabled { cursor: not-allowed; }
 
 /* The assistant opens from the header; the narrow demo header also offers it in the identity menu. */
+
+/* شريط التوجيه على الدوو المغلق عرضاً كبسولةٌ واحدة: جملته لا تلاصق حافتها المستديرة. */
+@media screen and (orientation: landscape) and (max-width: 1000px) and (max-height: 480px) {
+  html[data-device="duo"] .majal-guide > div > div:first-child { padding-inline-start: 12px; }
+}
