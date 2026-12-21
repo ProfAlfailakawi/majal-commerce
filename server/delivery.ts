@@ -33,7 +33,7 @@ export async function sendResendEmail(to: string, title: string, body: string, i
       'content-type': 'application/json',
       'idempotency-key': idempotencyKey
     },
-    body: JSON.stringify({ from, to: [to], subject: title, text: body }),
+    body: JSON.stringify({ from, to: [to], reply_to: process.env.MAIL_REPLY_TO?.trim() || DEFAULT_REPLY_TO, subject: title, text: body }),
     signal: AbortSignal.timeout(12_000)
   });
   if (!response.ok) throw new Error(`RESEND_${response.status}`);
@@ -151,4 +151,7 @@ export function startNotificationDeliveryWorker(db: MajalDatabase) {
   };
   // Fast while visitors are around, once per IDLE_MS otherwise (lets the database sleep).
   return startAdaptiveLoop(tick, { activeMs: 5_000 });
-}
+}/** Replies go to the operator's mailbox: the sender address itself has no inbox. */
+const DEFAULT_REPLY_TO = 'info@skygateeducation.com';
+
+

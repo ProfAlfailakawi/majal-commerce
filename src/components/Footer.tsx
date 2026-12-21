@@ -16,7 +16,7 @@ interface FooterProps {
   onReplayOnboarding: () => void;
 }
 
-const SUPPORT_EMAIL = 'support@majal.app';
+const SUPPORT_EMAIL = 'info@skygateeducation.com';
 
 const legalLinks: { id: LegalDocumentId; label: string }[] = [
   { id: 'TERMS', label: tr('الشروط والأحكام') },
