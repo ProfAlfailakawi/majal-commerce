@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme-key="majal-theme-pref">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مجال — عرض الشراكة</title>
 <link rel="canonical" href="https://majal.web.app/presentation/majal-deck.html">
 <meta name="description" content="مجال — عرض الشراكة: من الفكرة إلى منتج تجاري حقيقي عبر منظومة احترافية واضحة الصلاحيات.">
@@ -23,644 +23,224 @@
 <meta name="twitter:description" content="من الفكرة إلى منتج تجاري حقيقي عبر منظومة احترافية واضحة الصلاحيات.">
 <meta name="twitter:image" content="https://majal.web.app/og-cover.jpg">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f4f6fa">
+<meta name="theme-color" content="#f7f4ec">
 <script src="/presentation/majal-deck-theme.js"></script>
 <link rel="stylesheet" href="/fonts/fonts.css">
-<style>
-:root{
-  --paper:#f4f6fa; --paper-2:#eef1f7; --card:#ffffff;
-  --ink:#101a2c; --body:#3b4a63; --muted:#56647c; --faint:#5d6a81;
-  --line:#e0e6ef; --line-2:#eef1f7;
-  --gold:#c7a55b; --gold-ink:#76591d; --gold-wash:#fbf3e2; --gold-edge:#e8d3a4;
-  --steel:#2f5aa8; --emerald:#14795a; --violet:#5b47a8; --magenta:#9c3a82; --cyan:#10708a;
-  --display:'Tajawal','Readex Pro','IBM Plex Sans Arabic',system-ui,sans-serif;
-  --body-f:'Tajawal','IBM Plex Sans Arabic','Readex Pro',system-ui,sans-serif;
-  --mono:'Tajawal','IBM Plex Mono',ui-monospace,monospace;
-  --pad:clamp(1.4rem,4.5vw,5.5rem);
-  --maxw:76rem;
-  --shadow:0 1px 2px rgba(16,26,44,.04), 0 8px 24px -12px rgba(16,26,44,.14);
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
-  margin:0; overflow-x:hidden; background:var(--paper); color:var(--body);
-  font-family:var(--body-f); font-weight:300; font-size:clamp(15px,1.02vw,17px); line-height:1.78;
-  -webkit-font-smoothing:antialiased;
-}
-body::before{
-  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
-  background:
-    radial-gradient(70rem 40rem at 92% -10%, rgba(199,165,91,.14), transparent 60%),
-    radial-gradient(60rem 38rem at 2% 105%, rgba(47,90,168,.07), transparent 58%);
-}
-
-/* deck mechanics */
-.deck{height:100vh; overflow-y:auto; scroll-snap-type:y proximity; position:relative; z-index:1; scrollbar-width:none}
-.deck::-webkit-scrollbar{display:none}
-.slide{
-  min-height:100vh; scroll-snap-align:start;
-  display:grid; align-content:center; gap:clamp(1.1rem,2.6vh,2.2rem);
-  padding:clamp(4.5rem,9vh,6.5rem) var(--pad) clamp(4rem,8vh,5.5rem);
-}
-.slide > *{width:100%; max-width:var(--maxw); margin-inline:auto}
-.slide.alt{background:var(--paper-2)}
-
-/* typography */
-h1,h2,h3{font-family:var(--display); font-weight:400; margin:0; text-wrap:balance; line-height:1.28; color:var(--ink)}
-h1{font-size:clamp(2.6rem,6.6vw,5.2rem); font-weight:300; letter-spacing:-.015em}
-h2{font-size:clamp(1.75rem,3.5vw,2.9rem); font-weight:300}
-h3{font-size:clamp(1rem,1.4vw,1.18rem); font-weight:500}
-p{margin:0; max-width:64ch}
-.lede{font-size:clamp(1.02rem,1.4vw,1.25rem); color:var(--body); line-height:1.85}
-.eyebrow{font-family:var(--body-f); font-size:.85rem; font-weight:700; letter-spacing:0;
-  color:var(--gold-ink); display:flex; align-items:center; gap:.85rem; margin:0}
-.eyebrow::after{content:""; height:1px; flex:1; background:linear-gradient(to left,var(--gold-edge),transparent)}
-.muted{color:var(--muted)} .faint{color:var(--faint); font-size:.85rem}
-em{font-style:normal; color:var(--gold-ink); font-weight:500}
-
-/* hero */
-.hero{align-content:center}
-.hero h1{margin-block:.5rem .1rem}
-.hero .latin{font-family:var(--mono); font-size:.78rem; letter-spacing:.55em; color:var(--gold-ink); direction:ltr}
-.hero-meta{display:flex; flex-wrap:wrap; gap:.5rem 2.2rem; font-family:var(--body-f); font-size:.85rem;
-  letter-spacing:0; color:var(--faint); padding-top:1.5rem; border-top:1px solid var(--line)}
-.pull{font-family:var(--display); font-weight:300; font-size:clamp(1.2rem,2.1vw,1.75rem);
-  color:var(--ink); line-height:1.6; border-inline-start:3px solid var(--gold); padding-inline-start:1.2rem; max-width:52ch}
-
-/* primitives */
-.grid{display:grid; gap:clamp(.9rem,1.7vw,1.5rem)}
-.g2{grid-template-columns:repeat(auto-fit,minmax(20rem,1fr))}
-.g3{grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
-.g4{grid-template-columns:repeat(auto-fit,minmax(12.5rem,1fr))}
-.panel{background:var(--card); border:1px solid var(--line); border-radius:12px;
-  padding:clamp(1.05rem,1.7vw,1.5rem); box-shadow:var(--shadow); display:grid; gap:.5rem; align-content:start}
-.panel p{font-size:.92rem; color:var(--body)}
-.panel.gold{background:var(--gold-wash); border-color:var(--gold-edge); box-shadow:none}
-
-.rows{display:grid; border-top:1px solid var(--line)}
-.row{display:grid; grid-template-columns:auto 1fr; gap:.25rem 1.4rem; align-items:baseline;
-  padding:clamp(.75rem,1.5vh,1.05rem) 0; border-bottom:1px solid var(--line)}
-.row .k{font-family:var(--body-f); font-weight:700; font-size:.8rem; letter-spacing:0; color:var(--gold-ink); padding-top:.3rem}
-.row .t{font-family:var(--display); font-weight:500; color:var(--ink)}
-.row .d{grid-column:2; color:var(--muted); font-size:.91rem}
-
-.surface{border-inline-start:2px solid var(--sc,var(--gold)); padding-inline-start:1.05rem; display:grid; gap:.35rem; align-content:start}
-.surface .who{font-family:var(--body-f); font-size:.75rem; letter-spacing:0; color:var(--faint)}
-.surface p{font-size:.88rem; color:var(--muted); line-height:1.7}
-
-/* figures */
-figure{margin:0; display:grid; gap:.7rem}
-figure svg{width:100%; height:auto; display:block}
-figcaption{font-size:.84rem; color:var(--muted); font-family:var(--body-f)}
-.fig-card{background:var(--card); border:1px solid var(--line); border-radius:14px;
-  padding:clamp(1rem,2vw,1.8rem); box-shadow:var(--shadow); overflow-x:auto}
-figure svg{direction:ltr}
-svg text{font-family:'Tajawal','IBM Plex Sans Arabic',system-ui,sans-serif; font-weight:400; direction:ltr}
-svg .mono{font-family:'Tajawal',monospace; letter-spacing:0}
-svg .ttl{font-family:'Tajawal','Readex Pro',system-ui,sans-serif; font-weight:700}
-
-/* cta */
-.cta{display:flex; flex-wrap:wrap; gap:1rem 2rem; align-items:center; padding-top:1.6rem; border-top:1px solid var(--line)}
-.cta a{text-decoration:none; font-family:var(--display); font-weight:500; padding:.72rem 1.7rem; border-radius:999px;
-  background:var(--cta-bg,var(--ink)); color:var(--cta-ink,#fff); transition:background .2s ease, transform .2s ease}
-.cta a:hover{background:var(--cta-hover,#1d2b44); transform:translateY(-1px)}
-.cta a.ghost{background:transparent; color:var(--gold-ink); border:1px solid var(--gold-edge)}
-.cta a.ghost:hover{background:var(--gold-wash); transform:none}
-a:focus-visible,button:focus-visible{outline:2px solid var(--gold-ink); outline-offset:3px; border-radius:6px}
-
-/* chrome */
-.rail{position:fixed; inset-inline-end:clamp(.8rem,1.9vw,1.7rem); inset-block:0; z-index:5;
-  display:flex; flex-direction:column; justify-content:center; gap:.65rem}
-.rail button{appearance:none; background:none; border:0; padding:.26rem 0; cursor:pointer}
-.rail i{display:block; width:1.5rem; height:2px; background:var(--rail,#c3ccdb); border-radius:2px; transition:background .3s, width .3s}
-.rail button[aria-current="true"] i{background:var(--gold-ink); width:2.5rem}
-.rail button:hover i{background:var(--gold)}
-@media (max-width:760px){.rail{display:none}}
-.counter{direction:ltr; position:fixed; inset-block-end:clamp(.9rem,2.2vh,1.6rem); inset-inline-start:clamp(1rem,2.6vw,2.1rem); z-index:5;
-  font-family:var(--mono); font-size:.75rem; letter-spacing:.1em; color:var(--faint)}
-.counter b{color:var(--gold-ink); font-weight:500}
-.brandmark{position:fixed; inset-block-start:clamp(.9rem,2.2vh,1.6rem); inset-inline-start:clamp(1rem,2.6vw,2.1rem); z-index:5;
-  display:flex; align-items:center; gap:.5rem; font-family:var(--display); font-size:.92rem; color:var(--ink)}
-
-
-/* ليلي: night ink + gold. Follows the device (media query) unless the visitor chose on majal.web.app
-   (majal-deck-theme.js sets data-theme). Only the figures are remapped; the brand mark is untouched. Print stays light. */
-@media screen{
-:root[data-theme="dark"]{
-  --paper:#0b1220; --paper-2:#0f172a; --card:#131c2d;
-  --ink:#f3ede0; --body:#c9d1de; --muted:#a7b2c4; --faint:#98a4b9;
-  --line:#26324a; --line-2:#1a2438;
-  --gold:#d4b46a; --gold-ink:#e8c880; --gold-wash:#1f1b12; --gold-edge:#5c4a24;
-  --steel:#8aa6da; --emerald:#5cc9a0; --violet:#b0a2ea; --magenta:#e09bcc; --cyan:#6cc8dd;
-  --shadow:0 1px 2px rgba(0,0,0,.35), 0 10px 28px -14px rgba(0,0,0,.7);
-  --cta-bg:#c7a55b; --cta-ink:#0b1220; --cta-hover:#e8c880; --rail:#33415c;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme]){
-  --paper:#0b1220; --paper-2:#0f172a; --card:#131c2d;
-  --ink:#f3ede0; --body:#c9d1de; --muted:#a7b2c4; --faint:#98a4b9;
-  --line:#26324a; --line-2:#1a2438;
-  --gold:#d4b46a; --gold-ink:#e8c880; --gold-wash:#1f1b12; --gold-edge:#5c4a24;
-  --steel:#8aa6da; --emerald:#5cc9a0; --violet:#b0a2ea; --magenta:#e09bcc; --cyan:#6cc8dd;
-  --shadow:0 1px 2px rgba(0,0,0,.35), 0 10px 28px -14px rgba(0,0,0,.7);
-  --cta-bg:#c7a55b; --cta-ink:#0b1220; --cta-hover:#e8c880; --rail:#33415c;
-  }
-}
-:root[data-theme="dark"]{color-scheme:dark}
-@media (prefers-color-scheme: dark){ :root:not([data-theme]){color-scheme:dark} }
-:root[data-theme="dark"] figure svg [fill="#101a2c"]{fill:#f3ede0}
-:root[data-theme="dark"] figure svg [stroke="#101a2c"]{stroke:#f3ede0}
-:root[data-theme="dark"] figure svg [fill="#6b7a94"]{fill:#a7b2c4}
-:root[data-theme="dark"] figure svg [fill="#3b4a63"]{fill:#c9d1de}
-:root[data-theme="dark"] figure svg [stroke="#e0e6ef"]{stroke:#2c3953}
-:root[data-theme="dark"] figure svg [stroke="#cdd6e3"]{stroke:#3a4760}
-:root[data-theme="dark"] figure svg [fill="#b6c1d2"]{fill:#4f5d78}
-:root[data-theme="dark"] figure svg [stroke="#b6c1d2"]{stroke:#4f5d78}
-:root[data-theme="dark"] figure svg [fill="#14795a"]{fill:#5cc9a0}
-:root[data-theme="dark"] figure svg [stroke="#14795a"]{stroke:#5cc9a0}
-:root[data-theme="dark"] figure svg [fill="#8a6a26"]{fill:#e8c880}
-:root[data-theme="dark"] figure svg [fill="#ffffff"]{fill:#131c2d}
-:root[data-theme="dark"] figure svg [fill="#fbf3e2"]{fill:#262013}
-:root[data-theme="dark"] figure svg [stroke="#e8d3a4"]{stroke:#6b5527}
-:root[data-theme="dark"] figure svg [fill="#f3e6c8"]{fill:#3a3018}
-:root[data-theme="dark"] figure svg [fill="#f4f6fa"]{fill:#0f172a}
-:root[data-theme="dark"] figure svg [fill="#eaf5f0"]{fill:#0f2a22}
-:root[data-theme="dark"] figure svg [fill="#c0392b"]{fill:#f08a7e}
-:root[data-theme="dark"] figure svg [stroke="#c0392b"]{stroke:#f08a7e}
-:root[data-theme="dark"] figure svg [fill="#9c3a82"]{fill:#e09bcc}
-:root[data-theme="dark"] figure svg [stroke="#9c3a82"]{stroke:#e09bcc}
-:root[data-theme="dark"] figure svg [fill="#2f5aa8"]{fill:#8aa6da}
-:root[data-theme="dark"] figure svg [stroke="#2f5aa8"]{stroke:#8aa6da}
-:root[data-theme="dark"] figure svg [fill="#10708a"]{fill:#6cc8dd}
-:root[data-theme="dark"] figure svg [stroke="#10708a"]{stroke:#6cc8dd}
-:root[data-theme="dark"] figure svg [fill="#5b47a8"]{fill:#b0a2ea}
-:root[data-theme="dark"] figure svg [stroke="#5b47a8"]{stroke:#b0a2ea}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme]) figure svg [fill="#101a2c"]{fill:#f3ede0}
-  :root:not([data-theme]) figure svg [stroke="#101a2c"]{stroke:#f3ede0}
-  :root:not([data-theme]) figure svg [fill="#6b7a94"]{fill:#a7b2c4}
-  :root:not([data-theme]) figure svg [fill="#3b4a63"]{fill:#c9d1de}
-  :root:not([data-theme]) figure svg [stroke="#e0e6ef"]{stroke:#2c3953}
-  :root:not([data-theme]) figure svg [stroke="#cdd6e3"]{stroke:#3a4760}
-  :root:not([data-theme]) figure svg [fill="#b6c1d2"]{fill:#4f5d78}
-  :root:not([data-theme]) figure svg [stroke="#b6c1d2"]{stroke:#4f5d78}
-  :root:not([data-theme]) figure svg [fill="#14795a"]{fill:#5cc9a0}
-  :root:not([data-theme]) figure svg [stroke="#14795a"]{stroke:#5cc9a0}
-  :root:not([data-theme]) figure svg [fill="#8a6a26"]{fill:#e8c880}
-  :root:not([data-theme]) figure svg [fill="#ffffff"]{fill:#131c2d}
-  :root:not([data-theme]) figure svg [fill="#fbf3e2"]{fill:#262013}
-  :root:not([data-theme]) figure svg [stroke="#e8d3a4"]{stroke:#6b5527}
-  :root:not([data-theme]) figure svg [fill="#f3e6c8"]{fill:#3a3018}
-  :root:not([data-theme]) figure svg [fill="#f4f6fa"]{fill:#0f172a}
-  :root:not([data-theme]) figure svg [fill="#eaf5f0"]{fill:#0f2a22}
-  :root:not([data-theme]) figure svg [fill="#c0392b"]{fill:#f08a7e}
-  :root:not([data-theme]) figure svg [stroke="#c0392b"]{stroke:#f08a7e}
-  :root:not([data-theme]) figure svg [fill="#9c3a82"]{fill:#e09bcc}
-  :root:not([data-theme]) figure svg [stroke="#9c3a82"]{stroke:#e09bcc}
-  :root:not([data-theme]) figure svg [fill="#2f5aa8"]{fill:#8aa6da}
-  :root:not([data-theme]) figure svg [stroke="#2f5aa8"]{stroke:#8aa6da}
-  :root:not([data-theme]) figure svg [fill="#10708a"]{fill:#6cc8dd}
-  :root:not([data-theme]) figure svg [stroke="#10708a"]{stroke:#6cc8dd}
-  :root:not([data-theme]) figure svg [fill="#5b47a8"]{fill:#b0a2ea}
-  :root:not([data-theme]) figure svg [stroke="#5b47a8"]{stroke:#b0a2ea}
-}
-}
-@media print{.rail,.counter,.brandmark{display:none} .deck{height:auto;overflow:visible} .slide{min-height:758px;page-break-after:always;break-inside:avoid}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto} *{transition:none!important}}
-</style>
+<link rel="stylesheet" href="/presentation/majal-deck.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-badge-check" viewBox="0 0 24 24"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76" /><path d="m16 9-5.5 5.5L8 12" /></symbol>
+<symbol id="i-badge-percent" viewBox="0 0 24 24"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76" /><path d="m15 9-6 6" /><path d="M9 9h.01" /><path d="M15 15h.01" /></symbol>
+<symbol id="i-banknote" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2" /><circle cx="12" cy="12" r="2" /><path d="M6 12h.01M18 12h.01" /></symbol>
+<symbol id="i-bell-ring" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M22 8c0-2.3-.8-4.3-2-6" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /><path d="M4 2C2.8 3.7 2 5.7 2 8" /></symbol>
+<symbol id="i-briefcase-business" viewBox="0 0 24 24"><path d="M12 12h.01" /><path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" /><path d="M22 13a18.15 18.15 0 0 1-20 0" /><rect width="20" height="14" x="2" y="6" rx="2" /></symbol>
+<symbol id="i-building-2" viewBox="0 0 24 24"><path d="M10 12h4" /><path d="M10 8h4" /><path d="M14 21v-3a2 2 0 0 0-4 0v3" /><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" /><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" /></symbol>
+<symbol id="i-calendar-range" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M16 2v3" /><path d="M3 9h18" /><path d="M8 2v3" /><path d="M17 13h-6" /><path d="M13 17H7" /><path d="M7 13h.01" /><path d="M17 17h.01" /></symbol>
+<symbol id="i-chef-hat" viewBox="0 0 24 24"><path d="M10 11v5" /><path d="M14 11v5" /><path d="M6 12.65c0-.457-.316-.844-.727-1.041A4 4 0 0 1 7.52 4.034a1.53 1.53 0 0 0 1.367-.547 4 4 0 0 1 6.225 0 1.53 1.53 0 0 0 1.367.547 4 4 0 0 1 2.248 7.575c-.411.197-.727.584-.727 1.04V19a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" /><path d="M6 16h12" /></symbol>
+<symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+<symbol id="i-coins" viewBox="0 0 24 24"><path d="M13.744 17.736a6 6 0 1 1-7.48-7.48" /><path d="M15 6h1v4" /><path d="m6.134 14.768.866-.5 2 3.464" /><circle cx="16" cy="8" r="6" /></symbol>
+<symbol id="i-credit-card" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2" /><line x1="2" x2="22" y1="10" y2="10" /><path d="M6 14h2" /></symbol>
+<symbol id="i-crown" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" /><path d="M5 21h14" /></symbol>
+<symbol id="i-file-down" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M12 18v-6" /><path d="m9 15 3 3 3-3" /></symbol>
+<symbol id="i-file-lock-2" viewBox="0 0 24 24"><path d="M4 9.8V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M9 17v-2a2 2 0 0 0-4 0v2" /><rect width="8" height="5" x="3" y="17" rx="1" /></symbol>
+<symbol id="i-file-signature" viewBox="0 0 24 24"><path d="M14.364 13.634a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506l4.013-4.009a1 1 0 0 0-3.004-3.004z" /><path d="M14.487 7.858A1 1 0 0 1 14 7V2" /><path d="M20 19.645V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l2.516 2.516" /><path d="M8 18h1" /></symbol>
+<symbol id="i-fingerprint" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" /><path d="M14 13.12c0 2.38 0 6.38-1 8.88" /><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" /><path d="M2 12a10 10 0 0 1 18-6" /><path d="M2 16h.01" /><path d="M21.8 16c.2-2 .131-5.354 0-6" /><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" /><path d="M8.65 22c.21-.66.45-1.32.57-2" /><path d="M9 6.8a6 6 0 0 1 9 5.2v2" /></symbol>
+<symbol id="i-flask-conical" viewBox="0 0 24 24"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /><path d="M6.453 15h11.094" /><path d="M8.5 2h7" /></symbol>
+<symbol id="i-git-compare-arrows" viewBox="0 0 24 24"><circle cx="5" cy="6" r="3" /><path d="M12 6h5a2 2 0 0 1 2 2v7" /><path d="m15 9-3-3 3-3" /><circle cx="19" cy="18" r="3" /><path d="M12 18H7a2 2 0 0 1-2-2V9" /><path d="m9 15 3 3-3 3" /></symbol>
+<symbol id="i-handshake" viewBox="0 0 24 24"><path d="m11 17 2 2a1 1 0 1 0 3-3" /><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" /><path d="m21 3 1 11h-2" /><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3" /><path d="M3 4h8" /></symbol>
+<symbol id="i-headset" viewBox="0 0 24 24"><path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z" /><path d="M21 16v2a4 4 0 0 1-4 4h-5" /></symbol>
+<symbol id="i-heart-pulse" viewBox="0 0 24 24"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" /><path d="M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27" /></symbol>
+<symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 22h14" /><path d="M5 2h14" /><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" /><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" /></symbol>
+<symbol id="i-key-round" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" /><circle cx="16.5" cy="7.5" r=".5" fill="currentColor" /></symbol>
+<symbol id="i-key-square" viewBox="0 0 24 24"><path d="M12.4 2.7a2.5 2.5 0 0 1 3.4 0l5.5 5.5a2.5 2.5 0 0 1 0 3.4l-3.7 3.7a2.5 2.5 0 0 1-3.4 0L8.7 9.8a2.5 2.5 0 0 1 0-3.4z" /><path d="m14 7 3 3" /><path d="m9.4 10.6-6.814 6.814A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814" /></symbol>
+<symbol id="i-lightbulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /><path d="M9 18h6" /><path d="M10 22h4" /></symbol>
+<symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M13 5h8" /><path d="M13 12h8" /><path d="M13 19h8" /><path d="m3 17 2 2 4-4" /><path d="m3 7 2 2 4-4" /></symbol>
+<symbol id="i-lock-keyhole" viewBox="0 0 24 24"><circle cx="12" cy="16" r="1" /><rect x="3" y="10" width="18" height="12" rx="2" /><path d="M7 10V7a5 5 0 0 1 10 0v3" /></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /><rect x="2" y="4" width="20" height="16" rx="2" /></symbol>
+<symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M21 8V5a2 2 0 0 0-2-2h-3" /><path d="M3 16v3a2 2 0 0 0 2 2h3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" /></symbol>
+<symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" /><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14" /><path d="M8 6v8" /></symbol>
+<symbol id="i-notebook-pen" viewBox="0 0 24 24"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4" /><path d="M2 6h4" /><path d="M2 10h4" /><path d="M2 14h4" /><path d="M2 18h4" /><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" /></symbol>
+<symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /><path d="M12 22V12" /><polyline points="3.29 7 12 12 20.71 7" /><path d="m7.5 4.27 9 5.15" /></symbol>
+<symbol id="i-package-open" viewBox="0 0 24 24"><path d="M12 22v-9" /><path d="M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.66 1.66 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z" /><path d="M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13" /><path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.64 1.64 0 0 0 1.63 0z" /></symbol>
+<symbol id="i-percent" viewBox="0 0 24 24"><line x1="19" x2="5" y1="5" y2="19" /><circle cx="6.5" cy="6.5" r="2.5" /><circle cx="17.5" cy="17.5" r="2.5" /></symbol>
+<symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></symbol>
+<symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18" /><path d="m19 8 3 8a5 5 0 0 1-6 0zV7" /><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1" /><path d="m5 8 3 8a5 5 0 0 1-6 0zV7" /><path d="M7 21h10" /></symbol>
+<symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2" ry="2" /><rect width="20" height="8" x="2" y="14" rx="2" ry="2" /><line x1="6" x2="6.01" y1="6" y2="6" /><line x1="6" x2="6.01" y1="18" y2="18" /></symbol>
+<symbol id="i-settings-2" viewBox="0 0 24 24"><path d="M14 17H5" /><path d="M19 7h-9" /><circle cx="17" cy="17" r="3" /><circle cx="7" cy="7" r="3" /></symbol>
+<symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></symbol>
+<symbol id="i-shopping-bag" viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0" /><path d="M3.103 6.034h17.794" /><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" /></symbol>
+<symbol id="i-signature" viewBox="0 0 24 24"><path d="m21 17-2.156-1.868A.5.5 0 0 0 18 15.5v.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1c0-2.545-3.991-3.97-8.5-4a1 1 0 0 0 0 5c4.153 0 4.745-11.295 5.708-13.5a2.5 2.5 0 1 1 3.31 3.284" /><path d="M3 21h18" /></symbol>
+<symbol id="i-sprout" viewBox="0 0 24 24"><path d="M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3" /><path d="M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4" /><path d="M5 21h14" /></symbol>
+<symbol id="i-stamp" viewBox="0 0 24 24"><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-6 0c0 2 1 2 1 3.5V13" /><path d="M20 15.5a2.5 2.5 0 0 0-2.5-2.5h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1z" /><path d="M5 22h14" /></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /></symbol>
+<symbol id="i-store" viewBox="0 0 24 24"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5" /><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244" /><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05" /></symbol>
+<symbol id="i-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2" /><path d="M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715" /><path d="M16 12a4 4 0 0 0-4-4" /><path d="m19 5-1.256 1.256" /><path d="M20 12h2" /></symbol>
+<symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2" /><line x1="12" x2="15" y1="14" y2="11" /><circle cx="12" cy="14" r="8" /></symbol>
+<symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
+<symbol id="i-truck" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /><path d="M15 18H9" /><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" /><circle cx="17" cy="18" r="2" /><circle cx="7" cy="18" r="2" /></symbol>
+<symbol id="i-unlink" viewBox="0 0 24 24"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13" /><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11" /><path d="M17 20v2" /><path d="M2 7h2" /><path d="M20 17h2" /><path d="M7 2v2" /></symbol>
+<symbol id="i-users-round" viewBox="0 0 24 24"><path d="M18 21a8 8 0 0 0-16 0" /><circle cx="10" cy="8" r="5" /><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3" /></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></symbol>
+</defs></svg>
+<canvas id="art" aria-hidden="true"></canvas>
+<div class="brand"><img src="/favicon.svg" alt="" width="26" height="26"><span>مجال</span></div>
+<main id="stage">
 
-<div class="brandmark" aria-hidden="true">
-  <svg width="20" height="20" viewBox="0 0 64 64" fill="none"><path d="M11 53 V33 A21 21 0 0 1 53 33 V53" stroke="#c7a55b" stroke-width="6.5" stroke-linecap="round"/><circle cx="32" cy="34" r="9" stroke="#c7a55b" stroke-width="6"/></svg>
-  <span>مجال</span>
-</div>
-<nav class="rail" aria-label="محطات العرض"></nav>
-<div class="counter" aria-hidden="true"><b id="cur">1</b> / <span id="tot"></span></div>
-
-<main class="deck" id="deck">
-
-<!-- 1 · الغلاف -->
-<section class="slide hero" data-label="الغلاف">
-  <div>
-    <svg width="92" height="92" viewBox="0 0 64 64" fill="none" role="img" aria-label="شعار مجال">
-      <defs><linearGradient id="hm" x1="1" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#8a6a26"/><stop offset="45%" stop-color="#c7a55b"/><stop offset="100%" stop-color="#e0be79"/></linearGradient></defs>
-      <path d="M7 57.5 H57" stroke="url(#hm)" stroke-width="4.5" stroke-linecap="round" opacity=".28"/>
-      <path d="M11 53 V33 A21 21 0 0 1 53 33 V53" stroke="url(#hm)" stroke-width="6.5" stroke-linecap="round"/>
-      <circle cx="32" cy="34" r="9" stroke="url(#hm)" stroke-width="6"/>
-    </svg>
-    <h1>مجال</h1>
-    <p class="latin">MAJAL</p>
+<!-- 01 · عرض شراكة للمنشآت المرخّصة -->
+<section class="s side" data-art="round" data-open>
+  <div class="t">
+    <p class="eyebrow">عرض شراكة للمنشآت المرخّصة</p>
+    <h1>من فكرة<em>إلى منتج يُباع.</em></h1>
   </div>
-  <p class="pull">طاقة مطبخك الفائضة تتحوّل إلى خط منتجات — بفكرة محفوظة، ودفعة اختبار بأرقامك أنت، وعقد قبل أول إنتاج تجاري.</p>
-  <div class="hero-meta"><span>الكويت</span><span>عرض شراكة للمنشآت المرخّصة</span><span>النسخة المطلقة</span><span>تحديث أكتوبر 2026</span></div>
+  <div class="fig"><svg class="g" viewBox="0 0 1000 740" role="img" aria-label="بوابة مجال تتكرّر في ممرّ من الأقواس الذهبية"></svg></div>
+  <aside class="n"><p>مجال يحوّل طاقة مطبخك الفائضة إلى خط منتجات: بفكرة محفوظة، ودفعة اختبار بأرقامك أنت، وعقد قبل أول إنتاج تجاري.</p><p>البوابة أمامهم هي شعار مجال نفسه، والدائرة في آخرها الفكرة. كل شريحة بعدها بوابة نعبرها.</p></aside>
 </section>
 
-<!-- 2 · المشكلة + الفرق -->
-<section class="slide alt" data-label="الفرق">
-  <p class="eyebrow">لماذا تموت معظم الشراكات</p>
-  <h2>نفس الطرفين. نفس المنتج. مساران مختلفان.</h2>
-  <figure class="fig-card">
-    <svg viewBox="0 0 1080 340" role="img" aria-label="مقارنة: المسار بلا بنية ينكسر عند غياب الإثبات والتكلفة والعقد، بينما مسار مجال يمر بأربع بوابات موثّقة وينتهي بإطلاق ومستحقات">
-      <defs>
-        <marker id="ar-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 5 L0 0 L0 10 z" fill="#14795a"/></marker>
-        <marker id="ar-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 5 L0 0 L0 10 z" fill="#8f9cb2"/></marker>
-      </defs>
-
-      <!-- المسار الحالي -->
-      <text x="1060" y="30" text-anchor="end" class="ttl" font-size="16" fill="#101a2c">بلا بنية</text>
-      <line x1="1060" y1="90" x2="640" y2="90" stroke="#8f9cb2" stroke-width="2" marker-end="url(#ar-m)"/>
-      <text x="1055" y="80" text-anchor="end" font-size="13" fill="#6b7a94">مبدع بفكرة</text>
-      <text x="800" y="80" text-anchor="middle" font-size="13" fill="#6b7a94">اجتماع وكلام</text>
-      <!-- نقطة الانكسار -->
-      <line x1="640" y1="60" x2="600" y2="120" stroke="#c0392b" stroke-width="2.5"/>
-      <line x1="612" y1="60" x2="572" y2="120" stroke="#c0392b" stroke-width="2.5"/>
-      <text x="596" y="146" text-anchor="middle" class="ttl" font-size="13" fill="#c0392b">ينكسر هنا</text>
-      <text x="470" y="78" text-anchor="middle" font-size="12.5" fill="#6b7a94">بلا إثبات ملكية</text>
-      <text x="470" y="100" text-anchor="middle" font-size="12.5" fill="#6b7a94">بلا تكلفة معروفة</text>
-      <text x="470" y="122" text-anchor="middle" font-size="12.5" fill="#6b7a94">بلا عقد</text>
-      <rect x="120" y="66" width="190" height="48" rx="8" fill="#f4f6fa" stroke="#e0e6ef"/>
-      <text x="215" y="96" text-anchor="middle" class="ttl" font-size="14" fill="#6b7a94">لا إطلاق</text>
-
-      <line x1="40" y1="175" x2="1040" y2="175" stroke="#e0e6ef" stroke-width="1"/>
-
-      <!-- مسار مجال -->
-      <text x="1060" y="215" text-anchor="end" class="ttl" font-size="16" fill="#101a2c">داخل مجال</text>
-      <text x="1055" y="265" text-anchor="end" font-size="13" fill="#3b4a63">مبدع بفكرة</text>
-      <line x1="960" y1="275" x2="130" y2="275" stroke="#14795a" stroke-width="2" marker-end="url(#ar-g)"/>
-      <g fill="#ffffff" stroke="#14795a" stroke-width="1.6">
-        <circle cx="840" cy="275" r="13"/><circle cx="670" cy="275" r="13"/><circle cx="500" cy="275" r="13"/><circle cx="330" cy="275" r="13"/>
-      </g>
-      <g text-anchor="middle" font-size="12.5" fill="#14795a" class="mono"><text x="840" y="280">1</text><text x="670" y="280">2</text><text x="500" y="280">3</text><text x="330" y="280">4</text></g>
-      <g text-anchor="middle" font-size="12.5" fill="#3b4a63">
-        <text x="840" y="248">إصدار محفوظ</text><text x="670" y="248">إفصاح مُدار</text><text x="500" y="248">دفعة مقاسة</text><text x="330" y="248">عقد موقّع</text>
-      </g>
-      <g text-anchor="middle" font-size="11.5" fill="#8f9cb2">
-        <text x="840" y="306">ملكية بتاريخ</text><text x="670" y="306">سر محمي</text><text x="500" y="306">تكلفة الوحدة</text><text x="330" y="306">حصرية ومدة</text>
-      </g>
-      <rect x="40" y="251" width="80" height="48" rx="8" fill="#eaf5f0" stroke="#14795a"/>
-      <text x="80" y="281" text-anchor="middle" class="ttl" font-size="14" fill="#14795a">إطلاق</text>
-    </svg>
-    <figcaption>الفرق ليس في جودة الفكرة، بل في أربع بوابات لا يمكن تخطّيها: إصدار محفوظ، إفصاح مُدار، دفعة مقاسة، عقد نافذ. كل بوابة تسلّم مخرجًا موثّقًا للتي بعدها.</figcaption>
-  </figure>
-</section>
-
-<!-- 3 · الأطروحة -->
-<section class="slide" data-label="الأطروحة">
-  <p class="eyebrow">الأطروحة</p>
-  <h2>لسنا سوقًا. نحن البنية التي تجعل الشراكة قابلة للتنفيذ.</h2>
-  <div class="rows">
-    <div class="row"><span class="k">01</span><span class="t">الفكرة تُحفظ قبل أن تُعرض</span><span class="d">إصدار غير قابل للتعديل بتاريخ ومالك، وثلاثة مستويات إفصاح تحدد من يرى ماذا ومتى.</span></div>
-    <div class="row"><span class="k">02</span><span class="t">المطابقة بالقدرة لا بالصوت</span><span class="d">ترتيب المنشآت حسب الطاقة التشغيلية والهامش والامتثال، من بيانات النظام لا من تقدير بشري.</span></div>
-    <div class="row"><span class="k">03</span><span class="t">القرار يترك أثرًا</span><span class="d">كل ملاحظة ومخاطرة ومرحلة في غرفة الصفقة محفوظة باسم صاحبها ودوره ووقته.</span></div>
-    <div class="row"><span class="k">04</span><span class="t">لا إطلاق بضغطة زر</span><span class="d">بوابة الإطلاق مشتقة من السجلات: تحقّق، مستندات، عقد، فروع، صور. النظام يمنع، لا يذكّر.</span></div>
-    <div class="row"><span class="k">05</span><span class="t">لا منتج يصل المنشأة قبل مراجعة الإدارة</span><span class="d">كل منتج جديد يبدأ قيد المراجعة. يرى المبدع حالته وسبب أي رفض، ويعدّل ويعيد الإرسال، ولا ترى المنشأة إلا المعتمد.</span></div>
+<!-- 02 · لماذا تفشل الشراكات -->
+<section class="s side" data-art="pointed">
+  <div class="t">
+    <p class="eyebrow">لماذا تفشل الشراكات</p>
+    <h2>الفكرة نفسها.<em>ونهايتان.</em></h2>
   </div>
+  <div class="fig"><svg class="g" viewBox="0 0 1000 740" role="img" aria-label="مسار ينقطع بلا عقد ومسار يعبر أربع بوابات إلى المنتج"><g class="a" style="--d:1"><circle class="f-gold" cx="884" cy="360" r="56"/><use href="#i-lightbulb" x="854.6" y="330.6" width="58.800000000000004" height="58.800000000000004" class="i inv"/></g><path class="o a" style="--d:2;stroke-width:8;stroke:var(--line2);stroke-dasharray:2 20" d="M820 330C740 210 640 214 560 236S470 232 430 236"/><g class="a" style="--d:5"><use href="#i-unlink" x="332" y="200" width="72" height="72" class="i bad"/><text x="248" y="250" class="x3 bad">بلا عقد</text></g><path class="o gold dr" pathLength="1" style="--d:6;stroke-width:10" d="M820 390C790 520 760 540 720 540H214"/><g class="a" style="--d:7"><path class="f-gate" d="M654 600V500a46 46 0 0 1 92 0v100Z"/><path class="o gold" style="stroke-width:7" d="M654 600V500A46 46 0 0 1 746 500V600"/><use href="#i-file-lock-2" x="675" y="511" width="50" height="50" class="i hot"/><text x="700" y="650" class="x4">محفوظة</text></g><g class="a" style="--d:8.5"><path class="f-gate" d="M522 600V500a46 46 0 0 1 92 0v100Z"/><path class="o gold" style="stroke-width:7" d="M522 600V500A46 46 0 0 1 614 500V600"/><use href="#i-key-round" x="543" y="511" width="50" height="50" class="i hot"/><text x="568" y="650" class="x4">محميّة</text></g><g class="a" style="--d:10"><path class="f-gate" d="M390 600V500a46 46 0 0 1 92 0v100Z"/><path class="o gold" style="stroke-width:7" d="M390 600V500A46 46 0 0 1 482 500V600"/><use href="#i-scale" x="411" y="511" width="50" height="50" class="i hot"/><text x="436" y="650" class="x4">مقاسة</text></g><g class="a" style="--d:11.5"><path class="f-gate" d="M258 600V500a46 46 0 0 1 92 0v100Z"/><path class="o gold" style="stroke-width:7" d="M258 600V500A46 46 0 0 1 350 500V600"/><use href="#i-signature" x="279" y="511" width="50" height="50" class="i hot"/><text x="304" y="650" class="x4">موقّعة</text></g><g class="a" style="--d:14"><circle class="f-good" cx="150" cy="540" r="56"/><use href="#i-shopping-bag" x="120.6" y="510.6" width="58.800000000000004" height="58.800000000000004" class="i inv"/></g></svg></div>
+  <aside class="n"><p>الطرفان نفسهما والمنتج نفسه. الفرق أربع بوابات لا يمكن تخطّيها: إصدار محفوظ بتاريخ ومالك، وإفصاح مُدار، ودفعة مقاسة بتكلفة الوحدة، وعقد موقّع بحصرية ومدة.</p></aside>
 </section>
 
-<!-- 4 · الرحلة -->
-<section class="slide alt" data-label="الرحلة">
-  <p class="eyebrow">الرحلة</p>
-  <h2>من فكرة في دفتر إلى مستحقات في حساب</h2>
-  <figure class="fig-card">
-    <svg viewBox="0 0 1120 230" role="img" aria-label="خط إنتاج من ست محطات: ابتكار، حماية، مطابقة، مختبر، اتفاق، إطلاق — وكل محطة تسلّم مخرجًا محددًا للتالية">
-      <defs><marker id="ar-j" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 5 L0 0 L0 10 z" fill="#b6c1d2"/></marker></defs>
-      <g stroke="#b6c1d2" stroke-width="1.6" marker-end="url(#ar-j)">
-        <line x1="1000" y1="112" x2="946" y2="112"/><line x1="820" y1="112" x2="766" y2="112"/>
-        <line x1="640" y1="112" x2="586" y2="112"/><line x1="460" y1="112" x2="406" y2="112"/>
-        <line x1="280" y1="112" x2="226" y2="112"/>
-      </g>
-      <g text-anchor="middle" font-size="11.5" fill="#8f9cb2">
-        <text x="973" y="96">إصدار موقّع</text><text x="793" y="96">ملف L1</text><text x="613" y="96">قائمة مطابقة</text>
-        <text x="433" y="96">تكلفة الوحدة</text><text x="253" y="96">عقد نافذ</text>
-      </g>
-      <g fill="#ffffff" stroke-width="2">
-        <circle cx="1060" cy="112" r="30" stroke="#c7a55b"/><circle cx="880" cy="112" r="30" stroke="#9c3a82"/>
-        <circle cx="700" cy="112" r="30" stroke="#2f5aa8"/><circle cx="520" cy="112" r="30" stroke="#10708a"/>
-        <circle cx="340" cy="112" r="30" stroke="#5b47a8"/><circle cx="160" cy="112" r="30" stroke="#14795a"/>
-      </g>
-      <g text-anchor="middle" font-size="19" class="ttl">
-        <text x="1060" y="120" fill="#c7a55b">1</text><text x="880" y="120" fill="#9c3a82">2</text><text x="700" y="120" fill="#2f5aa8">3</text>
-        <text x="520" y="120" fill="#10708a">4</text><text x="340" y="120" fill="#5b47a8">5</text><text x="160" y="120" fill="#14795a">6</text>
-      </g>
-      <g text-anchor="middle" font-size="15" class="ttl" fill="#101a2c">
-        <text x="1060" y="180">ابتكار</text><text x="880" y="180">حماية</text><text x="700" y="180">مطابقة</text>
-        <text x="520" y="180">مختبر</text><text x="340" y="180">اتفاق</text><text x="160" y="180">إطلاق</text>
-      </g>
-      <g text-anchor="middle" font-size="11.5" fill="#8f9cb2">
-        <text x="1060" y="202">المبدع</text><text x="880" y="202">خزنة الوصفات</text><text x="700" y="202">مجال</text>
-        <text x="520" y="202">المنشأة</text><text x="340" y="202">الطرفان</text><text x="160" y="202">السوق</text>
-      </g>
-      <text x="1060" y="34" text-anchor="end" font-size="12" fill="#8f9cb2" class="mono">اتجاه المنتج ←</text>
-    </svg>
-    <figcaption>لا يمكن تخطّي محطة: ما فوق كل سهم هو المخرج الذي تشترطه المحطة التالية قبل أن تبدأ.</figcaption>
-  </figure>
-  <div class="grid g3">
-    <div class="panel"><h3>محطة 2 — حماية</h3><p>الأسرار مقفلة خلف ثلاثة مستويات إفصاح ومنح زمنية، وكل فتح مسجّل باسم من فتحه.</p></div>
-    <div class="panel"><h3>محطة 4 — مختبر</h3><p>دفعات اختبار بالكمية والتكلفة والوقت والهدر، ومقارنة مباشرة بين آخر دفعتين.</p></div>
-    <div class="panel"><h3>محطة 6 — إطلاق</h3><p>بوابة مشتقة من السجلات، ثم مبيعات ومستحقات محسوبة بالعمولة المعتمدة.</p></div>
+<!-- 03 · الرحلة -->
+<section class="s side" data-art="tudor">
+  <div class="t">
+    <p class="eyebrow">الرحلة</p>
+    <h2>ست محطات.<em>لا تُتخطّى واحدة.</em></h2>
   </div>
+  <div class="fig"><svg class="g" viewBox="0 0 1000 740" role="img" aria-label="قوس من ست محطات من الابتكار إلى الإطلاق"><path class="o gold dr" pathLength="1" style="--d:1;stroke-width:6" d="M886 560C880 260 700 190 500 190S120 260 114 560"/><g class="a" style="--d:2"><circle class="f-gold" cx="882" cy="526" r="54"/><use href="#i-lightbulb" x="853.65" y="497.65" width="56.7" height="56.7" class="i inv"/><text x="882" y="630" class="x3">ابتكار</text></g><g class="a" style="--d:3.6"><circle class="f-gold" cx="806" cy="318" r="54"/><use href="#i-shield-check" x="777.65" y="289.65" width="56.7" height="56.7" class="i inv"/><text x="806" y="422" class="x3">حماية</text></g><g class="a" style="--d:5.2"><circle class="f-gold" cx="610" cy="204" r="54"/><use href="#i-git-compare-arrows" x="581.65" y="175.65" width="56.7" height="56.7" class="i inv"/><text x="610" y="308" class="x3">مطابقة</text></g><g class="a" style="--d:6.800000000000001"><circle class="f-gold" cx="390" cy="204" r="54"/><use href="#i-flask-conical" x="361.65" y="175.65" width="56.7" height="56.7" class="i inv"/><text x="390" y="308" class="x3">مختبر</text></g><g class="a" style="--d:8.4"><circle class="f-gold" cx="194" cy="318" r="54"/><use href="#i-handshake" x="165.65" y="289.65" width="56.7" height="56.7" class="i inv"/><text x="194" y="422" class="x3">اتفاق</text></g><g class="a" style="--d:10"><circle class="f-good" cx="118" cy="526" r="54"/><use href="#i-rocket" x="89.65" y="497.65" width="56.7" height="56.7" class="i inv"/><text x="118" y="630" class="x3">إطلاق</text></g><g class="a" style="--d:13"><text x="500" y="470" class="x3 soft">لكل محطة</text><text x="500" y="540" class="x1">مخرج موثّق</text></g></svg></div>
+  <aside class="n"><p>ابتكار يخرج منه إصدار موقّع، ثم حماية يخرج منها ملف المستوى الأول، ثم مطابقة بالقدرة لا بالصوت: الطاقة والهامش والامتثال من بيانات النظام، ثم مختبر يخرج منه تكلفة الوحدة، ثم عقد نافذ، ثم إطلاق.</p></aside>
 </section>
 
-<!-- 5 · الإفصاح -->
-<section class="slide" data-label="خزنة الوصفات">
-  <p class="eyebrow">الحماية</p>
-  <h2>المنشأة لا تحتاج السر لتقرّر</h2>
-  <figure class="fig-card">
-    <svg viewBox="0 0 1120 300" role="img" aria-label="جدول يوضح ما ينكشف من الوصفة عند كل مستوى إفصاح: المستوى الأول يكشف الفئة والمكوّنات العامة، والثاني يضيف الخطوات، والثالث وحده يكشف النِسب والسر التقني">
-      <defs>
-        <pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
-          <rect width="7" height="7" fill="#f4f6fa"/><line x1="0" y1="0" x2="0" y2="7" stroke="#cdd6e3" stroke-width="2.5"/>
-        </pattern>
-      </defs>
-      <g text-anchor="middle" font-size="12.5" fill="#6b7a94">
-        <text x="1004" y="34">الفئة والجمهور</text><text x="820" y="34">مكوّنات عامة</text><text x="636" y="34">خطوات التحضير</text>
-        <text x="452" y="34">النِسب الدقيقة</text><text x="268" y="34">السر التقني</text>
-      </g>
-      <g stroke="#e0e6ef" fill="none"><line x1="176" y1="48" x2="1096" y2="48"/></g>
-
-      <!-- L1 -->
-      <text x="168" y="94" text-anchor="end" class="mono" font-size="13" fill="#8a6a26">L1</text>
-      <rect x="912" y="66" width="184" height="48" rx="6" fill="#fbf3e2" stroke="#e8d3a4"/>
-      <rect x="728" y="66" width="184" height="48" rx="6" fill="#fbf3e2" stroke="#e8d3a4"/>
-      <rect x="544" y="66" width="184" height="48" rx="6" fill="url(#hatch)" stroke="#e0e6ef"/>
-      <rect x="360" y="66" width="184" height="48" rx="6" fill="url(#hatch)" stroke="#e0e6ef"/>
-      <rect x="176" y="66" width="184" height="48" rx="6" fill="url(#hatch)" stroke="#e0e6ef"/>
-
-      <!-- L2 -->
-      <text x="168" y="170" text-anchor="end" class="mono" font-size="13" fill="#8a6a26">L2</text>
-      <rect x="912" y="142" width="184" height="48" rx="6" fill="#fbf3e2" stroke="#e8d3a4"/>
-      <rect x="728" y="142" width="184" height="48" rx="6" fill="#fbf3e2" stroke="#e8d3a4"/>
-      <rect x="544" y="142" width="184" height="48" rx="6" fill="#fbf3e2" stroke="#e8d3a4"/>
-      <rect x="360" y="142" width="184" height="48" rx="6" fill="url(#hatch)" stroke="#e0e6ef"/>
-      <rect x="176" y="142" width="184" height="48" rx="6" fill="url(#hatch)" stroke="#e0e6ef"/>
-
-      <!-- L3 -->
-      <text x="168" y="246" text-anchor="end" class="mono" font-size="13" fill="#8a6a26">L3</text>
-      <g fill="#f3e6c8" stroke="#c7a55b">
-        <rect x="912" y="218" width="184" height="48" rx="6"/><rect x="728" y="218" width="184" height="48" rx="6"/>
-        <rect x="544" y="218" width="184" height="48" rx="6"/><rect x="360" y="218" width="184" height="48" rx="6"/>
-        <rect x="176" y="218" width="184" height="48" rx="6"/>
-      </g>
-
-      <g text-anchor="middle" font-size="12" fill="#8a6a26">
-        <text x="1004" y="96">مكشوف</text><text x="820" y="96">مكشوف</text>
-        <text x="1004" y="172">مكشوف</text><text x="820" y="172">مكشوف</text><text x="636" y="172">مكشوف</text>
-        <text x="1004" y="248">مكشوف</text><text x="820" y="248">مكشوف</text><text x="636" y="248">مكشوف</text>
-        <text x="452" y="248">مكشوف</text><text x="268" y="248">مكشوف</text>
-      </g>
-      <g text-anchor="middle" font-size="12" fill="#8f9cb2">
-        <text x="636" y="96">محجوب</text><text x="452" y="96">محجوب</text><text x="268" y="96">محجوب</text>
-        <text x="452" y="172">محجوب</text><text x="268" y="172">محجوب</text>
-      </g>
-      <g text-anchor="end" font-size="11.5" fill="#8f9cb2">
-        <text x="168" y="112">تقييم أولي</text><text x="168" y="188">اختبار مخبري</text><text x="168" y="264">إنتاج بعد العقد</text>
-      </g>
-      <text x="1096" y="292" text-anchor="end" font-size="11.5" fill="#8f9cb2">كل فتح أو تصدير يدخل سجل التدقيق باسم المستخدم ودوره ووقته</text>
-    </svg>
-    <figcaption>المستوى الثالث لا يُفتح بالطلب: يحتاج الدور والسياق ومنحًا صريحًا من المبدع، وله تاريخ انتهاء وإمكانية سحب.</figcaption>
-  </figure>
-</section>
-
-<!-- 6 · المختبر -->
-<section class="slide alt" data-label="المختبر">
-  <p class="eyebrow">المختبر</p>
-  <h2>لا تشتري قصة. تشتري دفعة قِسْتَها في مطبخك.</h2>
-  <div class="grid g4">
-    <div class="panel"><h3>الكمية</h3><p>الناتج الفعلي لكل دفعة، لا التقدير النظري.</p></div>
-    <div class="panel"><h3>التكلفة</h3><p>تكلفة الوحدة كما خرجت من خطك أنت.</p></div>
-    <div class="panel"><h3>الوقت</h3><p>زمن التحضير الحقيقي داخل جدول التشغيل.</p></div>
-    <div class="panel"><h3>الهدر</h3><p>الفاقد المقاس، ومقارنة مباشرة بين آخر دفعتين.</p></div>
+<!-- 04 · حماية السر -->
+<section class="s flip" data-art="ogee">
+  <div class="t">
+    <p class="eyebrow">حماية السر</p>
+    <h2>قرّر<em>دون أن ترى السر.</em></h2>
   </div>
-  <p class="lede">كل دفعة تُحفظ مرتبطة بإصدار الوصفة والقرار والتعديلات المقترحة. حين تصل غرفة التفاوض، أنت تتفاوض على أرقام لا على انطباعات.</p>
+  <div class="fig"><svg class="g" viewBox="0 0 1000 740" role="img" aria-label="ثلاثة أقواس متداخلة: الأعمق فيها السر"><g class="a" style="--d:2"><path class="f-card" d="M115 660V411A215 215 0 0 1 545 411V660Z"/><path class="o gold" style="stroke-width:7" d="M115 660V411A215 215 0 0 1 545 411V660"/></g><g class="a" style="--d:4"><path class="f-card" d="M182 660V460A148 148 0 0 1 478 460V660Z"/><path class="o gold" style="stroke-width:7" d="M182 660V460A148 148 0 0 1 478 460V660"/></g><g class="a" style="--d:6"><path class="f-gold" d="M249 660V509A81 81 0 0 1 411 509V660Z"/><path class="o gold" style="stroke-width:7" d="M249 660V509A81 81 0 0 1 411 509V660"/></g><g class="a" style="--d:8"><use href="#i-lock-keyhole" x="282" y="512" width="96" height="96" class="i inv"/></g><g class="a" style="--d:4"><use href="#i-sprout" x="857" y="257" width="62" height="62" class="i hot"/><text x="840" y="282" class="x3 st">الفئة والجمهور</text><text x="840" y="328" class="x4 soft st">للتقييم</text></g><g class="a" style="--d:6"><use href="#i-list-checks" x="857" y="397" width="62" height="62" class="i hot"/><text x="840" y="422" class="x3 st">خطوات التحضير</text><text x="840" y="468" class="x4 soft st">للاختبار</text></g><g class="a" style="--d:8"><use href="#i-lock-keyhole" x="857" y="537" width="62" height="62" class="i hot"/><text x="840" y="562" class="x3 st">النِسب والسر</text><text x="840" y="608" class="x4 soft st">بعد العقد</text></g></svg></div>
+  <aside class="n"><p>المستوى الأول: الفئة والجمهور والمكوّنات العامة، ويكفي للتقييم. الثاني: خطوات التحضير، للاختبار المخبري. الثالث: النِسب الدقيقة والسر التقني، للإنتاج بعد العقد.</p><p>المستوى الثالث لا يُفتح بالطلب: يحتاج الدور والسياق ومنحاً صريحاً من المبدع، وله تاريخ انتهاء ويمكن سحبه. وكل فتح يُسجّل باسم صاحبه ووقته.</p></aside>
 </section>
 
-<!-- 7 · بوابة الإطلاق -->
-<section class="slide" data-label="بوابة الإطلاق">
-  <p class="eyebrow">بوابة الإطلاق</p>
-  <h2>الزر لا يفتح البوابة. السجلات تفتحها.</h2>
-  <figure class="fig-card">
-    <svg viewBox="0 0 1080 300" role="img" aria-label="خمسة شروط مشتقة من السجلات تجتمع في بوابة واحدة؛ نقص شرط واحد يبقي المنتج خارج حالة الإطلاق">
-      <defs><marker id="ar-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M10 5 L0 0 L0 10 z" fill="#b6c1d2"/></marker></defs>
-      <g fill="#ffffff" stroke="#e0e6ef">
-        <rect x="640" y="14" width="400" height="46" rx="23"/><rect x="640" y="72" width="400" height="46" rx="23"/>
-        <rect x="640" y="130" width="400" height="46" rx="23"/><rect x="640" y="188" width="400" height="46" rx="23"/>
-        <rect x="640" y="246" width="400" height="46" rx="23"/>
-      </g>
-      <g text-anchor="end" font-size="13.5" fill="#3b4a63">
-        <text x="1012" y="42">هوية الطرفين والترخيص ساريان</text>
-        <text x="1012" y="100">الشهادات الصحية غير منتهية</text>
-        <text x="1012" y="158">عقد موقّع بنموذج ومدة وعمولة</text>
-        <text x="1012" y="216">إفصاح المُسبّبات ومنح الوصفة</text>
-        <text x="1012" y="274">الفروع والصور والسعة معتمدة</text>
-      </g>
-      <g fill="#14795a" font-size="14" class="mono" text-anchor="middle">
-        <text x="666" y="43">✓</text><text x="666" y="101">✓</text><text x="666" y="159">✓</text><text x="666" y="217">✓</text><text x="666" y="275">✓</text>
-      </g>
-      <g stroke="#b6c1d2" stroke-width="1.5" fill="none" marker-end="url(#ar-b)">
-        <path d="M636 37 H560 L520 150"/><path d="M636 95 H560 L520 150"/><path d="M636 153 H524"/>
-        <path d="M636 211 H560 L520 150"/><path d="M636 269 H560 L520 150"/>
-      </g>
-      <rect x="486" y="34" width="14" height="232" rx="7" fill="#101a2c"/>
-      <text x="493" y="288" text-anchor="middle" font-size="11.5" fill="#6b7a94">الكل، لا الأغلبية</text>
-      <line x1="486" y1="150" x2="360" y2="150" stroke="#101a2c" stroke-width="2" marker-end="url(#ar-b)"/>
-      <g stroke="#c7a55b" fill="none" stroke-linecap="round">
-        <path d="M120 244 V176 A62 62 0 0 1 244 176 V244" stroke-width="13"/>
-        <circle cx="182" cy="177" r="26" stroke-width="12"/>
-      </g>
-      <text x="182" y="284" text-anchor="middle" font-size="15" font-weight="700" fill="#14795a">حيّ</text>
-      <text x="182" y="60" text-anchor="middle" font-size="12.5" fill="#8f9cb2">بوابة الإطلاق</text>
-    </svg>
-    <figcaption>الشروط المشتقة من السجلات مفصولة عن الشروط التشغيلية اليدوية ومراقبة عنها. ما دام شرط واحد ناقصًا، المنتج لا يصبح <em>LIVE</em> — لا للمبدع ولا للمنشأة ولا للإدارة.</figcaption>
-  </figure>
-</section>
-
-<!-- 8 · الإطلاق والتنفيذ -->
-<section class="slide" data-label="الإطلاق المجدول">
-  <p class="eyebrow">الإطلاق والتنفيذ</p>
-  <h2>الإطلاق له موعد، وسعة، وتنفيذ مُوثّق</h2>
-  <figure class="fig-card">
-    <svg viewBox="0 0 1120 230" role="img" aria-label="خمس محطات للإطلاق المحدود: جدولة، عدّاد بساعة الخادم، تذكير قبل ساعة، فتح الطلب بحدود سعة، ثم تنفيذ يفرج مستحق المبدع">
-      <defs><marker id="ar-d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 5 L0 0 L0 10 z" fill="#b6c1d2"/></marker></defs>
-      <g stroke="#b6c1d2" stroke-width="1.6" marker-end="url(#ar-d)">
-        <line x1="1000" y1="112" x2="926" y2="112"/><line x1="780" y1="112" x2="706" y2="112"/>
-        <line x1="560" y1="112" x2="486" y2="112"/><line x1="340" y1="112" x2="266" y2="112"/>
-      </g>
-      <g fill="#ffffff" stroke-width="2">
-        <circle cx="1060" cy="112" r="30" stroke="#c7a55b"/><circle cx="840" cy="112" r="30" stroke="#2f5aa8"/>
-        <circle cx="620" cy="112" r="30" stroke="#9c3a82"/><circle cx="400" cy="112" r="30" stroke="#10708a"/>
-        <circle cx="180" cy="112" r="30" stroke="#14795a"/>
-      </g>
-      <g text-anchor="middle" font-size="19" class="ttl">
-        <text x="1060" y="120" fill="#c7a55b">1</text><text x="840" y="120" fill="#2f5aa8">2</text><text x="620" y="120" fill="#9c3a82">3</text>
-        <text x="400" y="120" fill="#10708a">4</text><text x="180" y="120" fill="#14795a">5</text>
-      </g>
-      <g text-anchor="middle" font-size="15" class="ttl" fill="#101a2c">
-        <text x="1060" y="180">جدولة</text><text x="840" y="180">عدّاد</text><text x="620" y="180">تذكير</text>
-        <text x="400" y="180">فتح وطلب</text><text x="180" y="180">تنفيذ</text>
-      </g>
-      <g text-anchor="middle" font-size="11.5" fill="#8f9cb2">
-        <text x="1060" y="202">المنشأة تحدد الموعد</text><text x="840" y="202">بساعة الخادم</text><text x="620" y="202">قبل الفتح بساعة</text>
-        <text x="400" y="202">بسعة لكل فرع</text><text x="180" y="202">يفرج مستحق المبدع</text>
-      </g>
-      <g text-anchor="middle" font-size="11.5" fill="#8f9cb2">
-        <text x="963" y="96">موعد مستقبلي</text><text x="743" y="96">لا يُفتح مبكرًا</text><text x="523" y="96">قائمة الانتظار</text><text x="303" y="96">قطع تلقائي</text>
-      </g>
-    </svg>
-    <figcaption>الإطلاق المجدول مرئي للجمهور لكن لا يُطلب قبل موعده. العدّاد يقرأ ساعة الخادم، فلا يفتحه جهاز بتوقيت خاطئ مبكرًا ولا متأخرًا.</figcaption>
-  </figure>
-  <div class="grid g3">
-    <div class="panel"><h3>سعة كل فرع</h3><p>سعة تحضير وحد تنبيه وإيقاف يدوي لكل فرع. عند بلوغها يتوقف استقبال الطلبات في ذلك الفرع تلقائيًا، وتُدار مواعيد الاستلام بعدد محدود.</p></div>
-    <div class="panel"><h3>تقييم موثّق الشراء</h3><p>التقييم مربوط بطلب مدفوع يملكه صاحبه وتقييم واحد لكل طلب، فلا مجال لتقييم من غير مشترٍ.</p></div>
-    <div class="panel"><h3>مستحقات بمراحلها</h3><p>يرى المبدع كل سطر معلّقًا ثم معتمدًا ثم مدفوعًا. وتأكيد المنشأة لتنفيذ الطلب هو ما يجعل مستحقه قابلًا للتسوية.</p></div>
+<!-- 05 · المختبر -->
+<section class="s side" data-art="round">
+  <div class="t">
+    <p class="eyebrow">المختبر</p>
+    <h2>لا تشترِ قصة.<em>اشترِ أرقامك.</em></h2>
+    <p class="sub">دفعة اختبار في مطبخك أنت.</p>
   </div>
+  <div class="fig"><svg class="g" viewBox="0 0 1000 740" role="img" aria-label="أربعة عدّادات: الكمية والتكلفة والوقت والهدر"><g class="a" style="--d:2"><path class="o mist" style="stroke-width:18" d="M608.5 331.5A104 104 0 1 1 755.5 331.5"/><use href="#i-package" x="640" y="208" width="84" height="84" class="i hot"/><text x="682" y="370" class="x3">الكمية</text></g><path class="o gold dr" pathLength="1" style="--d:4;stroke-width:18" d="M608.5 331.5A104 104 0 1 1 782.7 232.1"/><path class="o thin a" style="--d:7;stroke:var(--ink);stroke-width:5" d="M721.0 181.4L737.4 149.3"/><g class="a" style="--d:3.5"><path class="o mist" style="stroke-width:18" d="M244.5 331.5A104 104 0 1 1 391.5 331.5"/><use href="#i-coins" x="276" y="208" width="84" height="84" class="i hot"/><text x="318" y="370" class="x3">التكلفة</text></g><path class="o gold dr" pathLength="1" style="--d:5.5;stroke-width:18" d="M244.5 331.5A104 104 0 0 1 298.5 155.8"/><path class="o thin a" style="--d:8;stroke:var(--ink);stroke-width:5" d="M382.5 201.1L409.5 177.3"/><g class="a" style="--d:5"><path class="o mist" style="stroke-width:18" d="M608.5 607.5A104 104 0 1 1 755.5 607.5"/><use href="#i-timer" x="640" y="484" width="84" height="84" class="i hot"/><text x="682" y="646" class="x3">الوقت</text></g><path class="o gold dr" pathLength="1" style="--d:7;stroke-width:18" d="M608.5 607.5A104 104 0 0 1 691.8 430.5"/><path class="o thin a" style="--d:9;stroke:var(--ink);stroke-width:5" d="M759.8 497.4L792.4 482.1"/><g class="a" style="--d:6.5"><path class="o mist" style="stroke-width:18" d="M244.5 607.5A104 104 0 1 1 391.5 607.5"/><use href="#i-trash-2" x="276" y="484" width="84" height="84" class="i hot"/><text x="318" y="646" class="x3">الهدر</text></g><path class="o gold dr" pathLength="1" style="--d:8.5;stroke-width:18" d="M244.5 607.5A104 104 0 0 1 215.3 517.7"/><path class="o thin a" style="--d:10;stroke:var(--ink);stroke-width:5" d="M286.3 454.0L273.1 420.6"/></svg></div>
+  <aside class="n"><p>القوس الذهبي آخر دفعة، والشرطة الداكنة الدفعة التي قبلها. الرسم مثال توضيحي، والأرقام الحقيقية تخرج من خطك أنت.</p><p>كل دفعة تُحفظ مرتبطة بإصدار الوصفة والقرار والتعديلات المقترحة، فحين تصل غرفة التفاوض تتفاوض على أرقام لا على انطباعات.</p></aside>
 </section>
 
-<!-- 9 · المال -->
-<section class="slide alt" data-label="نزاهة المال">
-  <p class="eyebrow">نزاهة الحالة المالية</p>
-  <h2>لا يوجد بيع قبل أن يؤكده مزوّد الدفع</h2>
-  <figure class="fig-card">
-    <svg viewBox="0 0 1120 260" role="img" aria-label="آلة حالات الطلب: حجز معلّق لا ينشئ بيعًا، ثم بيع مؤكد، ثم تسوية معتمدة، ثم حالة مدفوع المقفولة حتى وصول مرجع من مزوّد الدفع">
-      <defs><marker id="ar-s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 5 L0 0 L0 10 z" fill="#8f9cb2"/></marker></defs>
-      <g fill="#ffffff" stroke="#e0e6ef" stroke-width="1.4">
-        <rect x="860" y="60" width="230" height="86" rx="10"/><rect x="590" y="60" width="230" height="86" rx="10"/>
-        <rect x="320" y="60" width="230" height="86" rx="10"/>
-      </g>
-      <rect x="50" y="60" width="230" height="86" rx="10" fill="#eaf5f0" stroke="#14795a" stroke-width="1.6"/>
-      <g font-size="14" font-weight="700" text-anchor="middle">
-        <text x="975" y="90" fill="#8a6a26">بانتظار الدفع</text><text x="705" y="90" fill="#8a6a26">مؤكد</text>
-        <text x="435" y="90" fill="#8a6a26">معتمد</text><text x="165" y="90" fill="#14795a">مدفوع</text>
-      </g>
-      <g class="ttl" font-size="15" text-anchor="middle" fill="#101a2c">
-        <text x="975" y="118">حجز</text><text x="705" y="118">بيع مؤكد</text><text x="435" y="118">تسوية معتمدة</text><text x="165" y="118">مدفوع</text>
-      </g>
-      <g text-anchor="middle" font-size="11.5" fill="#8f9cb2">
-        <text x="975" y="138">لا بيع ولا مستحق</text><text x="705" y="138">يولّد المستحق</text><text x="435" y="138">قرار محاسبي</text><text x="165" y="138">أثر مالي نهائي</text>
-      </g>
-      <g stroke="#8f9cb2" stroke-width="1.6" marker-end="url(#ar-s)">
-        <line x1="856" y1="103" x2="826" y2="103"/><line x1="586" y1="103" x2="556" y2="103"/><line x1="316" y1="103" x2="286" y2="103"/>
-      </g>
-      <g text-anchor="middle" font-size="11.5" fill="#6b7a94">
-        <text x="841" y="46">تأكيد المزوّد</text><text x="571" y="46">نهاية دورة التسوية</text><text x="301" y="46">مرجع تحويل موثّق</text>
-      </g>
-      <path d="M975 150 V196 H840" stroke="#cdd6e3" stroke-width="1.5" fill="none" stroke-dasharray="5 4" marker-end="url(#ar-s)"/>
-      <text x="1090" y="200" text-anchor="end" font-size="11.5" fill="#8f9cb2">انتهاء المهلة ← إلغاء، بلا أثر مالي</text>
-      <g stroke="#14795a" fill="none" stroke-width="1.8">
-        <rect x="152" y="34" width="26" height="18" rx="3"/><path d="M158 34 V27 A7 7 0 0 1 172 27 V34"/>
-      </g>
-      <text x="190" y="48" text-anchor="start" font-size="11.5" fill="#14795a">مقفول على الخادم</text>
-    </svg>
-    <figcaption>الحجز التجريبي لا يظهر في الإيراد ولا ينشئ مستحقًا. واعتماد التسوية قرار محاسبي وليس دفعًا: التحويل إلى <em>PAID</em> لا يتم إلا بمرجع موثّق يصل من مزوّد الدفع إلى الخادم.</figcaption>
-  </figure>
+<!-- 06 · العقد -->
+<section class="s side" data-art="lobed">
+  <div class="t">
+    <p class="eyebrow">العقد</p>
+    <h2>وقّع أولاً.<em>ثم أنتج.</em></h2>
+  </div>
+  <div class="fig"><svg class="g" viewBox="0 0 1000 740" role="img" aria-label="عقد موقّع تحيط به الحصرية والمدة والعمولة وملف PDF"><g class="a" style="--d:2"><rect class="f-card" x="350" y="150" width="300" height="420" rx="22" style="stroke:var(--fill);stroke-width:5"/><path class="o mist" style="stroke-width:14" d="M606 210H394"/><path class="o mist" style="stroke-width:14" d="M606 258H430"/><path class="o mist" style="stroke-width:14" d="M606 306H394"/><path class="o mist" style="stroke-width:14" d="M606 354H470"/><path class="o thin" d="M400 500H600"/></g><path class="o gold dr" pathLength="1" style="--d:6;stroke-width:8" d="M590 480C560 420 540 440 548 480S500 510 498 460S460 440 452 482S420 488 408 462"/><g class="a" style="--d:7"><circle class="f-gold" cx="826" cy="270" r="50"/><use href="#i-crown" x="799.75" y="243.75" width="52.5" height="52.5" class="i inv"/><text x="826" y="366" class="x3">الحصرية</text></g><g class="a" style="--d:8.4"><circle class="f-gold" cx="826" cy="470" r="50"/><use href="#i-calendar-range" x="799.75" y="443.75" width="52.5" height="52.5" class="i inv"/><text x="826" y="566" class="x3">المدة</text></g><g class="a" style="--d:9.8"><circle class="f-gold" cx="174" cy="270" r="50"/><use href="#i-percent" x="147.75" y="243.75" width="52.5" height="52.5" class="i inv"/><text x="174" y="366" class="x3">العمولة</text></g><g class="a" style="--d:11.2"><circle class="f-gold" cx="174" cy="470" r="50"/><use href="#i-file-down" x="147.75" y="443.75" width="52.5" height="52.5" class="i inv"/><text x="174" y="566" class="x3">PDF عربي</text></g><g class="a" style="--d:13"><text x="500" y="652" class="x3 soft">كل بند باسم صاحبه ووقته</text></g></svg></div>
+  <aside class="n"><p>العقد يحدّد الملكية والحصرية والمدة والعمولة قبل أول إنتاج، ويُصدَّر مع الطلبات ملف PDF عربياً. وغرفة الصفقة تحفظ كل ملاحظة ومخاطرة ومرحلة باسم صاحبها ودوره.</p><p>إن سُئلت عن التوقيع بالهوية الرقمية: يُفعَّل بعد الاعتماد الرسمي، وليس مفعّلاً اليوم.</p></aside>
 </section>
 
-<!-- 10 · الأسطح -->
-<section class="slide" data-label="الأسطح">
-  <p class="eyebrow">النظام</p>
-  <h2>ستة أسطح، مصدر حقيقة واحد</h2>
-  <div class="grid g2">
-    <div class="surface" style="--sc:#c7a55b"><span class="who" style="letter-spacing:0;font-family:inherit;font-size:.78rem;font-weight:700">مبدع</span><h3>سطح المبدع</h3><p>جواز المبدع، رادار الفرص، تقديم المنتجات ومتابعة مراجعتها، خزنة الوصفات، التوأم الرقمي، غرفة الصفقة، العقود وكشف المستحقات.</p></div>
-    <div class="surface" style="--sc:#2f5aa8"><span class="who" style="letter-spacing:0;font-family:inherit;font-size:.78rem;font-weight:700">منشأة</span><h3>سطح المنشأة</h3><p>الاكتشاف، التحديات، المختبر، غرفة الصفقة، باني العروض، بوابة الإطلاق (فوريًا أو بموعد)، غرفة العمليات والطلبات المطلوب تنفيذها، المالية، الفريق والصلاحيات.</p></div>
-    <div class="surface" style="--sc:#10708a"><span class="who" style="letter-spacing:0;font-family:inherit;font-size:.78rem;font-weight:700">مورد</span><h3>سطح المورد</h3><p>ملف المورد وبنود التوريد، طلب التوثيق، التوظيف الكويتي، والظهور في دليل الموردين بشارة «موثّق في مجال».</p></div>
-    <div class="surface" style="--sc:#9c3a82"><span class="who" style="letter-spacing:0;font-family:inherit;font-size:.78rem;font-weight:700">سوق</span><h3>السوق والسطح العام</h3><p>الإطلاقات بعدّادها، الطلب والتقييم وقوائم الانتظار ومتابعة المبدعين، دليل الموردين، مشاريع للبيع، والمركز القانوني الكامل.</p></div>
-    <div class="surface" style="--sc:#14795a"><span class="who" style="letter-spacing:0;font-family:inherit;font-size:.78rem;font-weight:700">أدمن</span><h3>مركز التحكم</h3><p>اعتماد المنتجات والمشاريع والإعلانات والوظائف، الامتثال، الأذونات، التسويات، الإيقاف الطارئ، الثقة والمخاطر، التدقيق.</p></div>
-    <div class="surface" style="--sc:#5b47a8"><span class="who" style="letter-spacing:0;font-family:inherit;font-size:.78rem;font-weight:700">سوبر أدمن</span><h3>غرفة قيادة المنصة</h3><p>أرقام المنصة من الخادم، نبض مجال، الأدوار، سيولة السوق، لوحة الجمهور المجهولة الهوية، مركز السياسات، جاهزية النظام.</p></div>
+<!-- 07 · بوابة الإطلاق -->
+<section class="s side" data-art="pointed">
+  <div class="t">
+    <p class="eyebrow">بوابة الإطلاق</p>
+    <h2>الزر لا يفتحها.<em>السجلات تفتحها.</em></h2>
   </div>
+  <div class="fig"><svg class="g" viewBox="0 0 1000 740" role="img" aria-label="خمسة شروط حول بوابة مغلقة، واحد منها ناقص"><g class="a" style="--d:2"><path class="f-card" d="M360 640V372a140 140 0 0 1 280 0V640Z"/><path class="o gold" style="stroke-width:7" d="M360 640V372A140 140 0 0 1 640 372V640"/><path class="o gold" d="M500 232V640"/><circle class="f-gold" cx="476" cy="452" r="11"/><circle class="f-gold" cx="524" cy="452" r="11"/></g><g class="a" style="--d:4"><circle class="f-good" cx="824" cy="306" r="52"/><use href="#i-badge-check" x="796.7" y="278.7" width="54.6" height="54.6" class="i inv"/><text x="824" y="404" class="x3">ترخيص</text></g><g class="a" style="--d:5.5"><circle class="f-good" cx="824" cy="516" r="52"/><use href="#i-heart-pulse" x="796.7" y="488.7" width="54.6" height="54.6" class="i inv"/><text x="824" y="614" class="x3">شهادات</text></g><g class="a" style="--d:7"><circle class="f-good" cx="500" cy="122" r="42"/><use href="#i-signature" x="477.95" y="99.95" width="44.1" height="44.1" class="i inv"/><text x="612" y="136" class="x3">عقد</text></g><g class="a" style="--d:8.5"><circle class="f-good" cx="176" cy="306" r="52"/><use href="#i-key-round" x="148.7" y="278.7" width="54.6" height="54.6" class="i inv"/><text x="176" y="404" class="x3">إفصاح</text></g><g class="a" style="--d:10"><circle class="f-mist" cx="176" cy="516" r="52"/><use href="#i-store" x="148.7" y="488.7" width="54.6" height="54.6" class="i "/><text x="176" y="614" class="x3">فروع</text></g></svg></div>
+  <aside class="n"><p>خمسة شروط مشتقة من السجلات: هوية الطرفين والترخيص ساريان، والشهادات الصحية غير منتهية، وعقد موقّع بنموذج ومدة وعمولة، وإفصاح المُسبّبات ومنح الوصفة، والفروع والصور والسعة معتمدة.</p><p>الشرط الرمادي هنا ناقص، فالبوابة مغلقة: لا للمبدع ولا للمنشأة ولا للإدارة. الكل، لا الأغلبية.</p></aside>
 </section>
 
-<!-- 11 · الحوكمة -->
-<section class="slide alt" data-label="الحوكمة">
-  <p class="eyebrow">الحوكمة والأمان</p>
-  <h2>مبني ليُدقَّق، لا ليُصدَّق</h2>
-  <div class="grid g3">
-    <div class="panel"><h3>مصادقة خادمية</h3><p>جلسات HttpOnly مع حماية CSRF، تجزئة كلمات المرور بـ scrypt، قفل مؤقت للمحاولات، ومصادقة ثنائية اختيارية.</p></div>
-    <div class="panel"><h3>صلاحيات ثلاثية الأبعاد</h3><p>الدور × السياق × الحساسية. عشرة أدوار معرّفة، والعمليات الخطرة يمنعها حارس المجال لا إخفاء الزر.</p></div>
-    <div class="panel"><h3>سجل تدقيق كامل</h3><p>الوصفات والعقود والتسويات والسياسات: كل فعل حسّاس يترك أثرًا قابلًا للاستخراج.</p></div>
-    <div class="panel"><h3>مركز السياسات</h3><p>العمولة، مدد المنح، حدود الطلب، نافذة تحذير الامتثال، عتبة المطابقة، دورة التسوية — قيم مركزية تؤثر في المنطق.</p></div>
-    <div class="panel"><h3>محرك الثقة</h3><p>مؤشر تفسيري يوضّح أسبابه للمراجع البشري، ولا يُصدر حكمًا آليًا نهائيًا على أحد.</p></div>
-    <div class="panel"><h3>اعتماد قبل الظهور</h3><p>منتج المبدع لا يصل المنشآت، ومشروع أو مورد أو وظيفة أو إعلان لا يظهر للعامة، حتى تعتمده الإدارة. وكل إعلان موسوم «إعلان».</p></div>
-    <div class="panel"><h3>قياس بلا هوية</h3><p>أعداد الزيارات تُجمع مجمّعة بالدور والصفحة واليوم فقط: بلا عنوان شبكة ولا هوية مستخدم ولا بصمة جهاز، وتُسقط زيارات الإدارة.</p></div>
-    <div class="panel"><h3>الامتثال الكويتي</h3><p>الشروط والخصوصية والاسترجاع وصفحة التتبع منشورة، والمسار مهيّأ لمتطلبات مزوّدي الدفع المحليين.</p></div>
+<!-- 08 · الإطلاق -->
+<section class="s flip" data-art="tudor">
+  <div class="t">
+    <p class="eyebrow">الإطلاق</p>
+    <h2>موعد واحد.<em>على شاشة القفل.</em></h2>
   </div>
+  <div class="fig"><svg class="g" viewBox="0 0 1000 740" role="img" aria-label="شاشة قفل بعدّاد إطلاق ومخزون متبقٍّ"><g class="a" style="--d:2"><rect class="f-card" x="345" y="108" width="310" height="560" rx="52" style="stroke:var(--ink);stroke-width:6"/><path class="o" d="M466 134h68"/><text x="500" y="236" class="x1">9:41</text></g><g class="a" style="--d:5"><rect class="f-gate" x="368" y="300" width="264" height="300" rx="30" style="stroke:var(--line2);stroke-width:2"/><use href="#i-rocket" x="576" y="320" width="40" height="40" class="i hot"/><text x="480" y="352" class="x4 soft">يفتح بعد</text><text x="500" y="432" class="num hot" style="font-size:64px;font-weight:900">02:14:36</text><text x="500" y="502" class="x3">المتبقي 38</text><rect class="f-mist" x="396" y="534" width="208" height="20" rx="10"/><rect class="f-gold" x="472" y="534" width="132" height="20" rx="10"/></g><g class="a" style="--d:7"><use href="#i-server" x="778" y="226" width="76" height="76" class="i hot"/><text x="816" y="348" class="x3">بساعة</text><text x="816" y="392" class="x4 soft">الخادم</text></g><g class="a" style="--d:8.4"><use href="#i-store" x="778" y="436" width="76" height="76" class="i hot"/><text x="816" y="558" class="x3">سعة</text><text x="816" y="602" class="x4 soft">لكل فرع</text></g><g class="a" style="--d:9.8"><use href="#i-bell-ring" x="146" y="226" width="76" height="76" class="i hot"/><text x="184" y="348" class="x3">تذكير</text><text x="184" y="392" class="x4 soft">قبله بساعة</text></g><g class="a" style="--d:11.2"><use href="#i-star" x="146" y="436" width="76" height="76" class="i hot"/><text x="184" y="558" class="x3">تقييم</text><text x="184" y="602" class="x4 soft">من مشترٍ</text></g></svg></div>
+  <aside class="n"><p>الإطلاق المجدول يراه الجمهور ولا يُطلب قبل موعده، والعدّاد يقرأ ساعة الخادم فلا يفتحه جهاز بتوقيت خاطئ. ولكل فرع سعة تحضير، وعند بلوغها يتوقف استقبال الطلبات فيه تلقائياً.</p><p>على آيفون يظهر العدّاد والمتبقي نشاطاً مباشراً على شاشة القفل، بلا أسماء ولا مبالغ. والتقييم لا يكتبه إلا من اشترى. الأرقام هنا مثال.</p></aside>
 </section>
 
-<!-- 12 · الفريق والإشعارات -->
-<section class="slide" data-label="الفريق والإشعارات">
-  <p class="eyebrow">الفريق والإشعارات</p>
-  <h2>فريقك كله على المنصة، وكل دور يعرف ما يخصه</h2>
-  <div class="grid g3">
-    <div class="panel"><h3>دعوة برابط</h3><p>يدعو المالك زميلًا برابط صالح سبعة أيام ينسخه أو يرسله بواتساب. الزميل يضع اسمه وكلمة مروره بنفسه. حتى 25 عضوًا.</p></div>
-    <div class="panel"><h3>خمسة أدوار تشغيلية</h3><p>تشغيل، شيف، مالية، تسويق، دعم. المالك لا يمنح دور مالك، وإيقاف عضو أو إزالته يقطع جلساته فورًا.</p></div>
-    <div class="panel"><h3>عزل بين المنشآت</h3><p>العضو يرى منشأته فقط، ومنشأة أخرى تُعامل كأنها غير موجودة.</p></div>
+<!-- 09 · المال -->
+<section class="s side" data-art="round">
+  <div class="t">
+    <p class="eyebrow">المال</p>
+    <h2>لا بيع<em>قبل تأكيد الدفع.</em></h2>
   </div>
-  <div class="rows">
-    <div class="row"><span class="k">المبدع</span><span class="t">طلب الوصول، قرار مراجعة منتجه، إطلاقه، أول طلب مدفوع، تقييم موثّق، اعتماد التسوية ودفعها</span><span class="d">يصله كل حدث يمسّ منتجه ومستحقه، ولا يصله غيره.</span></div>
-    <div class="row"><span class="k">المنشأة</span><span class="t">منح الوصفة، العروض والعقود، أول طلب مدفوع، طلب توظيف، انضمام زميل</span><span class="d">تصل الأدوار المعنية فقط: التشغيل والشيف للوصفة، والمالية للمبيعات.</span></div>
-    <div class="row"><span class="k">الإدارة</span><span class="t">أي تقديم جديد ينتظر الاعتماد</span><span class="d">منتج، مشروع، مورد، إعلان، وظيفة، طلب توثيق: تنبيه واحد لكل نوع مهما تكرر.</span></div>
-  </div>
-  <p class="faint">الإشعارات داخل المنصة حاليًا. البريد والإشعارات الخارجية تُفعَّل بعد ربط المزوّد وموافقة المستلم.</p>
+  <div class="fig"><svg class="g" viewBox="0 0 1000 740" role="img" aria-label="أربع مراحل للمستحق: حجز، مؤكد، معتمد، مدفوع"><g class="a" style="--d:2"><ellipse class="f-mist" cx="836" cy="560" rx="78" ry="26" style="stroke:var(--gate);stroke-width:5"/><use href="#i-hourglass" x="798" y="434" width="76" height="76" class="i soft"/><text x="836" y="650" class="x3">حجز</text></g><g class="a" style="--d:4.4"><ellipse class="f-gold" cx="612" cy="560" rx="78" ry="26" style="stroke:var(--gate);stroke-width:5"/><ellipse class="f-gold" cx="612" cy="524" rx="78" ry="26" style="stroke:var(--gate);stroke-width:5"/><use href="#i-badge-check" x="574" y="398" width="76" height="76" class="i hot"/><text x="612" y="650" class="x3">مؤكَّد</text></g><g class="a" style="--d:6.8"><ellipse class="f-gold" cx="388" cy="560" rx="78" ry="26" style="stroke:var(--gate);stroke-width:5"/><ellipse class="f-gold" cx="388" cy="524" rx="78" ry="26" style="stroke:var(--gate);stroke-width:5"/><ellipse class="f-gold" cx="388" cy="488" rx="78" ry="26" style="stroke:var(--gate);stroke-width:5"/><use href="#i-stamp" x="350" y="362" width="76" height="76" class="i hot"/><text x="388" y="650" class="x3">معتمد</text></g><g class="a" style="--d:9.2"><ellipse class="f-good" cx="164" cy="560" rx="78" ry="26" style="stroke:var(--gate);stroke-width:5"/><ellipse class="f-good" cx="164" cy="524" rx="78" ry="26" style="stroke:var(--gate);stroke-width:5"/><ellipse class="f-good" cx="164" cy="488" rx="78" ry="26" style="stroke:var(--gate);stroke-width:5"/><ellipse class="f-good" cx="164" cy="452" rx="78" ry="26" style="stroke:var(--gate);stroke-width:5"/><use href="#i-banknote" x="126" y="326" width="76" height="76" class="i good"/><text x="164" y="650" class="x3">مدفوع</text></g><path class="o thin a" style="--d:3.5" d="M738 556h-26m12-12l-13 12l13 12"/><path class="o thin a" style="--d:5.9" d="M514 556h-26m12-12l-13 12l13 12"/><path class="o thin a" style="--d:8.3" d="M290 556h-26m12-12l-13 12l13 12"/><g class="a" style="--d:12"><text x="500" y="214" class="x3 soft">يراه المبدع سطراً سطراً</text></g></svg></div>
+  <aside class="n"><p>الحجز لا يظهر في الإيراد ولا ينشئ مستحقاً. البيع يصير مؤكداً حين يؤكده مزوّد الدفع، والاعتماد قرار محاسبي، و«مدفوع» لا يُكتب إلا بمرجع تحويل موثّق يصل إلى الخادم.</p><p>بوابة الدفع جاهزة في الكود وتُفعَّل مع أول حساب تاجر. قلها كما هي.</p></aside>
 </section>
 
-<!-- 13 · المنظومة -->
-<section class="slide alt" data-label="المنظومة">
-  <p class="eyebrow">المنظومة</p>
-  <h2>حول المنتج: موردون ومشاريع ووظائف وإعلانات — بضوابط</h2>
-  <div class="grid g2">
-    <div class="panel"><h3>دليل الموردين</h3><p>مجاني، يقدّم المورد بياناته بلا حساب وتراجعها الإدارة قبل الظهور. موردو الحسابات الموثّقة يحملون شارة «موثّق في مجال»، والهاتف لا يظهر إلا بموافقة صاحبه.</p></div>
-    <div class="panel"><h3>مشاريع للبيع</h3><p>بوابة مجانية: يرفع صاحب المشروع طلبه فتعتمده الإدارة مراجعةً شكلية، وتظهر ببطاقة ترسمها المنصة لا بصور يرفعها البائع. ويصله تقرير خاص بعدد الفتحات والنقرات.</p></div>
-    <div class="panel"><h3>التوظيف الكويتي</h3><p>تنشر المنشآت والموردون وظائفهم، وتمر بمراجعة الإدارة قبل ظهورها، وتصل طلبات المتقدمين إلى صاحب الإعلان.</p></div>
-    <div class="panel gold"><h3>الرعاية الإعلانية — خدمة مدفوعة</h3><p>تطلب الشركة موقعًا، فنتفق على الموقع والمدة والسعر ثم تعتمد الإدارة. لا اعتماد قبل تسجيل التسعير. الاستهداف بدور الزائر وفئة السوق فقط، ويصل الشركة تقرير خاص بنتائج حملتها.</p></div>
+<!-- 10 · الفريق -->
+<section class="s side" data-art="ogee">
+  <div class="t">
+    <p class="eyebrow">الفريق</p>
+    <h2>فريقك كله.<em>كلٌّ بمفتاحه.</em></h2>
   </div>
-  <p class="pull">دليل الموردين ومشاريع للبيع والتوظيف تعرّف الناس بالمنصة، فتبقى بلا رسوم. الإعلان وحده هو المدفوع.</p>
+  <div class="fig"><svg class="g" viewBox="0 0 1000 740" role="img" aria-label="خمسة أدوار حول المنشأة"><g class="a" style="--d:2"><circle class="f-gold" cx="500" cy="430" r="86"/><use href="#i-building-2" x="454.85" y="384.85" width="90.3" height="90.3" class="i inv"/></g><path class="o thin dr" pathLength="1" style="--d:3" d="M599.8199999999999 399L744.72 354"/><g class="a" style="--d:4"><circle class="f-card" cx="822" cy="330" r="54"/><use href="#i-settings-2" x="793.65" y="301.65" width="56.7" height="56.7" class="i hot"/><circle class="o gold" cx="822" cy="330" r="54"/><text x="822" y="434" class="x3">تشغيل</text></g><path class="o thin dr" pathLength="1" style="--d:4" d="M572.54 472.15999999999997L677.84 533.36"/><g class="a" style="--d:5.3"><circle class="f-card" cx="734" cy="566" r="54"/><use href="#i-chef-hat" x="705.65" y="537.65" width="56.7" height="56.7" class="i hot"/><circle class="o gold" cx="734" cy="566" r="54"/><text x="734" y="670" class="x3">شيف</text></g><path class="o thin dr" pathLength="1" style="--d:5" d="M500 357.46L500 252.16"/><g class="a" style="--d:6.6"><circle class="f-card" cx="500" cy="196" r="54"/><use href="#i-wallet" x="471.65" y="167.65" width="56.7" height="56.7" class="i hot"/><circle class="o gold" cx="500" cy="196" r="54"/><text x="624" y="210" class="x3">مالية</text></g><path class="o thin dr" pathLength="1" style="--d:6" d="M400.18 399L255.28 354"/><g class="a" style="--d:7.9"><circle class="f-card" cx="178" cy="330" r="54"/><use href="#i-megaphone" x="149.65" y="301.65" width="56.7" height="56.7" class="i hot"/><circle class="o gold" cx="178" cy="330" r="54"/><text x="178" y="434" class="x3">تسويق</text></g><path class="o thin dr" pathLength="1" style="--d:7" d="M427.46 472.15999999999997L322.15999999999997 533.36"/><g class="a" style="--d:9.2"><circle class="f-card" cx="266" cy="566" r="54"/><use href="#i-headset" x="237.65" y="537.65" width="56.7" height="56.7" class="i hot"/><circle class="o gold" cx="266" cy="566" r="54"/><text x="266" y="670" class="x3">دعم</text></g></svg></div>
+  <aside class="n"><p>يدعو المالك زميله برابط صالح سبعة أيام، والزميل يضع اسمه وكلمة مروره بنفسه، حتى 25 عضواً. خمسة أدوار: تشغيل وشيف ومالية وتسويق ودعم، ولكل دور ما يخصه: الشيف للوصفة، والمالية للمبيعات، والدعم للطلبات.</p><p>إيقاف عضو يقطع جلساته فوراً، ومنشأة أخرى تُعامل كأنها غير موجودة. وكل فعل حسّاس له أثر يُستخرج عند المراجعة.</p></aside>
 </section>
 
-<!-- 14 · قيمة المنشأة -->
-<section class="slide" data-label="ماذا تكسب">
-  <p class="eyebrow">ماذا تكسب المنشأة</p>
-  <h2>ستة مكاسب، بلا فريق تطوير داخلي</h2>
-  <div class="rows">
-    <div class="row"><span class="k">تدفّق</span><span class="t">مصدر منتجات مستمر</span><span class="d">مبدعون محقّقون بمنتجات موثّقة، مرتّبون بحسب ملاءمتهم لقدرتك التشغيلية أنت.</span></div>
-    <div class="row"><span class="k">مخاطرة</span><span class="t">لا التزام قبل دفعة اختبار بأرقامك</span><span class="d">تعرف التكلفة والوقت والهدر قبل توقيع أي شيء، ومن مطبخك لا من عرض تقديمي.</span></div>
-    <div class="row"><span class="k">حماية</span><span class="t">عقد يحدد الحصرية والمدة قبل الإنتاج</span><span class="d">وضوح كامل في الملكية والعمولة، ونزاع أقل لأن كل قرار موثّق بصاحبه.</span></div>
-    <div class="row"><span class="k">تشغيل</span><span class="t">غرفة عمليات الإطلاق</span><span class="d">المبيعات والوحدات ومعدل التصريف والفروع والتنبيهات في سياق منشأتك وصلاحيات فريقك.</span></div>
-    <div class="row"><span class="k">فريق</span><span class="t">كل زميل بدوره وصلاحياته</span><span class="d">تدعو فريقك برابط، ويرى المالي مبيعاته والشيف وصفاته والدعم طلباته، دون أن يتجاوز أحد حدود دوره.</span></div>
-    <div class="row"><span class="k">امتثال</span><span class="t">أثر كامل عند أي مراجعة</span><span class="d">مستندات سارية، وسجل يجيب عن «من فعل ماذا ومتى» دون بحث يدوي.</span></div>
+<!-- 11 · المنظومة -->
+<section class="s flip" data-art="lobed">
+  <div class="t">
+    <p class="eyebrow">المنظومة</p>
+    <h2>حول المنتج<em>سوق كامل.</em></h2>
   </div>
+  <div class="fig"><svg class="g" viewBox="0 0 1000 740" role="img" aria-label="أربع خدمات حول المنتج"><g class="a" style="--d:2"><circle class="f-gold" cx="500" cy="420" r="92"/><use href="#i-package-open" x="451.7" y="371.7" width="96.60000000000001" height="96.60000000000001" class="i inv"/></g><path class="o gold a" style="--d:3;stroke-dasharray:4 18;stroke-width:6" d="M500 214a206 206 0 1 1-.1 0"/><g class="a" style="--d:4"><circle class="f-card" cx="756" cy="266" r="62"/><use href="#i-truck" x="723.45" y="233.45" width="65.10000000000001" height="65.10000000000001" class="i hot"/><circle class="o gold" cx="756" cy="266" r="62"/><text x="784" y="376" class="x3">موردون</text></g><g class="a" style="--d:5.6"><circle class="f-card" cx="756" cy="554" r="62"/><use href="#i-key-square" x="723.45" y="521.45" width="65.10000000000001" height="65.10000000000001" class="i hot"/><circle class="o gold" cx="756" cy="554" r="62"/><text x="784" y="664" class="x3">مشاريع للبيع</text></g><g class="a" style="--d:7.2"><circle class="f-card" cx="244" cy="266" r="62"/><use href="#i-briefcase-business" x="211.45" y="233.45" width="65.10000000000001" height="65.10000000000001" class="i hot"/><circle class="o gold" cx="244" cy="266" r="62"/><text x="216" y="376" class="x3">وظائف</text></g><g class="a" style="--d:8.8"><circle class="f-card" cx="244" cy="554" r="62"/><use href="#i-badge-percent" x="211.45" y="521.45" width="65.10000000000001" height="65.10000000000001" class="i hot"/><circle class="o gold" cx="244" cy="554" r="62"/><text x="216" y="664" class="x3">إعلانات</text></g></svg></div>
+  <aside class="n"><p>دليل الموردين، ومشاريع للبيع، والوظائف بلا رسوم، وكلها تمر بمراجعة الإدارة قبل الظهور. والمورد الموثّق يحمل شارة «موثّق في مجال». والإعلان وحده مدفوع، وموسوم «إعلان» دائماً.</p></aside>
 </section>
 
-<!-- 15 · الجاهزية -->
-<section class="slide" data-label="الجاهزية">
-  <p class="eyebrow">الجاهزية</p>
-  <h2>ما يعمل اليوم، وما يُفعَّل مع أول منشأة</h2>
-  <div class="grid g3">
-    <div class="panel"><h3>يعمل اليوم</h3><p>جلسات خادمية ومصادقة ثنائية، خزنة الوصفات والإفصاح، المختبر وغرفة الصفقة والعروض، بوابة الإطلاق والإطلاقات المجدولة، الطلبات والتنفيذ والمستحقات وكشف الصرف، دليل الموردين والمشاريع والوظائف والإعلانات، الإشعارات داخل المنصة، سجل التدقيق ولوحات الإدارة.</p></div>
-    <div class="panel gold"><h3>يُفعَّل بالربط الخارجي</h3><p>بوابة الدفع: جاهزة في الكود وتُشغَّل بعد ربط حساب التاجر وتجربة شراء واسترجاع بمبلغ صغير. توقيع العقود بالهوية الرقمية بعد الاعتماد الرسمي. البريد والإشعارات الخارجية بعد ربط المزوّد. ولا بيع قبل اكتمال هذه الخطوة.</p></div>
-    <div class="panel"><h3>الأساس التقني</h3><p>خدمة سحابية على Cloud Run وقاعدة PostgreSQL للإنتاج، وحدود معدل لكل مسار، وسجلات أخطاء مركزية. النسخ الاحتياطي اليومي والاسترجاع لنقطة زمنية والمراقبة جاهزة للتفعيل لكل مشروع.</p></div>
+<!-- 12 · في كل مكان -->
+<section class="s side" data-art="tudor">
+  <div class="t">
+    <p class="eyebrow">في كل مكان</p>
+    <h2>في جيبك.<em>وعلى معصمك.</em></h2>
+    <p class="sub">وبالعربية والإنجليزية.</p>
   </div>
-  <p class="lede">نقول لك بوضوح ما تراه حيًا وما ينتظر الربط، فلا تبنِ قرارك على وعد.</p>
+  <div class="fig"><svg class="g" viewBox="0 0 1000 740" role="img" aria-label="آيباد وآيفون وساعة أبل تعرض مجال"><g class="a" style="--d:2"><rect class="f-card" x="120" y="220" width="330" height="430" rx="30" style="stroke:var(--ink);stroke-width:6"/><rect class="f-mist" x="376" y="490" width="30" height="70" rx="7"/><rect class="f-mist" x="332" y="450" width="30" height="110" rx="7"/><rect class="f-mist" x="288" y="470" width="30" height="90" rx="7"/><rect class="f-mist" x="244" y="410" width="30" height="150" rx="7"/><rect class="f-mist" x="200" y="430" width="30" height="130" rx="7"/><rect class="f-gold" x="156" y="370" width="30" height="190" rx="7"/><path class="o thin" d="M150 576H420"/><text x="285" y="300" class="x3">المبيعات</text></g><g class="a" style="--d:4"><rect class="f-card" x="500" y="170" width="236" height="480" rx="42" style="stroke:var(--ink);stroke-width:6"/><path class="o" d="M594 194h48"/><circle class="f-gold" cx="618" cy="316" r="58"/><use href="#i-rocket" x="587.55" y="285.55" width="60.900000000000006" height="60.900000000000006" class="i inv"/><text x="618" y="426" class="x3">إطلاق اليوم</text><rect class="f-mist" x="530" y="462" width="176" height="18" rx="9"/><rect class="f-gold" x="588" y="462" width="118" height="18" rx="9"/><rect class="f-ink" x="530" y="540" width="176" height="64" rx="32"/><text x="618" y="584" class="x4" style="fill:var(--gate)">متابعة</text></g><g class="a" style="--d:6"><path class="o" d="M792 350v-54h86v54M792 510v54h86v-54"/><rect class="f-card" x="764" y="346" width="142" height="168" rx="42" style="stroke:var(--ink);stroke-width:6"/><path class="o mist" style="stroke-width:13" d="M835 380a50 50 0 1 1-.1 0"/><path class="o gold" style="stroke-width:13" d="M835 380a50 50 0 1 1-47 67"/><text x="835" y="446" class="x2">38</text></g><g class="a" style="--d:9"><path class="f-gold" d="M420 690"/><text x="500" y="712" class="x4 soft">آيفون · آيباد · ساعة أبل · أندرويد</text></g></svg></div>
+  <aside class="n"><p>تطبيق مجال منشور على App Store وGoogle Play، ويفتح كذلك من المتصفح. الودجت والنشاط المباشر وساعة أبل تعرض عدّاد الإطلاق والمتبقي وطابور الفريق. والواجهة كاملة بالعربية والإنجليزية بزرّ واحد. الأرقام هنا مثال.</p></aside>
 </section>
 
-<!-- 16 · الدخول -->
-<section class="slide alt" data-label="الدخول">
-  <p class="eyebrow">الخطوة التالية</p>
-  <h2>ثلاث خطوات حتى أول إطلاق مشترك</h2>
-  <div class="grid g3">
-    <div class="panel"><h3>1 — التفعيل</h3><p>نفتح ملف منشأتك، نرفع الترخيص والشهادات، ونضبط الفروع والسعة، ثم تدعو فريقك بأدوارهم.</p></div>
-    <div class="panel"><h3>2 — أول مطابقة</h3><p>نعرض عليك مبدعين ملائمين لقدرتك، وتختار منتجًا واحدًا لدفعة مختبر مقاسة.</p></div>
-    <div class="panel gold"><h3>3 — العقد والإطلاق</h3><p>عرض مقابل وعقد موقّع، ثم بوابة الإطلاق حين تكتمل شروطها — لا قبلها.</p></div>
+<!-- 13 · الجاهزية -->
+<section class="s side" data-art="pointed">
+  <div class="t">
+    <p class="eyebrow">الجاهزية</p>
+    <h2>نقولها<em>كما هي.</em></h2>
   </div>
-  <p class="pull">لا نطلب منك تغيير مطبخك. نطلب منتجًا واحدًا نثبت عليه النموذج كاملًا.</p>
-  <div class="cta">
-    <a href="https://majal.web.app/?utm_source=deck&amp;utm_medium=pdf&amp;utm_campaign=partner_deck">ابدأ التفعيل</a>
-    <a class="ghost" href="mailto:info@skygateeducation.com?subject=%D8%B7%D9%84%D8%A8%20%D8%AF%D9%81%D8%B9%D8%A9%20%D9%85%D8%AE%D8%AA%D8%A8%D8%B1%20%D8%AA%D8%AC%D8%B1%D9%8A%D8%A8%D9%8A%D8%A9">اطلب دفعة مختبر تجريبية</a>
-    <span class="faint">مجال — الكويت</span>
-  </div>
+  <div class="fig"><svg class="g" viewBox="0 0 1000 740" role="img" aria-label="قائمتان: ما يعمل اليوم وما يُفعَّل بالربط"><g class="a" style="--d:1"><path class="o thin" style="stroke-dasharray:8 14" d="M500 190V660"/><text x="866" y="268" class="x2 good st">يعمل اليوم</text><text x="452" y="268" class="x2 hot st">يُفعَّل بالربط</text></g><g class="a" style="--d:3"><use href="#i-flask-conical" x="810" y="318" width="56" height="56" class="i good"/><text x="786" y="360" class="x3 st">المختبر</text></g><g class="a" style="--d:4.2"><use href="#i-file-signature" x="810" y="402" width="56" height="56" class="i good"/><text x="786" y="444" class="x3 st">العقود</text></g><g class="a" style="--d:5.4"><use href="#i-rocket" x="810" y="486" width="56" height="56" class="i good"/><text x="786" y="528" class="x3 st">الإطلاق</text></g><g class="a" style="--d:6.6"><use href="#i-users-round" x="810" y="570" width="56" height="56" class="i good"/><text x="786" y="612" class="x3 st">الفريق</text></g><g class="a" style="--d:8"><use href="#i-credit-card" x="396" y="318" width="56" height="56" class="i hot"/><text x="372" y="360" class="x3 soft st">الدفع</text></g><g class="a" style="--d:9.2"><use href="#i-fingerprint" x="396" y="402" width="56" height="56" class="i hot"/><text x="372" y="444" class="x3 soft st">التوقيع الرقمي</text></g><g class="a" style="--d:10.4"><use href="#i-mail" x="396" y="486" width="56" height="56" class="i hot"/><text x="372" y="528" class="x3 soft st">البريد الخارجي</text></g></svg></div>
+  <aside class="n"><p>يعمل اليوم: الجلسات والمصادقة الثنائية، وخزنة الوصفات، والمختبر، وغرفة الصفقة، والعروض والعقود، وبوابة الإطلاق، والطلبات والمستحقات، والموردون والمشاريع والوظائف والإعلانات، والتدقيق.</p><p>يُفعَّل بالربط الخارجي: بوابة الدفع بعد حساب التاجر وتجربة شراء واسترجاع، والتوقيع بالهوية الرقمية بعد الاعتماد الرسمي، والبريد الخارجي بعد ربط المزوّد. لا تبنِ قرارك على وعد.</p></aside>
 </section>
 
+<!-- 14 · الخطوة التالية -->
+<section class="s side" data-art="round">
+  <div class="t">
+    <p class="eyebrow">الخطوة التالية</p>
+    <h2>نطلب<em>منتجاً واحداً.</em></h2>
+    <div class="ctas"><a class="cta" href="https://majal.web.app/?utm_source=deck&amp;utm_medium=pdf&amp;utm_campaign=partner_deck">ابدأ التفعيل</a><a class="cta b" href="mailto:info@skygateeducation.com?subject=%D9%85%D8%AC%D8%A7%D9%84%20%E2%80%94%20%D8%B7%D9%84%D8%A8%20%D8%AF%D9%81%D8%B9%D8%A9%20%D9%85%D8%AE%D8%AA%D8%A8%D8%B1%20%D8%AA%D8%AC%D8%B1%D9%8A%D8%A8%D9%8A%D8%A9">اطلب دفعة تجريبية</a></div>
+  </div>
+  <div class="fig"><svg class="g" viewBox="0 0 1000 740" role="img" aria-label="ثلاث خطوات: التفعيل ثم أول دفعة ثم العقد والإطلاق"><g class="a" style="--d:3"><circle class="f-gold" cx="760" cy="250" r="66"/><use href="#i-key-round" x="725.35" y="215.35" width="69.3" height="69.3" class="i inv"/><text x="650" y="246" class="x2 st">التفعيل</text><text x="650" y="298" class="x4 soft st">ملف منشأتك وفروعك</text></g><path class="o gold dr" pathLength="1" style="--d:4.5" d="M760 324V342"/><g class="a" style="--d:5.4"><circle class="f-gold" cx="760" cy="416" r="66"/><use href="#i-flask-conical" x="725.35" y="381.35" width="69.3" height="69.3" class="i inv"/><text x="650" y="412" class="x2 st">أول دفعة</text><text x="650" y="464" class="x4 soft st">بأرقام مطبخك</text></g><path class="o gold dr" pathLength="1" style="--d:6.9" d="M760 490V508"/><g class="a" style="--d:7.8"><circle class="f-good" cx="760" cy="582" r="66"/><use href="#i-rocket" x="725.35" y="547.35" width="69.3" height="69.3" class="i inv"/><text x="650" y="578" class="x2 st">العقد والإطلاق</text><text x="650" y="630" class="x4 soft st">حين تكتمل الشروط</text></g></svg></div>
+  <aside class="n"><p>لا نطلب منك تغيير مطبخك. نطلب منتجاً واحداً نثبت عليه النموذج كاملاً: نفتح ملف منشأتك ونضبط الفروع والسعة، ثم نعرض عليك مبدعين ملائمين لقدرتك فتختار منتجاً لدفعة مقاسة، ثم عرض وعقد وبوابة إطلاق حين تكتمل شروطها، لا قبلها.</p></aside>
+</section>
 </main>
-
+<nav class="bar" aria-label="التنقّل بين الشرائح">
+  <button id="prev" type="button" aria-label="السابقة"><svg class="i"><use href="#i-chevron-right"/></svg></button>
+  <output id="pos"></output>
+  <button id="next" type="button" aria-label="التالية"><svg class="i"><use href="#i-chevron-left"/></svg></button>
+  <button id="note" type="button" aria-label="ملاحظات المتحدّث" title="ملاحظات المتحدّث (N)" aria-pressed="false"><svg class="i"><use href="#i-notebook-pen"/></svg></button>
+  <button id="mode" type="button"><svg class="i"><use href="#i-sun-moon"/></svg></button>
+  <button id="wide" type="button" aria-label="ملء الشاشة" title="ملء الشاشة (F)"><svg class="i"><use href="#i-maximize"/></svg></button>
+</nav>
+<div id="notes" role="region" aria-label="ملاحظات المتحدّث"></div>
+<div id="prog"></div><div id="say" aria-live="polite"></div>
 <script src="/presentation/majal-deck.js"></script>
 </body>
 </html>
