@@ -40,3 +40,10 @@ test('the signing form says the signature is not legally binding yet, before the
   const note = contract.indexOf('وليس توقيعًا ملزمًا قانونيًا بعد');
   assert.ok(note > 0 && note < contract.indexOf('الاسم القانوني الكامل للتوقيع') && note < contract.indexOf('agree_terms'));
 });
+
+test('on the desktop the column ends where the header ends, and every portal marks its open tab in one colour', () => {
+  const css = read('index.css');
+  assert.match(css, /--mj-side-end: calc\(var\(--mj-side-edge\) - 2rem\);/);
+  assert.match(css, /\.majal-shell > main \{ margin-inline: var\(--mj-side-space\) var\(--mj-side-end\); min-width: 0; \}/);
+  assert.match(read('components/admin/SuperAdminDashboard.tsx'), /<SurfaceTabs[\s\S]*?tone="gold"/);
+});

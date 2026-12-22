@@ -118,7 +118,7 @@ export const SuperAdminDashboard: React.FC = () => {
         ]}
         active={activeTab}
         onChange={setActiveTab}
-        tone="fuchsia"
+        tone="gold"
         label={tr('أقسام مركز القيادة')} nativeSurface="SUPER_ADMIN" nativeGroup={tr('مركز القيادة')}
       />
 
