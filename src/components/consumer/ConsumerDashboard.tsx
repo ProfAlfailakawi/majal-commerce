@@ -34,6 +34,7 @@ import { IS_DEMO_MODE } from '../../lib/runtime';
 import { DnaDraw, DnaRing } from '../dna/DnaKit';
 import { publicProductImage } from '../../lib/productImage';
 import { AdSlot } from '../showcase/AdSlot';
+import { PhoneFold, usePhoneWidth } from '../common/PhoneFold';
 import { ProductPassport } from './ProductPassport';
 import { NATIVE_DROP_EVENT, NATIVE_PASSPORT_EVENT } from '../../native/nativeData';
 import { tr } from '../../i18n';
@@ -43,6 +44,8 @@ interface ConsumerDashboardProps {
 }
 
 const LAUNCHES_VISIBLE = 6;
+/** One column on phones: two launches in view, the rest behind the same «عرض المزيد». */
+const LAUNCHES_VISIBLE_PHONE = 2;
 /** The launch chosen on the open Duo; kept for the visit so folding, unfolding and tab switches keep the place. */
 const BOOK_KEY = 'majal-book-launch';
 const readBookChoice = () => { try { return sessionStorage.getItem(BOOK_KEY); } catch { return null; } };
@@ -152,8 +155,15 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
     if (wasBook.current === book) return;
     wasBook.current = book;
     if (!chosenId) return;
-    window.requestAnimationFrame(() => document.querySelector(`[${book ? 'data-book-row' : 'data-launch'}="${CSS.escape(chosenId)}"]`)?.scrollIntoView({ block: 'nearest' }));
+    window.requestAnimationFrame(() => {
+      const kept = document.querySelector(`[${book ? 'data-book-row' : 'data-launch'}="${CSS.escape(chosenId)}"]`);
+      // The kept launch may be behind «عرض المزيد» on the closed screen: open it so the place is not lost.
+      kept?.closest('details')?.setAttribute('open', '');
+      kept?.scrollIntoView({ block: 'nearest' });
+    });
   }, [book, chosenId]);
+
+  const launchesInView = usePhoneWidth() ? LAUNCHES_VISIBLE_PHONE : LAUNCHES_VISIBLE;
 
   // Server sessions do not hold reviews in the store; the public summary endpoint is the
   // real source there (the same one DropCheckout reads). Demo reads the local store instead.
@@ -314,30 +324,30 @@ export const ConsumerDashboard: React.FC<ConsumerDashboardProps> = () => {
       {!book && <section className="space-y-5">
         <div className="flex items-center justify-between gap-4"><div><h2 className="text-2xl font-black">{tr('الإطلاقات الحالية')}</h2><p className="text-xs text-slate-400 mt-1">{tr('منتجات محدودة، تجريبية، موسمية أو مرشحة للدخول الدائم.')}</p></div><div className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-400 whitespace-nowrap shrink-0">{arCount(launches.length, AR.launch)}</div></div>
         <div className="grid sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {launches.slice(0, LAUNCHES_VISIBLE).map(renderLaunchCard)}
+          {launches.slice(0, launchesInView).map(renderLaunchCard)}
           {!launches.length && <div className="md:col-span-2 lg:col-span-3 rounded-3xl p-8 border border-dashed border-white/15 bg-white/[0.02] text-center"><Sparkles className="w-7 h-7 text-gold-300 mx-auto" /><div className="font-black mt-3">{tr('لا توجد إطلاقات متاحة حاليًا')}</div><div className="text-xs text-slate-400 mt-2">{tr('لن يظهر زر الطلب قبل اكتمال الجاهزية وربط الدفع.')}</div></div>}
         </div>
-        {launches.length > LAUNCHES_VISIBLE && (
+        {launches.length > launchesInView && (
           <details className="group rounded-2xl border border-white/10 glass-card">
             <summary className="flex items-center gap-2 min-h-11 px-4 py-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden font-bold text-slate-200 text-sm">
               <Store className="w-4 h-4 text-gold-400" aria-hidden="true" />
-              <span className="flex-1">{tr('عرض المزيد (')}{launches.length - LAUNCHES_VISIBLE})</span>
+              <span className="flex-1">{tr('عرض المزيد (')}{launches.length - launchesInView})</span>
               <ChevronDown className="w-4 h-4 text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true" />
             </summary>
             <div className="grid sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-5 p-4 pt-2">
-              {launches.slice(LAUNCHES_VISIBLE).map(renderLaunchCard)}
+              {launches.slice(launchesInView).map(renderLaunchCard)}
             </div>
           </details>
         )}
       </section>}
 
-      <section className="majal-leaf-aside grid md:grid-cols-3 gap-4">
+      <PhoneFold title={tr('لماذا تطلب من مجال؟')} icon={<BadgeCheck className="w-4 h-4 text-gold-400" />}><section className="majal-leaf-aside grid md:grid-cols-3 gap-4">
         {[
           { icon: <BadgeCheck className="w-5 h-5 text-emerald-300" />, title: tr('هوية المبدع ظاهرة'), text: tr('تتعرف على صاحب المنتج وقصته بدل منتج مجهول المصدر داخل المنصة.') },
           { icon: <Store className="w-5 h-5 text-sky-300" />, title: tr('منشأة مرخّصة'), text: tr('الإنتاج والبيع التجاري يتمان من خلال الشريك المرخّص.') },
           { icon: <TrendingUp className="w-5 h-5 text-gold-300" />, title: tr('صوتك له قيمة'), text: tr('التقييم وتصويت «خلوه» يساعدان في قرار استمرار المنتج فعليًا.') }
         ].map((item, idx) => <div key={idx} className="glass-card rounded-2xl p-4 sm:p-5 border border-white/10"><div className="flex items-center gap-3 sm:block"><span className="shrink-0">{item.icon}</span><h3 className="font-black sm:mt-4">{item.title}</h3></div><p className="text-xs text-slate-400 leading-6 mt-2">{item.text}</p></div>)}
-      </section>
+      </section></PhoneFold>
 
       <AdSlot slot="MARKET" topic={featuredProduct?.category} className="majal-leaf-aside" />
 

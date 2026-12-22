@@ -283,8 +283,13 @@ export const ContractModal: React.FC<ContractModalProps> = ({
             <div className="p-4 bg-gold-500/5 border border-gold-500/25 rounded-xl space-y-3">
               <h5 className="font-bold text-gold-300 flex items-center gap-2">
                 <PenTool className="w-4 h-4 text-gold-300" />
-                <span>{IS_DEMO_MODE ? tr('محاكاة موافقتك المحلية بصفتك ({0})', store.activeUser.name) : tr('التوقيع الموثق بصفتك ({0})', store.activeUser.name)}</span>
+                <span>{IS_DEMO_MODE ? tr('محاكاة موافقتك المحلية بصفتك ({0})', store.activeUser.name) : tr('تسجيل موافقتك بصفتك ({0})', store.activeUser.name)}</span>
               </h5>
+
+              <p role="note" className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-amber-200 font-bold leading-6">
+                <Lock className="w-4 h-4 shrink-0 mt-1" aria-hidden="true" />
+                <span>{tr('توقيعك هنا تسجيل موافقة داخل مجال، وليس توقيعًا ملزمًا قانونيًا بعد.')}</span>
+              </p>
 
               <div>
                 <label className="block text-slate-300 mb-1">{tr('الاسم القانوني الكامل للتوقيع:')}</label>

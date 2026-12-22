@@ -193,7 +193,7 @@ export async function notifyCreatorFollowers(db: MajalDatabase, launchId: string
 
 /* ------------------------------------------------------------------ routers */
 
-export function createCommercePublicRouter(db: MajalDatabase) {
+export function createCommercePublicRouter(db: MajalDatabase, payments?: { active: { configured: boolean } }) {
   const router = Router();
 
   router.get('/launches/:launchId/checkout-options', async (req, res) => {
@@ -215,6 +215,8 @@ export function createCommercePublicRouter(db: MajalDatabase) {
       serverNow: now(),
       unitPriceFils: offer ? Number(offer.selling_price_fils) : null,
       holdMinutes: (await readPolicy(db)).paymentHoldMinutes,
+      // Same check the order route makes: without a provider the form says so instead of offering a button that is refused.
+      paymentAvailable: payments ? payments.active.configured : true,
       quantityCap: cap,
       remainingUnits: cap === null ? null : Math.max(0, cap - consumed),
       branches: branches.map(b => {

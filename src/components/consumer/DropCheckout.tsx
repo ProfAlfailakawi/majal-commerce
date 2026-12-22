@@ -91,6 +91,8 @@ export const DropCheckout: React.FC<Props> = ({ launch, acquisitionSource }) => 
     return values.length ? Math.min(...values) : null;
   }, [options, branch]);
   const soldOut = remaining === 0 || (branch ? !branch.orderingOpen : false);
+  // No payment provider yet: the order route would refuse, so the form says it before anyone fills it in.
+  const paymentOff = options?.paymentAvailable === false;
   // Scheduled opening: the server clock (not the device's) decides when the countdown ends.
   const opensAtIso = IS_DEMO_MODE ? launch.startDate : options?.startsAt ?? null;
   const offsetMs = useMemo(() => clockOffsetMs(options?.serverNow), [options?.serverNow]);
@@ -239,6 +241,7 @@ export const DropCheckout: React.FC<Props> = ({ launch, acquisitionSource }) => 
       {loadError && <div role="alert" className="p-3 rounded-xl bg-rose-500/10 border border-rose-400/20 text-xs text-rose-300 font-bold">{loadError}</div>}
 
       <form onSubmit={submit} className="space-y-4" noValidate>
+        {paymentOff && !soldOut && !upcoming && <p role="status" className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 font-bold leading-6">{tr('الدفع غير متاح بعد، فلا يمكن إكمال الطلب الآن. لم يُحجز شيء ولن يُخصم منك مبلغ.')}</p>}
         {error && <div role="alert" className="p-3 rounded-xl bg-rose-500/10 border border-rose-400/20 text-xs text-rose-300 font-bold leading-6">{error}</div>}
         <div>
           <label htmlFor="drop-name" className="text-xs text-slate-300 block mb-1.5">{tr('الاسم')}</label>
@@ -312,13 +315,17 @@ export const DropCheckout: React.FC<Props> = ({ launch, acquisitionSource }) => 
             <p className="text-xs text-slate-300">{upcoming ? tr('نذكّرك داخل مجال قبل الفتح بساعة وعند الفتح. وبالضغط توافق أن تراسلك المنشأة عبر واتساب مرة واحدة. يمكنك الإلغاء في أي وقت.') : tr('بالضغط توافق على استلام رسالة واتساب واحدة عند توفر هذا الإطلاق. يمكنك الإلغاء في أي وقت.')}</p>
             {waitlistMsg && <div role="status" className="text-xs text-emerald-300 font-bold">{waitlistMsg}</div>}
           </div>
+        ) : paymentOff ? (
+          <button type="button" disabled className="w-full py-3.5 rounded-xl bg-white/10 border border-white/15 text-slate-200 font-black text-sm flex items-center justify-center gap-2">
+            <CreditCard className="w-4 h-4" aria-hidden="true" /> {tr('الدفع غير متاح بعد')}
+          </button>
         ) : (
           <button type="submit" disabled={busy || (!IS_DEMO_MODE && !options)} className="w-full py-3.5 rounded-xl bg-gold-500 text-slate-950 font-black text-sm flex items-center justify-center gap-2 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950">
             <ShoppingBag className="w-4 h-4" aria-hidden="true" /> {busy ? tr('جارٍ الحجز…') : tr('احجز وادفع — {0}', formatFils(totalFils))}
           </button>
         )}
         </div>
-        <p className="text-xs text-slate-300 text-center">{tr('يُحجز طلبك')} {options?.holdMinutes ?? 15} {tr('دقيقة بانتظار الدفع، ثم تتحرر الكمية تلقائيًا.')}</p>
+        {!paymentOff && <p className="text-xs text-slate-300 text-center">{tr('يُحجز طلبك')} {options?.holdMinutes ?? 15} {tr('دقيقة بانتظار الدفع، ثم تتحرر الكمية تلقائيًا.')}</p>}
       </form>
     </div>
   );

@@ -1,5 +1,6 @@
 import { arCount, AR } from '../../lib/arPlural';
 import { Avatar } from '../common/Avatar';
+import { PhoneFold } from '../common/PhoneFold';
 import React, { FormEvent, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BriefcaseBusiness, CheckCircle2, MapPin, ShieldCheck, UserCheck, X } from 'lucide-react';
@@ -84,7 +85,7 @@ export const KuwaitiJobs: React.FC = () => {
       {loading ? (
         <div role="status" className="text-xs text-slate-300 py-4">{tr('جارٍ تحميل الفرص…')}</div>
       ) : (
-        <div className="grid sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <PhoneFold title={tr('عرض الفرص')} icon={<BriefcaseBusiness className="w-4 h-4 text-gold-400" />}><div className="grid sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {jobs.slice(0, 6).map(job => (
             <article key={job.id} className="rounded-2xl p-4 flex flex-col bg-white/[0.03] border border-white/10">
               <div className="flex justify-between gap-3">
@@ -111,7 +112,7 @@ export const KuwaitiJobs: React.FC = () => {
               </button>
             </article>
           ))}
-        </div>
+        </div></PhoneFold>
       )}
 
       <p className="text-xs text-slate-300 leading-5">{tr('اعتماد الإعلان من الإدارة لا يعني اعتماد المرشح أو التحقق من جنسيته. التحقق الرسمي من الهوية/الجنسية يحتاج تكاملًا حكوميًا معتمدًا.')}</p>

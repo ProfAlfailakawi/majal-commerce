@@ -242,7 +242,7 @@ async function initializeApplication(app: express.Express) {
   app.use('/api/v1/safety', expressRateLimit(limitOptions(60, 15 * 60_000, 'safety')), createSafetyRouter(db, authConfig));
   // تقييمات الإطلاق عامة القراءة (كتالوج عام)، فلا تمرّ بحارس المصادقة.
   app.use('/api/v1/public', createPublicReviewsRouter(db));
-  app.use('/api/v1/public', createCommercePublicRouter(db));
+  app.use('/api/v1/public', createCommercePublicRouter(db, paymentRegistry));
   app.use('/api/v1/commerce', createCommerceRouter(db, authConfig));
 
   // Live Activity (Lock Screen / Dynamic Island): it only reads launches, orders and stock and talks to Apple. No payment,

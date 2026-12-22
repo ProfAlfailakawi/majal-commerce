@@ -394,12 +394,13 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Offered only to a visitor with no live session: a signed-in operator
                 must log out first, so a real identity never looks at synthetic stock. */}
-            {/* أيقونة صامتة: المدخل ثانويّ بجانب زر الدخول، ولا يستحق عبارة. */}
+            {/* أيقونة صامتة: المدخل ثانويّ بجانب زر الدخول، ولا يستحق عبارة. وعلى الهاتف لا مكان لها بجانب
+                اسم «مجال»: الزر النصي نفسه في الصفحة الرئيسية وفي نافذة الدخول. */}
             {!IS_DEMO_MODE && DEMO_AVAILABLE && authStatus === 'ANONYMOUS' && <button
               onClick={() => { void enterDemoMode().then(result => { if (!result.ok) window.alert(result.message ?? tr('تعذّر الدخول إلى البيئة التجريبية.')); }); }}
               title={tr('تجربة العرض — بيئة تجريبية ببيانات مصطنعة')}
               aria-label={tr('تجربة العرض')}
-              className="grid place-items-center w-11 h-11 rounded-xl border border-amber-400/35 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition-colors"
+              className="max-sm:hidden grid place-items-center w-11 h-11 rounded-xl border border-amber-400/35 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition-colors"
             >
               <FlaskConical className="w-4 h-4" aria-hidden="true" />
             </button>}
