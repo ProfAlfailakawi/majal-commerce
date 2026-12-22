@@ -5,9 +5,7 @@
   "nameEn": "Majal",
   "displayName": "مجال",
   "url": "https://majal.web.app",
-  "allowNavigation": [
-    "*.googleapis.com"
-  ],
+  "allowNavigation": [],
   "icon": "public/icon-512.png",
   "background": "#F7F4EC",
   "backgroundDark": "#161512",

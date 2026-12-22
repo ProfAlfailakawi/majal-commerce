@@ -6,8 +6,7 @@
     "url": "https://majal.web.app",
     "errorPath": "offline.html",
     "allowNavigation": [
-      "majal.web.app",
-      "*.googleapis.com"
+      "majal.web.app"
     ]
   },
   "ios": {
