@@ -277,6 +277,15 @@ export function markShellHealthy(): void {
   try { window.sessionStorage.removeItem(CHUNK_KEY); } catch { /* تجاهُل */ }
 }
 
+/** الأصل أصلُنا: من نطاقنا وتحت مسار الحزم المبصومة. */
+function isOwnAsset(url: string | null | undefined): boolean {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url, window.location.href);
+    return parsed.origin === window.location.origin && parsed.pathname.startsWith('/assets/');
+  } catch { return false; }
+}
+
 function installChunkRecovery(): void {
   window.addEventListener('vite:preloadError' as keyof WindowEventMap, ((event: Event) => {
     event.preventDefault();
@@ -285,7 +294,12 @@ function installChunkRecovery(): void {
 
   window.addEventListener('error', (event) => {
     const target = event.target as HTMLElement | null;
-    if (target && (target.tagName === 'SCRIPT' || target.tagName === 'LINK')) { void recoverFromStaleChunk(); return; }
+    /* فشل وسم لا يعني غلافًا قديمًا إلا إذا كان الملف ملفَّنا. سكربت خارجي محجوب (مانع إعلانات،
+       شبكة تمنعه) يفشل عند كل إقلاع، والحارس يُمسح عند كل إقلاع، فتصير إعادةُ التحميل حلقة. */
+    if (target && (target.tagName === 'SCRIPT' || target.tagName === 'LINK')) {
+      if (isOwnAsset((target as HTMLScriptElement).src || (target as HTMLLinkElement).href)) void recoverFromStaleChunk();
+      return;
+    }
     if (event.message && looksLikeStaleChunk(event.message)) void recoverFromStaleChunk();
   }, true);
 

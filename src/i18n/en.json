@@ -849,7 +849,7 @@
 "التوسع": "Expansion",
 "التوظيف الكويتي": "Kuwaiti hiring",
 "التوقيع الرقمي (هويتي - PACI)": "Digital signature (Hawiyati - PACI)",
-"التوقيع الموثق بصفتك ({0})": "Verified signature as {0}",
+"تسجيل موافقتك بصفتك ({0})": "Record your approval as {0}",
 "التوقيع محصور بالمبدع صاحب التعاون أو مالك المنشأة.": "Signing is limited to the collaboration's creator or the business owner.",
 "التوقيع يُفعّل بعد ربط الهوية": "Signing is enabled after linking your identity",
 "التوقّع للمنشأة المخولة فقط.": "Forecasting is for authorized businesses only.",
@@ -3970,5 +3970,10 @@
 "هذا الإيصال إثبات للطلب المسجّل في مجال. تأكيد الدفع يصدر من قناة الدفع المعتمدة.": "This receipt is proof of the order recorded in Majal. Payment confirmation comes from the approved payment channel.",
 "هذا الطلب لم يُدفع بعد؛ الإيصال للمرجع فقط وليس إثبات دفع.": "This order has not been paid yet; the receipt is for reference only and is not proof of payment.",
 "هذا المستند نسخة للعرض من العقد المسجّل في مجال. لا تصبح التواقيع ملزمة إلا بعد التحقق من الهوية الرقمية واعتماد المسار القانوني.": "This document is a view copy of the contract recorded in Majal. Signatures become binding only after digital identity verification and the legal process is approved.",
-"وقّع في {0}": "Signed on {0}"
+"وقّع في {0}": "Signed on {0}",
+"الدفع غير متاح بعد": "Payment is not available yet",
+"الدفع غير متاح بعد، فلا يمكن إكمال الطلب الآن. لم يُحجز شيء ولن يُخصم منك مبلغ.": "Payment is not available yet, so the order cannot be completed right now. Nothing was reserved and you will not be charged.",
+"توقيعك هنا تسجيل موافقة داخل مجال، وليس توقيعًا ملزمًا قانونيًا بعد.": "Signing here records your approval inside Majal. It is not a legally binding signature yet.",
+"لماذا تطلب من مجال؟": "Why order from Majal?",
+"عرض الفرص": "Show openings"
 }

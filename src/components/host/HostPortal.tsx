@@ -31,6 +31,7 @@ import { TeamManager } from './TeamManager';
 import { StatusPill } from '../common/StatusPill';
 import { ShareDonut } from '../common/ShareDonut';
 import { FoldedNote } from '../common/MatchMeter';
+import { PhoneFold } from '../common/PhoneFold';
 import { SurfaceTabs } from '../common/SurfaceTabs';
 import { EmptyState } from '../common/EmptyState';
 import { Avatar } from '../common/Avatar';
@@ -213,11 +214,11 @@ export const HostPortal: React.FC = () => {
           {['HOST_OWNER', 'HOST_OPERATIONS'].includes(store.activeUser.role) && <EmployerJobsStrip viewerId={store.activeUser.id} onCreate={() => setShowJobComposer(true)} />}
 
           {canDiscover && <SupplierDirectory />}
-          {canDiscover && <ProductDiscovery />}
+          {canDiscover && <PhoneFold title={tr('اكتشف المنتجات المناسبة لمنشأتك')} icon={<Sparkles className="w-4 h-4 text-gold-400" />}><ProductDiscovery /></PhoneFold>}
           {canSeeTwin && activeProduct && activeCol && (
-            <DigitalTwinPanel product={activeProduct} hostBusinessId={currentHostId} collaborationId={activeCol.id} />
+            <PhoneFold title={tr('التوأم الرقمي للمنتج')} icon={<LayoutDashboard className="w-4 h-4 text-gold-400" />}><DigitalTwinPanel product={activeProduct} hostBusinessId={currentHostId} collaborationId={activeCol.id} /></PhoneFold>
           )}
-          {canSeeWarRoom && <LaunchWarRoom hostBusinessId={currentHostId} />}
+          {canSeeWarRoom && <PhoneFold title={tr('غرفة قيادة الإطلاق')} icon={<Building2 className="w-4 h-4 text-gold-400" />}><LaunchWarRoom hostBusinessId={currentHostId} /></PhoneFold>}
           {!canDiscover && !canSeeTwin && !canSeeWarRoom && canSeeFinance && (
             <div className="glass-panel rounded-3xl p-6 border border-white/10 text-sm text-slate-400 leading-7">{tr('هذا الحساب مالي؛ تم إخفاء أدوات الاكتشاف والوصفة والمختبر. استخدم تبويب المالية لمتابعة الأرقام المصرح بها فقط.')}</div>
           )}

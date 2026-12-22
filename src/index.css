@@ -1366,7 +1366,9 @@ button, a, [role="button"], summary, select { touch-action: manipulation; }
   .majal-shell {
     --mj-side-edge: max(2rem, calc((100vw - 1280px) / 2 + 2rem));
     --mj-side-width: 14rem;
-    --mj-side-space: calc(var(--mj-side-edge) + var(--mj-side-width) + 1rem);
+    /* Every page pads itself by 2rem: the column starts 1.5rem after the rail and ends where the header ends. */
+    --mj-side-space: calc(var(--mj-side-edge) + var(--mj-side-width) - 0.5rem);
+    --mj-side-end: calc(var(--mj-side-edge) - 2rem);
   }
   .majal-header-row { position: relative; }
   .majal-desktop-nav {
@@ -1388,10 +1390,9 @@ button, a, [role="button"], summary, select { touch-action: manipulation; }
   .majal-desktop-nav > div > div {
     top: 0; inset-inline-start: 100%; inset-inline-end: auto; margin: 0 0.5rem;
   }
-  .majal-shell > main { margin-inline-start: var(--mj-side-space); min-width: 0; }
+  .majal-shell > main { margin-inline: var(--mj-side-space) var(--mj-side-end); min-width: 0; }
   .majal-shell > :is(.majal-guide, .majal-sponsor-band) {
-    width: calc(100% - var(--mj-side-space)); margin-inline-start: var(--mj-side-space);
-    margin-inline-end: auto;
+    width: calc(100% - var(--mj-side-space) - var(--mj-side-end)); margin-inline: var(--mj-side-space) var(--mj-side-end);
   }
 }
 .majal-shell main .glass-card {
@@ -2342,7 +2343,7 @@ html[data-device="duo"][data-shell="app"] { --duo-clock-end: max(244px, calc(var
 .mj2-btn-ghost { background: var(--mj2-card); border: 1px solid var(--mj2-card-border); color: var(--mj2-ink); }
 .mj2-btn-primary:focus-visible, .mj2-btn-ghost:focus-visible, .mj2-tile:focus-visible { outline: 2px solid var(--mj2-gold); outline-offset: 3px; }
 .mj2-trust { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin-top: 1.25rem; }
-.mj2-trust > div { display: flex; flex-direction: column-reverse; }
+.mj2-trust > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
 .mj2-trust dd { font-size: 1.875rem; font-weight: 500; color: var(--mj2-ink); line-height: 1.2; font-variant-numeric: tabular-nums; }
 .mj2-trust dt { font-size: 0.875rem; color: var(--mj2-muted); }
 .mj2-strip { margin-top: 1.25rem; }

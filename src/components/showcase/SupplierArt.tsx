@@ -27,8 +27,9 @@ export const SupplierArt: React.FC<{ category: SupplierCategory; seed?: string; 
         <circle cx={400 - cx} cy={140 - cy / 2} r="46" fill="#fff" fillOpacity="0.07" />
         <path d="M0 118 Q110 96 210 116 T400 104 V140 H0Z" fill="#000" fillOpacity="0.16" />
       </svg>
-      <div className="absolute inset-0 grid place-items-center">
-        <span className="w-14 h-14 rounded-2xl grid place-items-center bg-white/15 border border-white/30 backdrop-blur-sm shadow-lg"><Icon className="w-7 h-7 text-white" aria-hidden={true} /></span>
+      {/* الأيقونة تحت صفّ الشارات، وبيضاء في الوضعين لأن الخلفية ملوّنة دائمًا. */}
+      <div className="absolute inset-0 grid justify-items-center items-end pb-2">
+        <span className="w-14 h-14 rounded-2xl grid place-items-center bg-white/15 border border-white/30 backdrop-blur-sm shadow-lg"><Icon className="w-7 h-7" style={{ color: '#fff' }} aria-hidden={true} /></span>
       </div>
     </div>
   );

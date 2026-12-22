@@ -413,3 +413,23 @@ test('waitlist needs WhatsApp consent, host gets wa.me links; follows are per us
     assert.equal(follows.follows.length, 0);
   } finally { await h.close(); }
 });
+
+test('checkout options say whether payment is available, from the same gateway the order route asks', async () => {
+  const db = await openMajalDatabase({ filename: ':memory:' });
+  await seed(db);
+  const unconfigured: PaymentRegistry = {
+    active: { provider: 'NONE', configured: false, createIntent: async () => { throw new Error('NOT_USED'); }, verifyWebhook: async () => { throw new Error('NOT_USED'); } },
+    readiness: { configured: false, provider: 'NONE', missing: [], settlementCurrency: 'KWD', contractVersion: 'test' }
+  };
+  const app = express();
+  app.use('/off', createCommercePublicRouter(db, unconfigured));
+  app.use('/on', createCommercePublicRouter(db, registry));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  try {
+    const read = async (mount: string) => (await (await fetch(`${base}${mount}/launches/lch_k/checkout-options`)).json() as { paymentAvailable: boolean }).paymentAvailable;
+    assert.equal(await read('/off'), false);
+    assert.equal(await read('/on'), true);
+  } finally { await new Promise<void>(r => server.close(() => r())); await db.close(); }
+});
