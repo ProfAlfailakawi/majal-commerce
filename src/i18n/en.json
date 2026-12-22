@@ -2938,6 +2938,8 @@
 "لا توجد نسخة": "No version",
 "لا توجد نسخة سابقة قابلة للمقارنة": "No previous version to compare",
 "لا توجد وجهة متاحة بهذه العبارة.": "No destination available for this phrase.",
+"المساعد الذكي في مجال غير متاح حاليًا في حسابات المستخدمين، ولا تُرسَل بياناتهم إلى خدمة ذكاء اصطناعي. وعند إتاحته يعمل بخدمة Gemini من Google.": "The smart assistant is currently not available in user accounts, and their data is not sent to any AI service. When it becomes available, it will run on Google Gemini.",
+"عند إتاحة المساعد يُرسَل إلى Gemini ما يلزم للميزة فقط: النص الذي تكتبه للمساعد، واسم المنتج وفئته، واسم المنشأة ومعداتها، ومرحلة الصفقة وحالة العقد وأرقام العرض (السعر والنسب والمدة). فلا تكتب للمساعد وصفة سرية أو بيانات شخصية.": "When the assistant is available, only what the feature needs is sent to Gemini: the text you type to the assistant, the product name and category, the facility name and equipment, and the deal stage, contract status and offer figures (price, percentages and term). Do not type a secret recipe or personal data to the assistant.",
 "لا تُرسل الوصفات أو الأسرار التجارية إلى أي مزوّد خارجي، بما في ذلك خدمات الذكاء الاصطناعي؛ طبقة الذكاء تستقبل سياقًا مُرشَّحًا بالصلاحية فقط.": "Recipes and trade secrets are never sent to any external provider, including AI services; the AI layer receives only context filtered by permission.",
 "لا دفع، لا توقيع قانوني، ولا مزامنة نقاط بيع حقيقية في هذه الشاشة.": "No payment, no legal signing, and no real point-of-sale sync on this screen.",
 "لا رسوم ولا عمولة. هدفنا أن تتعرّف على منصتنا.": "No fees and no commission. Our goal is for you to get to know our platform.",
