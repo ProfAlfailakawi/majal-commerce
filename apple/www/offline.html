@@ -103,7 +103,7 @@ button:focus-visible{outline:2px solid var(--edge-hi);outline-offset:3px}
 /* «شبه مغلقين»: ينفرجان بضع بكسلات ثم يعودان، والضوء على الأرض يتبعهما. */
 @keyframes breathe{0%,100%{transform:translateX(calc(var(--dir) * 0px))}50%{transform:translateX(calc(var(--dir) * 5px))}}
 @keyframes spill{0%,100%{opacity:.45;transform:translateX(-50%) scaleX(.7)}50%{opacity:1;transform:translateX(-50%) scaleX(1)}}
-@media (max-width:420px){.door{padding-inline:16px 14px}.door.l{padding-inline:14px 16px}.lead{font-size:14px}}
+@media (max-width:420px){.door::before{inset:6px}.door{padding-inline:16px 14px}.door.l{padding-inline:14px 16px}.lead{font-size:14px}}
 @media (max-height:640px){.ring{display:none}}
 @media (prefers-reduced-motion:reduce){
   .door,.spill{animation:none}

@@ -74,44 +74,47 @@
                             </StackPanel>
                         </Border>
                         <Border x:Name="ErrorOverlay" Visibility="Collapsed" Background="{ThemeResource OutageGround}">
-                            <StackPanel Spacing="24" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="28">
-                                <Image Source="{ThemeResource OutageArt}" FlowDirection="LeftToRight" MaxWidth="430" Stretch="Uniform" MaxHeight="255" HorizontalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
-                                <StackPanel Spacing="12" MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center">
-                                    <TextBlock Text="لا اتصال يبلغ البوابة الآن" FontSize="32" FontWeight="Bold" Foreground="{ThemeResource OutageInk}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" AutomationProperties.HeadingLevel="Level1" />
-                                    <TextBlock Text="تحقّق من الإنترنت، ونُكمل دخولك حين يعود الاتصال." FontSize="16" LineHeight="26" Foreground="{ThemeResource OutageMuted}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
-                                    <Button Content="حاول الدخول الآن" Click="Refresh_Click" FontSize="15" FontWeight="SemiBold" Padding="22,11" Margin="0,8,0,0" CornerRadius="12" HorizontalAlignment="Center">
-                                        <Button.Resources>
-                                            <ResourceDictionary>
-                                                <ResourceDictionary.ThemeDictionaries>
-                                                    <ResourceDictionary x:Key="Light">
-                                                        <SolidColorBrush x:Key="ButtonBackground" Color="#C7A55B" />
-                                                        <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#CEB06F" />
-                                                        <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#D0B375" />
-                                                        <SolidColorBrush x:Key="ButtonForeground" Color="#0B1220" />
-                                                        <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#0B1220" />
-                                                        <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#0B1220" />
-                                                        <SolidColorBrush x:Key="ButtonBorderBrush" Color="#C7A55B" />
-                                                        <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#C7A55B" />
-                                                        <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#C7A55B" />
-                                                    </ResourceDictionary>
-                                                    <ResourceDictionary x:Key="Default">
-                                                        <SolidColorBrush x:Key="ButtonBackground" Color="#C7A55B" />
-                                                        <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#CEB06F" />
-                                                        <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#D0B375" />
-                                                        <SolidColorBrush x:Key="ButtonForeground" Color="#0B1220" />
-                                                        <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#0B1220" />
-                                                        <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#0B1220" />
-                                                        <SolidColorBrush x:Key="ButtonBorderBrush" Color="#C7A55B" />
-                                                        <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#C7A55B" />
-                                                        <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#C7A55B" />
-                                                    </ResourceDictionary>
-                                                </ResourceDictionary.ThemeDictionaries>
-                                            </ResourceDictionary>
-                                        </Button.Resources>
-                                    </Button>
-                                    <TextBlock Text="تُفتح البوابة وحدها حين يعود الاتصال." FontSize="14" Foreground="{ThemeResource OutageMuted}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+                            <!-- نافذة قصيرة: يُمرَّر المحتوى بدل أن يُقصّ زر العودة. -->
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
+                                <StackPanel Spacing="24" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="28">
+                                    <Image Source="{ThemeResource OutageArt}" FlowDirection="LeftToRight" MaxWidth="430" Stretch="Uniform" MaxHeight="255" HorizontalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+                                    <StackPanel Spacing="12" MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <TextBlock Text="لا اتصال يبلغ البوابة الآن" FontSize="32" FontWeight="Bold" Foreground="{ThemeResource OutageInk}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" AutomationProperties.HeadingLevel="Level1" />
+                                        <TextBlock Text="تحقّق من الإنترنت، ونُكمل دخولك حين يعود الاتصال." FontSize="16" LineHeight="26" Foreground="{ThemeResource OutageMuted}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+                                        <Button Content="حاول الدخول الآن" Click="Refresh_Click" FontSize="15" FontWeight="SemiBold" Padding="22,11" Margin="0,8,0,0" CornerRadius="12" HorizontalAlignment="Center">
+                                            <Button.Resources>
+                                                <ResourceDictionary>
+                                                    <ResourceDictionary.ThemeDictionaries>
+                                                        <ResourceDictionary x:Key="Light">
+                                                            <SolidColorBrush x:Key="ButtonBackground" Color="#C7A55B" />
+                                                            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#CEB06F" />
+                                                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#D0B375" />
+                                                            <SolidColorBrush x:Key="ButtonForeground" Color="#0B1220" />
+                                                            <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#0B1220" />
+                                                            <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#0B1220" />
+                                                            <SolidColorBrush x:Key="ButtonBorderBrush" Color="#C7A55B" />
+                                                            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#C7A55B" />
+                                                            <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#C7A55B" />
+                                                        </ResourceDictionary>
+                                                        <ResourceDictionary x:Key="Default">
+                                                            <SolidColorBrush x:Key="ButtonBackground" Color="#C7A55B" />
+                                                            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#CEB06F" />
+                                                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#D0B375" />
+                                                            <SolidColorBrush x:Key="ButtonForeground" Color="#0B1220" />
+                                                            <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#0B1220" />
+                                                            <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#0B1220" />
+                                                            <SolidColorBrush x:Key="ButtonBorderBrush" Color="#C7A55B" />
+                                                            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#C7A55B" />
+                                                            <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#C7A55B" />
+                                                        </ResourceDictionary>
+                                                    </ResourceDictionary.ThemeDictionaries>
+                                                </ResourceDictionary>
+                                            </Button.Resources>
+                                        </Button>
+                                        <TextBlock Text="تُفتح البوابة وحدها حين يعود الاتصال." FontSize="14" Foreground="{ThemeResource OutageMuted}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+                                    </StackPanel>
                                 </StackPanel>
-                            </StackPanel>
+                            </ScrollViewer>
                         </Border>
                     </Grid>
                 </Grid>

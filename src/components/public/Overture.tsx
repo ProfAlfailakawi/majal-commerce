@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Sparkles, Lock, Building2, Store } from 'lucide-react';
 import { MajalMark } from '../brand/MajalMark';
 import { tr } from '../../i18n';
@@ -134,7 +135,8 @@ export const Overture: React.FC<OvertureProps> = ({ onReveal, onDone }) => {
     onDone();
   };
 
-  return (
+  // على body مباشرة: داخل محتوى الصفحة كان شريط التبويب السفلي يبقى ظاهرًا تحت الافتتاحية.
+  return createPortal(
     <div className="fixed inset-0 z-[120]" style={{ pointerEvents: leaving ? 'none' : 'auto' }}>
       {/* The room itself: warm ivory by day, the splash's own navy at night (a white room flashed in dark mode). */}
       <div ref={veilRef} aria-hidden="true" className="absolute inset-0 majal-overture-veil" />
@@ -172,10 +174,11 @@ export const Overture: React.FC<OvertureProps> = ({ onReveal, onDone }) => {
       {!leaving && (
         <button
           onClick={skip}
-          className="absolute bottom-8 start-8 px-4 py-2 rounded-full border text-xs font-semibold min-h-10 transition-colors majal-overture-skip"
+          className="absolute bottom-[max(2rem,env(safe-area-inset-bottom))] start-8 px-4 py-2 rounded-full border text-xs font-semibold min-h-10 transition-colors majal-overture-skip"
         >{tr('تخطي')}
         </button>
       )}
-    </div>
+    </div>,
+    document.body
   );
 };
