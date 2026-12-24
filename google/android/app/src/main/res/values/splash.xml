@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The opening frame: the mark on this ground; the page is drawn over the same ground, so nothing flashes. -->
+    <color name="splash_background">#0D1525</color>
+</resources>

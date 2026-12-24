@@ -6,6 +6,8 @@ final class NetworkWatcher {
     var onChange: ((Bool) -> Void)?
     private let monitor = NWPathMonitor()
     private var last: Bool?
+    /// What the phone last reported; a phone that has not reported yet is taken as connected.
+    var isOnline: Bool { last ?? true }
 
     func start() {
         monitor.pathUpdateHandler = { [weak self] path in

@@ -1,6 +1,7 @@
 // DuoLayoutRules.swift — iPhone Duo layout rules v1.1 (owner, 20 Dec 2026).
 // ONE FILE, COPIED VERBATIM INTO EVERY APP. Do not edit it in a single app:
 // change the rules version and copy it to all of them (apple/duo-check.sh fails otherwise).
+// 24 Dec 2026: the tab capsule carries the sliding lens in every posture (measures and places unchanged, still v1.1).
 import Foundation
 #if canImport(UIKit)
 import UIKit
@@ -24,6 +25,40 @@ public enum DuoLayoutRules {
     public static let maxRailActions = 2
     public static let spacing: [Double] = [4, 8, 12, 16, 24]
     public static let radii: [Double] = [8, 14, 20]
+    /// The tab capsule: rows of 48 with 6 between them, 5 above and below.
+    public static let railTabGap: Double = 6
+    public static let railTabsPadding: Double = 5
+    /// Under a finger the capsule opens this wide, towards the page, to show the tabs' names.
+    public static let railOpenWidth: Double = 152
+    public static let lensHeight: Double = 60
+    public static let lensOverhang: Double = 5
+    public static let lensZoom: Double = 1.18
+    private static var railRowHeight: Double { railTabStep - 2 }
+
+    public static func railTabsHeight(count: Int) -> Double {
+        guard count > 0 else { return 0 }
+        return railTabsPadding * 2 + railRowHeight * Double(count) + railTabGap * Double(count - 1)
+    }
+    /// The middle of a row, from the capsule's top.
+    public static func railRowCentre(_ row: Int) -> Double {
+        railTabsPadding + railRowHeight / 2 + (railRowHeight + railTabGap) * Double(row)
+    }
+    /// The row under a finger. Above the first or below the last is still that one; nil without tabs.
+    public static func railRow(at y: Double, count: Int) -> Int? {
+        guard count > 0, y.isFinite else { return nil }
+        let row = ((y - railRowCentre(0)) / (railRowHeight + railTabGap)).rounded()
+        return min(max(Int(max(min(row, 1000), -1000)), 0), count - 1)
+    }
+    /// Where the lens stands for a finger at `y`: a magnet. It clings to the row it is on and crosses quickly to
+    /// the next, so a name is never left cut in half under it; never past the first or the last row.
+    public static func lensCentre(at y: Double, count: Int) -> Double {
+        guard let row = railRow(at: y, count: count) else { return railRowCentre(0) }
+        let home = railRowCentre(row), half = (railRowHeight + railTabGap) / 2
+        let held = min(max(y, railRowCentre(0)), railRowCentre(count - 1))
+        let away = min(abs(held - home) / half, 1)
+        return home + (held < home ? -1 : 1) * half * pow(away, 3)
+    }
+
     /// Web text never grows past this (the pages are fixed-column layouts).
     public static let maxWebTextScale: Double = 1.35
 
@@ -233,14 +268,201 @@ public struct DuoRailProbe: UIViewRepresentable {
     }
 }
 
-private struct DuoRailGlass: ViewModifier {
+private struct DuoRailGlass<S: InsettableShape>: ViewModifier {
+    let shape: S
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
-            content.glassEffect(.regular, in: Capsule())
+            content.glassEffect(.regular, in: shape)
         } else {
-            content.background(.regularMaterial, in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5))
+            content.background(.regularMaterial, in: shape)
+                .overlay(shape.strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5))
         }
+    }
+}
+
+/// The tab capsule and its lens. At rest: one tinted pill behind the open tab, which glides when the tab changes.
+/// Under a finger the pill lifts into a glass lens, as in the system's own bar on the closed Duo: the capsule opens
+/// towards the page with the tabs' names, the lens goes with the finger and enlarges what it passes over, and
+/// letting go opens it. A plain tap stays a plain tap.
+private struct DuoRailTabs: View {
+    let tabs: [DuoRailTab]
+    let selection: String
+    let select: (String) -> Void
+
+    /// Empties by itself when the system takes the touch away (a call, a gesture of its own): the lens lands, nothing opens.
+    @GestureState private var finger: CGFloat?
+    @State private var lifted = false
+    @State private var press = 0
+    /// The tab just picked, until the app says it is the open one: the pill never jumps back in between.
+    @State private var picked: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    private typealias Rules = DuoLayoutRules
+    private var height: CGFloat { CGFloat(Rules.railTabsHeight(count: tabs.count)) }
+    private var wide: CGFloat { CGFloat(Rules.railOpenWidth) }
+    private var narrow: CGFloat { CGFloat(Rules.railCapsuleWidth) }
+    private var current: String { picked ?? selection }
+    private var currentRow: Int? { tabs.firstIndex { $0.id == current } }
+    private var rowUnderFinger: Int? {
+        guard lifted, let finger else { return nil }
+        return Rules.railRow(at: Double(finger), count: tabs.count)
+    }
+    private var lensY: CGFloat {
+        if lifted, let finger { return CGFloat(Rules.lensCentre(at: Double(finger), count: tabs.count)) }
+        return CGFloat(Rules.railRowCentre(currentRow ?? 0))
+    }
+
+    var body: some View {
+        ZStack {
+            rows(inLens: false)
+                .mask {
+                    // What the lens covers is drawn by the lens alone, never twice.
+                    Rectangle().padding(-20)
+                        .overlay { lensShape.blendMode(.destinationOut).opacity(lifted ? 1 : 0) }
+                        .compositingGroup()
+                }
+            lensGround
+            rows(inLens: true)
+                .scaleEffect(reduceMotion ? 1 : CGFloat(Rules.lensZoom),
+                             anchor: UnitPoint(x: 0.62, y: height > 0 ? lensY / height : 0.5))
+                .mask { lensShape }
+                .opacity(lifted ? 1 : 0)
+        }
+        .frame(width: wide, height: height)
+        .accessibilityHidden(true)
+        // The rail keeps its 48 points; the open capsule only draws over the page.
+        .frame(width: narrow, height: height, alignment: .trailing)
+        .background(alignment: .trailing) {
+            Color.clear.frame(width: lifted ? wide : narrow, height: height)
+                .modifier(DuoRailGlass(shape: RoundedRectangle(cornerRadius: narrow / 2, style: .continuous)))
+        }
+        .overlay { spokenTabs }
+        .contentShape(Rectangle())
+        .gesture(slide)
+        .animation(glide, value: lifted)
+        .animation(glide, value: current)
+        .animation(reduceMotion ? nil : .interactiveSpring(response: 0.16, dampingFraction: 0.86), value: finger)
+        .onChange(of: finger == nil) { gone in
+            press += 1
+            if gone { lifted = false; return }
+            // A finger that rests on the rail lifts the lens without moving.
+            let mine = press
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { if press == mine { lifted = true } }
+        }
+        .onChange(of: rowUnderFinger) { row in if row != nil { UISelectionFeedbackGenerator().selectionChanged() } }
+        .onChange(of: selection) { _ in picked = nil }
+    }
+
+    private var glide: Animation { reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.34, dampingFraction: 0.76) }
+
+    private var slide: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .updating($finger) { value, state, _ in state = value.location.y }
+            .onChanged { value in
+                if !lifted, hypot(value.translation.width, value.translation.height) > 4 { lifted = true }
+            }
+            .onEnded { value in
+                let slid = lifted
+                lifted = false
+                guard let row = Rules.railRow(at: Double(value.location.y), count: tabs.count) else { return }
+                let id = tabs[row].id
+                // Back on the open tab after a slide: a change of mind. A tap on it still reaches the app.
+                if slid && id == selection { return }
+                picked = id
+                select(id)
+                // The app may have answered with something else than a new tab: the pill then goes home.
+                let mine = press
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { if press <= mine + 1 { picked = nil } }
+            }
+    }
+
+    private func rows(inLens: Bool) -> some View {
+        VStack(spacing: CGFloat(Rules.railTabGap)) {
+            ForEach(tabs) { tab in
+                HStack(spacing: 0) {
+                    Text(tab.label)
+                        .font(.system(size: 13, weight: .semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(width: wide - narrow - 12, alignment: .trailing)
+                        .padding(.leading, 12)
+                        .opacity(lifted ? 1 : 0)
+                    Image(systemName: tab.symbol)
+                        .font(.system(size: 20, weight: .semibold))
+                        .frame(width: CGFloat(Rules.railButton), height: CGFloat(Rules.railTabStep - 2))
+                        .overlay(alignment: .topTrailing) {
+                            if tab.badge > 0 { Circle().fill(Color.red).frame(width: 9, height: 9).offset(x: -4, y: 6) }
+                        }
+                        .frame(width: narrow)
+                }
+                .foregroundStyle(inLens || (!lifted && tab.id == current) ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.primary.opacity(0.75)))
+            }
+        }
+        .frame(width: wide, height: height)
+    }
+
+    /// The pill at rest (44 by 48 behind the icon) and the lens in flight (the whole row and a little more).
+    private func placed<S: View>(_ shape: S) -> some View {
+        let over = CGFloat(Rules.lensOverhang)
+        return shape
+            .frame(width: lifted ? wide + over * 2 : CGFloat(Rules.railButton),
+                   height: CGFloat(lifted ? Rules.lensHeight : Rules.railTabStep - 2))
+            .position(x: lifted ? wide / 2 : wide - narrow / 2, y: lensY)
+    }
+    private var lensShape: some View { placed(Capsule()) }
+
+    private var lensGround: some View {
+        placed(ZStack {
+            Capsule().fill(.tint.opacity(0.18)).opacity(lifted ? 0 : 1)
+            DuoRailLensGlass(lifted: lifted, solid: reduceTransparency)
+        })
+        .opacity(lifted || currentRow != nil ? 1 : 0)
+    }
+
+    /// What VoiceOver, Voice Control and Switch Control meet: plain tab buttons, where the icons are.
+    private var spokenTabs: some View {
+        VStack(spacing: CGFloat(Rules.railTabGap)) {
+            ForEach(tabs) { tab in
+                Color.clear
+                    .frame(width: CGFloat(Rules.railButton), height: CGFloat(Rules.railTabStep - 2))
+                    .accessibilityElement()
+                    .accessibilityLabel(tab.label)
+                    .accessibilityAddTraits(tab.id == selection ? [.isSelected, .isButton] : .isButton)
+                    .accessibilityAction { select(tab.id) }
+            }
+        }
+    }
+}
+
+/// The lens itself: clear glass where the system has it, with a bright rim and a soft shadow everywhere.
+private struct DuoRailLensGlass: View {
+    let lifted: Bool
+    let solid: Bool
+    var body: some View {
+        ZStack {
+            // The glass stays outside any group of its own: inside one it has nothing behind it to bend.
+            if solid {
+                Capsule().fill(Color(uiColor: .secondarySystemBackground))
+            } else if #available(iOS 26.0, *) {
+                Color.clear.glassEffect(lifted ? .clear : .identity, in: Capsule())
+            } else {
+                Capsule().fill(.ultraThinMaterial)
+            }
+            light.shadow(color: .black.opacity(lifted ? 0.22 : 0), radius: 12, y: 5)
+        }
+        .opacity(lifted ? 1 : 0)
+    }
+
+    private var light: some View {
+        ZStack {
+            Capsule().fill(LinearGradient(colors: [.white.opacity(0.34), .white.opacity(0.06), .white.opacity(0.2)],
+                                          startPoint: .top, endPoint: .bottom))
+            Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.25), .white.opacity(0.7)],
+                                                  startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2)
+            Capsule().strokeBorder(Color.primary.opacity(0.14), lineWidth: 0.5)
+        }
+        .compositingGroup()
     }
 }
 
@@ -266,28 +488,9 @@ public struct DuoRail<Commands: View>: View {
                 .buttonStyle(DuoRailButtonStyle())
                 .padding(.vertical, 6)
                 .frame(width: DuoLayoutRules.railCapsuleWidth)
-                .modifier(DuoRailGlass())
+                .modifier(DuoRailGlass(shape: Capsule()))
             Spacer(minLength: CGFloat(DuoLayoutRules.capsuleGap))
-            VStack(spacing: 6) {
-                ForEach(tabs.prefix(DuoLayoutRules.maxTabs)) { tab in
-                    Button { select(tab.id) } label: {
-                        Image(systemName: tab.symbol)
-                            .font(.system(size: 20, weight: .semibold))
-                            .frame(width: DuoLayoutRules.railButton, height: DuoLayoutRules.railTabStep - 2)
-                            .background(Capsule().fill(tab.id == selection ? AnyShapeStyle(.tint.opacity(0.18)) : AnyShapeStyle(Color.clear)))
-                            .overlay(alignment: .topTrailing) {
-                                if tab.badge > 0 { Circle().fill(Color.red).frame(width: 9, height: 9).offset(x: -4, y: 6) }
-                            }
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(tab.id == selection ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.primary.opacity(0.75)))
-                    .accessibilityLabel(tab.label)
-                    .accessibilityAddTraits(tab.id == selection ? [.isSelected, .isButton] : .isButton)
-                }
-            }
-            .padding(.vertical, 5)
-            .frame(width: DuoLayoutRules.railCapsuleWidth)
-            .modifier(DuoRailGlass())
+            DuoRailTabs(tabs: Array(tabs.prefix(DuoLayoutRules.maxTabs)), selection: selection, select: select)
         }
         .padding(.top, insets.top + CGFloat(DuoLayoutRules.railEdgeGap))
         .padding(.bottom, max(CGFloat(DuoLayoutRules.railEdgeGap), insets.bottom + CGFloat(DuoLayoutRules.railClearance)))

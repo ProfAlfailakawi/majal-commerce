@@ -120,6 +120,15 @@ public sealed partial class MainWindow : Window
         LayoutRoot.ActualThemeChanged += (_, _) => ApplyAppTheme();
         ApplyAppTheme();
         LayoutRoot.Loaded += LayoutRoot_Loaded;
+        // The outage screen promises to leave by itself when the connection returns.
+        global::Windows.Networking.Connectivity.NetworkInformation.NetworkStatusChanged += _ =>
+        {
+            if (global::Windows.Networking.Connectivity.NetworkInformation.GetInternetConnectionProfile() is null) return;
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (ErrorOverlay.Visibility == Visibility.Visible) Web.CoreWebView2?.Reload();
+            });
+        };
     }
 
     private void ApplyAppTheme()
@@ -130,8 +139,6 @@ public sealed partial class MainWindow : Window
         var brush = new Microsoft.UI.Xaml.Media.SolidColorBrush(color);
         LayoutRoot.Background = brush;
         AppNav.Background = brush;
-        LoadingOverlay.Background = brush;
-        ErrorOverlay.Background = brush;
     }
 
     private static global::Windows.UI.Color ParseHexColor(string value)
