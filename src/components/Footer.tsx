@@ -44,7 +44,7 @@ export const Footer: React.FC<FooterProps> = ({ onSurfaceChange, onOpenLegal, on
               <MajalMark size={34} />
               <span className="min-w-0">
                 <span className="block text-lg font-black majal-wordmark leading-none">{tr('مجال')}</span>
-                <span className="block text-xs font-semibold text-gold-500/70 leading-none mt-1.5">{tr('الابتكار الغذائي')}</span>
+                <span className="block text-xs font-semibold majal-tagline leading-none mt-1.5">{tr('الابتكار الغذائي')}</span>
               </span>
             </div>
             <p className="text-slate-400 text-xs leading-relaxed">{tr('من الابتكار إلى منتج قابل للإطلاق، عبر رحلة مرئية وصلاحيات واضحة لكل طرف.')}

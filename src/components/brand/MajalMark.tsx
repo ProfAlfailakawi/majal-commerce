@@ -138,7 +138,7 @@ export const MajalLockup: React.FC<MajalLockupProps> = ({
       <span className="min-w-0 text-start">
         <span className={`block ${scale.word} font-black leading-tight majal-wordmark truncate`}>{tr('مجال')}</span>
         {showLatin && (
-          <span className="block text-xs font-semibold text-gold-500/70 leading-none mt-1">{tr('الابتكار الغذائي')}
+          <span className="block text-xs font-semibold majal-tagline leading-none mt-1">{tr('الابتكار الغذائي')}
           </span>
         )}
         {tagline && <span className={`block ${scale.tagline} text-slate-400 font-medium truncate mt-0.5`}>{tagline}</span>}

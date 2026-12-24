@@ -136,7 +136,7 @@ export const Overture: React.FC<OvertureProps> = ({ onReveal, onDone }) => {
 
   return (
     <div className="fixed inset-0 z-[120]" style={{ pointerEvents: leaving ? 'none' : 'auto' }}>
-      {/* The white room itself — a warm ivory field, no chrome, no glow. */}
+      {/* The room itself: warm ivory by day, the splash's own navy at night (a white room flashed in dark mode). */}
       <div ref={veilRef} aria-hidden="true" className="absolute inset-0 majal-overture-veil" />
 
       <div className="absolute inset-0 grid place-items-center overflow-hidden">
@@ -156,10 +156,10 @@ export const Overture: React.FC<OvertureProps> = ({ onReveal, onDone }) => {
                 '--inst-d': inst.d
               } as React.CSSProperties}
             >
-              <span className="w-12 h-12 rounded-2xl border border-[#a8843c]/30 bg-[#ffffff]/70 text-[#a8843c] grid place-items-center shadow-[0_10px_30px_rgba(31,26,14,0.08)]">
+              <span className="majal-overture-chip w-12 h-12 rounded-2xl border grid place-items-center">
                 {inst.icon}
               </span>
-              <span className="text-xs font-black text-[#4a3d22]">{inst.label}</span>
+              <span className="majal-overture-label text-xs font-black">{inst.label}</span>
             </div>
           ))}
 
@@ -172,7 +172,7 @@ export const Overture: React.FC<OvertureProps> = ({ onReveal, onDone }) => {
       {!leaving && (
         <button
           onClick={skip}
-          className="absolute bottom-8 start-8 px-4 py-2 rounded-full border border-[#a8843c]/30 text-[#6b5527] text-xs font-semibold bg-[#ffffff]/70 hover:bg-[#ffffff] min-h-10 transition-colors majal-overture-skip"
+          className="absolute bottom-8 start-8 px-4 py-2 rounded-full border text-xs font-semibold min-h-10 transition-colors majal-overture-skip"
         >{tr('تخطي')}
         </button>
       )}
