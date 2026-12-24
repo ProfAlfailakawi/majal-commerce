@@ -18,6 +18,8 @@ final class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         guard let webView = webView else { return }
+        // First, so that a replaced load is never mistaken for an outage (see LaunchGuard).
+        LaunchGuard.install(on: webView) { [weak self] in self?.network.isOnline ?? true }
         NativePrint.install(on: webView, host: self)
         NativeBridge.install(on: webView, host: self)
         ShellScript.install(on: webView)
@@ -54,7 +56,12 @@ final class MainViewController: CAPBridgeViewController {
             if online, self.webView?.url?.scheme != "https" { self.reloadPage() }
         }
         network.start()
-        if let link = pendingWebLink { pendingWebLink = nil; webView.load(URLRequest(url: link)) } else { restoreLastPage() }
+        if pendingWebLink == nil { restoreLastPage() }
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad() // Capacitor starts the home page here, so a link that opened the app goes after it.
+        if let link = pendingWebLink { pendingWebLink = nil; webView?.load(URLRequest(url: link)) }
     }
 
     /// A universal link that arrived before the web view existed (cold launch from the link).

@@ -30,6 +30,7 @@
 		5DFB48AB2CC8B7E2604B5EA6 /* MajalNative.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C92C1916DFDD07D84E9E980 /* MajalNative.swift */; };
 		65262ABECE1B11DF38863FE4 /* KitSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = F64D7F2E861EA1615F34101E /* KitSession.swift */; };
 		66970D0902F466AF04B45B56 /* NetworkWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02EF54D2459FC995898D20A8 /* NetworkWatcher.swift */; };
+		54A2208FB9B47B899EC4D04F /* LaunchGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = CABC2CE7F8493E32595FCDB7 /* LaunchGuard.swift */; };
 		AF1D0C7E5A2B4C6D8E9F0A11 /* IdentitySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF1D0C7E5A2B4C6D8E9F0A12 /* IdentitySheet.swift */; };
 		AF1D0C7E5A2B4C6D8E9F0A13 /* IdentitySheetLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF1D0C7E5A2B4C6D8E9F0A14 /* IdentitySheetLogic.swift */; };
 		6CA183D59E46AD669B8E7186 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2047B674A9A0E164288AD79D /* MainViewController.swift */; };
@@ -209,6 +210,7 @@
 
 /* Begin PBXFileReference section */
 		02EF54D2459FC995898D20A8 /* NetworkWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkWatcher.swift; sourceTree = "<group>"; };
+		CABC2CE7F8493E32595FCDB7 /* LaunchGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchGuard.swift; sourceTree = "<group>"; };
 		AF1D0C7E5A2B4C6D8E9F0A12 /* IdentitySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdentitySheet.swift; sourceTree = "<group>"; };
 		AF1D0C7E5A2B4C6D8E9F0A14 /* IdentitySheetLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdentitySheetLogic.swift; sourceTree = "<group>"; };
 		0342DD0D41A6318997352988 /* MajalLiveAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MajalLiveAttributes.swift; sourceTree = "<group>"; };
@@ -398,6 +400,7 @@
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				2047B674A9A0E164288AD79D /* MainViewController.swift */,
 				02EF54D2459FC995898D20A8 /* NetworkWatcher.swift */,
+				CABC2CE7F8493E32595FCDB7 /* LaunchGuard.swift */,
 				AF1D0C7E5A2B4C6D8E9F0A12 /* IdentitySheet.swift */,
 				A64F9BB5F29841C79CE7BB05 /* NativeShell.swift */,
 				D00D00000000000000000003 /* DuoStand.swift */,
@@ -787,6 +790,7 @@
 				3178F0F539F372B5DFA8DF36 /* MajalBriefingBuild.swift in Sources */,
 				BED86A6F05E4EA98FF599AC8 /* OfflineBanner.swift in Sources */,
 				66970D0902F466AF04B45B56 /* NetworkWatcher.swift in Sources */,
+				54A2208FB9B47B899EC4D04F /* LaunchGuard.swift in Sources */,
 				AF1D0C7E5A2B4C6D8E9F0A11 /* IdentitySheet.swift in Sources */,
 				AF1D0C7E5A2B4C6D8E9F0A13 /* IdentitySheetLogic.swift in Sources */,
 				3042EC55030F428B8FBE5EC8 /* NativeShell.swift in Sources */,
@@ -1092,7 +1096,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2026122301;
+				CURRENT_PROJECT_VERSION = 2026122401;
 				DEVELOPMENT_TEAM = 55V8UB9X3H;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -1100,7 +1104,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.17;
+				MARKETING_VERSION = 1.0.18;
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.majal;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1118,7 +1122,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2026122301;
+				CURRENT_PROJECT_VERSION = 2026122401;
 				DEVELOPMENT_TEAM = 55V8UB9X3H;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -1126,7 +1130,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.17;
+				MARKETING_VERSION = 1.0.18;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.majal;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTS_MACCATALYST = NO;
@@ -1144,7 +1148,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = MajalWidgets/MajalWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2026122301;
+				CURRENT_PROJECT_VERSION = 2026122401;
 				DEVELOPMENT_TEAM = 55V8UB9X3H;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MajalWidgets/Info.plist;
@@ -1154,7 +1158,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.17;
+				MARKETING_VERSION = 1.0.18;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.majal.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -1172,7 +1176,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = MajalWidgets/MajalWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2026122301;
+				CURRENT_PROJECT_VERSION = 2026122401;
 				DEVELOPMENT_TEAM = 55V8UB9X3H;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MajalWidgets/Info.plist;
@@ -1182,7 +1186,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.17;
+				MARKETING_VERSION = 1.0.18;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.majal.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -1199,7 +1203,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = ../../watch/App/MajalWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2026122301;
+				CURRENT_PROJECT_VERSION = 2026122401;
 				DEVELOPMENT_TEAM = 55V8UB9X3H;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ../../watch/App/Info.plist;
@@ -1207,7 +1211,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.17;
+				MARKETING_VERSION = 1.0.18;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.majal.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -1226,7 +1230,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = ../../watch/App/MajalWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2026122301;
+				CURRENT_PROJECT_VERSION = 2026122401;
 				DEVELOPMENT_TEAM = 55V8UB9X3H;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ../../watch/App/Info.plist;
@@ -1234,7 +1238,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.17;
+				MARKETING_VERSION = 1.0.18;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.majal.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -1252,7 +1256,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
 				CODE_SIGN_ENTITLEMENTS = ../../watch/Widgets/MajalWatchWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2026122301;
+				CURRENT_PROJECT_VERSION = 2026122401;
 				DEVELOPMENT_TEAM = 55V8UB9X3H;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ../../watch/Widgets/Info.plist;
@@ -1261,7 +1265,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.17;
+				MARKETING_VERSION = 1.0.18;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.majal.watchkitapp.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -1279,7 +1283,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
 				CODE_SIGN_ENTITLEMENTS = ../../watch/Widgets/MajalWatchWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2026122301;
+				CURRENT_PROJECT_VERSION = 2026122401;
 				DEVELOPMENT_TEAM = 55V8UB9X3H;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ../../watch/Widgets/Info.plist;
@@ -1288,7 +1292,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.17;
+				MARKETING_VERSION = 1.0.18;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.majal.watchkitapp.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;

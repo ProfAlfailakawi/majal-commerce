@@ -109,7 +109,7 @@ final class KitStoreKey {
         lock.lock(); defer { lock.unlock() }
         if let k = memory[service] { return k }
         // A unit-test run keeps its key in memory: no stray items in the developer's keychain.
-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil || NSClassFromString("XCTestCase") != nil {
             let k = SymmetricKey(size: .bits256); memory[service] = k; return k
         }
         let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
