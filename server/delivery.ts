@@ -1,4 +1,5 @@
-import { startAdaptiveLoop } from './idle-aware';
+import { retryWhenUnreachable, startAdaptiveLoop } from './idle-aware';
+import { reportSweeperError } from './observability';
 import { randomUUID } from 'node:crypto';
 import { MajalDatabase, withTransaction } from './database';
 import { pushTextFor } from './push-privacy';
@@ -129,22 +130,25 @@ async function deliverOne(db: MajalDatabase, ownerId: string, row: OutboxRow) {
 export function startNotificationDeliveryWorker(db: MajalDatabase) {
   const ownerId = `worker_${randomUUID()}`;
   let running = false;
+  const deliverPending = async () => {
+    const rows = await db.prepare(`
+      SELECT o.id, o.notification_id, o.channel, o.attempts,
+             n.user_id, n.title, n.body, n.category, n.entity_type, n.entity_id, u.email
+      FROM notification_outbox o
+      JOIN notification_inbox n ON n.id = o.notification_id
+      JOIN users u ON u.id = n.user_id
+      WHERE o.status = 'PENDING' AND o.available_at <= ?
+      ORDER BY o.available_at, o.id LIMIT 25
+    `).all<OutboxRow>(new Date().toISOString());
+    await Promise.all(rows.map(row => deliverOne(db, ownerId, row)));
+  };
   const tick = async () => {
     if (running) return;
     running = true;
     try {
-      const rows = await db.prepare(`
-        SELECT o.id, o.notification_id, o.channel, o.attempts,
-               n.user_id, n.title, n.body, n.category, n.entity_type, n.entity_id, u.email
-        FROM notification_outbox o
-        JOIN notification_inbox n ON n.id = o.notification_id
-        JOIN users u ON u.id = n.user_id
-        WHERE o.status = 'PENDING' AND o.available_at <= ?
-        ORDER BY o.available_at, o.id LIMIT 25
-      `).all<OutboxRow>(new Date().toISOString());
-      await Promise.all(rows.map(row => deliverOne(db, ownerId, row)));
+      await retryWhenUnreachable(deliverPending);
     } catch (error) {
-      console.error(JSON.stringify({ severity: 'ERROR', event: 'notification_worker_failed', error: error instanceof Error ? error.message : 'unknown' }));
+      reportSweeperError('notification_worker_failed', error, {});
     } finally {
       running = false;
     }
