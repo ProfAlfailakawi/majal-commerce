@@ -68,7 +68,6 @@
                         <controls:WebView2 x:Name="Web" />
                         <Border x:Name="LoadingOverlay" Background="{ThemeResource LaunchGround}">
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="18" MaxWidth="320" Margin="16">
-                                <Image Source="{ThemeResource LaunchMark}" FlowDirection="LeftToRight" Width="148" Height="148" HorizontalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
                                 <TextBlock x:Name="LoadingTitle" FontSize="22" FontWeight="SemiBold" Foreground="{ThemeResource LaunchInk}" HorizontalAlignment="Center" />
                                 <ProgressRing IsActive="True" Width="24" Height="24" Foreground="{ThemeResource LaunchInk}" AutomationProperties.Name="جارٍ فتح التطبيق" />
                             </StackPanel>
