@@ -26,7 +26,7 @@ import { createAdvancedRouter } from './server/advanced';
 import { createOrdersRouter, createPublicReviewsRouter } from './server/orders';
 import { createAdminMetricsRouter } from './server/admin-metrics';
 import { msUntilNextLaunchEvent, sweepLaunchSchedule } from './server/launch-schedule';
-import { activityTracker, startAdaptiveLoop } from './server/idle-aware';
+import { activityTracker, retryWhenUnreachable, startAdaptiveLoop } from './server/idle-aware';
 import { createModerationRouter } from './server/moderation';
 import { createSafetyRouter } from './server/safety';
 import { createCommercePublicRouter, createCommerceRouter } from './server/commerce-ops';
@@ -453,12 +453,12 @@ async function initializeApplication(app: express.Express) {
   });
 
   const stopDeliveryWorker = startNotificationDeliveryWorker(db);
-  const stopCleanup = startAdaptiveLoop(() => purgeExpiredSessions(db), { activeMs: 30 * 60_000 });
+  const stopCleanup = startAdaptiveLoop(() => retryWhenUnreachable(() => purgeExpiredSessions(db)), { activeMs: 30 * 60_000 });
   // Pending-payment holds release their reserved stock once the payment window elapses.
-  const stopHolds = startAdaptiveLoop(() => expireStaleHolds(db).catch(error => reportSweeperError('hold_sweeper_failed', error, {})), { activeMs: 60_000 });
+  const stopHolds = startAdaptiveLoop(() => retryWhenUnreachable(() => expireStaleHolds(db)).catch(error => reportSweeperError('hold_sweeper_failed', error, {})), { activeMs: 60_000 });
   // Scheduled launches: remind the waitlist an hour ahead and announce the opening.
   const stopLaunches = startAdaptiveLoop(
-    () => sweepLaunchSchedule(db).then(swept => { if (swept.reminded || swept.opened) widgetsWritten(); }).catch(error => reportSweeperError('launch_schedule_sweeper_failed', error, {})),
+    () => retryWhenUnreachable(() => sweepLaunchSchedule(db)).then(swept => { if (swept.reminded || swept.opened) widgetsWritten(); }).catch(error => reportSweeperError('launch_schedule_sweeper_failed', error, {})),
     { activeMs: 60_000, wakeInMs: () => msUntilNextLaunchEvent(db) }
   );
   // A safety net for when no wake-up is booked (queue not set up): runs while the instance is serving people, never alone.

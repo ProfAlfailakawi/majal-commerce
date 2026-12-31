@@ -319,8 +319,9 @@ test('sponsorship is paid: billing is recorded per campaign, validated, audited,
     assert.equal((await (await fetch(`${h.base}/showcase/promo/serve?slot=MARKET`)).json()).ads.length, 1);
     // Prices and billing never reach the public.
     const served = JSON.stringify(await (await fetch(`${h.base}/showcase/promo/serve?slot=MARKET`)).json());
-    assert.ok(!/priceKwd|billing|250|123/.test(served));
-    assert.ok(!JSON.stringify(await (await fetch(`${h.base}/showcase/promo/report/${created.reportToken}`)).json()).match(/priceKwd|billing|250/), 'the company report does not echo billing either');
+    // Match the price and note themselves: a bare 250 or 123 also turns up by chance inside random ids.
+    assert.ok(!/priceKwd|billing|:"?250\b|تحويل رقم 123/.test(served));
+    assert.ok(!JSON.stringify(await (await fetch(`${h.base}/showcase/promo/report/${created.reportToken}`)).json()).match(/priceKwd|billing|:"?250\b|تحويل رقم 123/), 'the company report does not echo billing either');
     // Re-saving PAID keeps the original payment date; un-setting pauses an approved campaign.
     const again = await (await bill({ billing: 'PAID', priceKwd: 250 })).json();
     assert.equal(again.campaign.paidAt, paid.campaign.paidAt);

@@ -1,4 +1,5 @@
 import type { RequestHandler } from 'express';
+import { TRANSIENT_DB_FAILURE } from './observability';
 
 /*
  * لماذا هذا الملف: مؤقّتات الخادم (توصيل الإشعارات كل 5 ثوانٍ، وتحرير الحجوزات وإعلان
@@ -30,6 +31,25 @@ export function nextDelayMs(opts: { active: boolean; activeMs: number; idleMs?: 
   let delay = opts.active ? opts.activeMs : (opts.idleMs ?? IDLE_MS);
   if (opts.wakeInMs != null) delay = Math.min(delay, Math.max(MIN_DELAY_MS, opts.wakeInMs));
   return Math.max(MIN_DELAY_MS, delay);
+}
+
+const RETRY_DELAYS_MS = [2_000, 5_000, 15_000];
+
+/**
+ * Cloud Run freezes an idle instance between requests, so a sweep that starts in that gap can
+ * resume after its 10-second connection limit has already passed and fail although the database
+ * is healthy. Waiting for the next quiet tick would hold notifications for IDLE_MS, so the sweep
+ * tries again within seconds. Only a database that cannot be reached is retried, and the last
+ * failure still reaches the caller.
+ */
+export async function retryWhenUnreachable<T>(task: () => Promise<T>, delaysMs: number[] = RETRY_DELAYS_MS): Promise<T> {
+  for (let attempt = 0; ; attempt += 1) {
+    try { return await task(); } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (attempt >= delaysMs.length || !TRANSIENT_DB_FAILURE.test(message)) throw error;
+      await new Promise(resolve => setTimeout(resolve, delaysMs[attempt]));
+    }
+  }
 }
 
 /** حلقة بمهلة متغيّرة (لا setInterval ثابت). تُعيد دالة الإيقاف. */

@@ -34,7 +34,7 @@ export function reportError(event: string, error: unknown, fields: Record<string
 }
 
 // pg-pool's messages when a connection cannot be opened in time or drops while opening.
-const TRANSIENT_DB_FAILURE = /Connection terminated|connection timeout|timeout exceeded when trying to connect|ECONNRESET|ECONNREFUSED/i;
+export const TRANSIENT_DB_FAILURE = /Connection terminated|connection timeout|timeout exceeded when trying to connect|ECONNRESET|ECONNREFUSED/i;
 
 /**
  * For background sweepers that run again on their next tick. A database that cannot be reached
